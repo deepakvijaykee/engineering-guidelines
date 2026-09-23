@@ -13,8 +13,8 @@ good guidance: a CLAUDE.md, a staged coding protocol, independent design and
 code review, and an antipattern list. It still became code its own author could
 not read. Every change was locally reasonable and passed review; the damage was
 the accumulation. `None`-checks and `Optional` parameters reached roughly one
-per 25 lines, concentrated in the largest files, and the density was set in the
-first weeks. A framework silently undid the project's core mechanism for eight
+per 25 lines, concentrated in the largest files; the density built up over the first
+three months and then stayed flat, so a control has to act in the first weeks. A framework silently undid the project's core mechanism for eight
 weeks while every test stayed green. The issue log closed with "no actionable
 items remain", having relabelled real defects as acceptable.
 
@@ -39,7 +39,9 @@ additions must survive deletion, and review covers the total, not the diff.
    whoever owns the requirement.
 
 2. **Evidence must be able to fail.** Run the failing path before a fix. A check
-   that stays green under the wrong implementation proves nothing. Setup
+   that stays green under the wrong implementation proves nothing. Take the
+   final evidence where the result is consumed (the entry point and the output
+   or record that uses it), not only at the changed function. Setup
    errors, skips, missing hardware, and unexecuted paths are `NOT RUN`, never
    passes. Report commands and literal results.
 
@@ -86,14 +88,19 @@ additions must survive deletion, and review covers the total, not the diff.
    value is admitted. Anything that cannot be explained is the finding. Track
    the structural trend (`tools/structure_metrics.py`): a change that only
    adds guards, optionals, or branches should be visible, and "we are below the
-   old density" is not a defense.
+   old density" is not a defense. If the trend rises between integration
+   points, return to reviewing each file version before the next change.
 
 9. **Close findings by repair, not by label.** A finding closes only when it is
    repaired, or repaired by another change that removes its cause. "Acceptable",
    "by design", and "low priority" close nothing. Skipping needs a traced
    producer-to-consumer path showing the case is unreachable; deferring needs
    the user's agreement and a named later change. Diagnose root causes before
-   sweeping symptoms, or the symptoms regrow.
+   sweeping symptoms, or the symptoms regrow. Stop and return to the trace when
+   support code keeps growing while the target path is still `NOT RUN` or stuck
+   at the same failure, or when two guard-style fixes in a row address the same
+   failure; keep the current state (no automatic revert, reinstall, or restart)
+   so the failure stays visible.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design

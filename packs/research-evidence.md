@@ -11,6 +11,8 @@ are designed, run, and reported, so that a result means what it says. Use with
   budgets), the interventions that discriminate the explanations, a numeric
   decision rule, explicit exclusions, and a stop rule that forbids rescuing a
   failed branch. Behavior-affecting choices are fixed before outcomes are seen.
+  For confirmatory runs, every behavior-affecting value comes from the run's
+  configuration and is recorded as consumed; code holds no experiment defaults.
 - **E2 Positive control first.** Reproduce a previously demonstrated result
   under the same harness before running the new matrix; if it fails, stop and
   fix the harness. *Why:* a matrix run on a broken harness produces plausible
@@ -39,7 +41,9 @@ are designed, run, and reported, so that a result means what it says. Use with
   attributed to one ingredient compared four optimizer passes per batch with
   one.
 - **E8 One ingredient per claim.** Each claimed ingredient has an ablation arm
-  that removes only it.
+  that removes only it. Check it mechanically: resolve each arm's complete
+  behavior-affecting configuration from the same frozen inputs and reject the
+  comparison if the arms differ in anything but the declared ingredient.
 - **E9 Fixed evaluation.** A fixed evaluation cohort with its own seeded
   randomness, disjoint from training, shared by all conditions; evaluate the
   final state explicitly and aggregate "final" as the last row per run, not the
@@ -62,7 +66,10 @@ are designed, run, and reported, so that a result means what it says. Use with
   Command, seeds, hardware, configuration, metrics, evaluation records, and a
   failure gallery sit next to the claim. *Why:* the only saved raw data in one
   project was a null result, and a keystone number could no longer be
-  reproduced.
+  reproduced. A claim meant to be reproducible or published is rerun, unchanged,
+  from a committed source snapshot in a freshly built environment matching the
+  recorded dependencies; results that depended on uncommitted or locally cached
+  code, data, or packages are labelled local-only.
 - **E14 Grade claims by their evidence.** Mark each as derived, measured,
   weakly measured, or hypothesis; keep retractions in place with forward
   pointers rather than deleting them.
@@ -83,3 +90,6 @@ are designed, run, and reported, so that a result means what it says. Use with
 - **E18 The evaluator owns measurement.** Seeds, data order, budgets, and
   leakage rules belong to an evaluation harness the experiment code cannot
   alter, and leakage is blocked mechanically and tested.
+- **E19 Check novelty before investing.** Before building on a new method
+  idea, search the literature and released code for it and its closest
+  variants; record a rediscovery as such, not as a contribution.

@@ -66,8 +66,17 @@ project's notes; these rules state the patterns.
 - **L10 Fingerprint the run across ranks.** Hash the full resolved config plus
   framework geometry and compare across ranks before training; show a key-level
   diff on mismatch.
+- **L27 Only the framework adapter knows where parameters live.** Other code
+  never iterates policy parameters, reads the device from the first parameter,
+  calls layers as if unsharded, or gathers a sharded model; it consumes the
+  outputs it needs. *Why:* a mechanism that worked on one GPU hard-failed under
+  sharded training.
 
 ## Checkpoints and resume
+
+These rules apply once resume, publication, or a new-process consumer is a
+current requirement; persist only what a named consumer needs (core-7). A run
+whose checkpoints serve only evaluation needs what evaluation loads.
 
 - **L11 One checkpoint writer and registry.** Each component registers its
   `state_dict`/`load_state_dict` and scope (replicated or per-rank); one writer
@@ -79,13 +88,15 @@ project's notes; these rules state the patterns.
 - **L12 Decode everything, then mutate.** Validate schema version, shapes,
   world size, and every required field before touching live state. Write every
   field explicitly (nulls included); never infer meaning from a key's presence.
-  Unknown keys are errors.
+  Unknown keys are errors. Decode external or persisted data with a
+  deserializer that cannot construct arbitrary objects; a schema check that runs
+  after arbitrary object construction admits nothing.
 - **L13 A checkpoint carries its identity.** Weights plus model family, full
   resolved config, content fingerprints (tokenizer files and chat template,
   data, verifier version), world size, all RNG states, loader and sampler state,
-  and every stateful buffer (replay queues, EMAs, curricula). Resume compares
-  the config with default-deny: a field is resume-compatible only if listed as
-  such. Refuse to extend a decaying schedule. *Why:* 1 of 99 state-shaping
+  every clock that affects continuation, and every stateful buffer (replay
+  queues, EMAs, curricula). Resume compares the config with default-deny: a
+  field is resume-compatible only if listed as such. Refuse to extend a decaying schedule. *Why:* 1 of 99 state-shaping
   fields was diffed on resume; a replay queue lived only in memory.
 - **L14 Resume is correct only if the next batch matches.** The first batch after
   resume equals the uninterrupted run's; stateful samplers restore state rather
@@ -131,8 +142,9 @@ project's notes; these rules state the patterns.
   callbacks and loggers observe and never mutate training state or issue
   collectives. Each metric states its population, unit, reduction, window, and
   empty-evidence behavior; log only globally reduced values or suffix `/rank0`.
-- **L22 Nothing fails quietly.** Every fallback, rollback, skipped update, or
-  resample increments an always-emitted, checkpointed counter. A failed
+- **L22 Nothing fails quietly.** Fallbacks should be rare (core-10); every
+  declared fallback, rollback, skipped update, or resample increments an
+  always-emitted counter, checkpointed when runs resume. A failed
   diagnostic emits a failure flag and clears its value rather than re-publishing
   a stale one. *Why:* a failing diagnostic kept publishing its last good value
   and looked healthy.
@@ -146,4 +158,8 @@ project's notes; these rules state the patterns.
 - **L26 Operations.** Remote jobs are stop-safe by construction (hard runtime
   limit, stop in `finally`). Treat determinism as a tool: replay a loss spike
   from the last checkpoint; an identical replay points to code or data, a
-  divergent one to hardware.
+  divergent one to hardware. After a distributed failure, preserve every rank's
+  logs and the last complete checkpoint identity before changing anything; find
+  the first failing rank and the rank-divergent decision rather than the
+  collective that timed out; recover only after every process and writer of the
+  failed attempt is confirmed stopped.

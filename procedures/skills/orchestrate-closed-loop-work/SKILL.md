@@ -63,6 +63,8 @@ Never invent a release condition afterwards. A passing test, `ADMIT`, a complete
 
 Keep three things separate: what a subagent is technically able to do, what the user has authorized, and what the next legal step is. A read-only subagent reporting "I can't write" is not a user hold.
 
+Ask before actions that are hard to reverse or reach outside the task, unless the user has already authorized that kind of action: deleting or overwriting work, rewriting history, publishing or deploying, installing or upgrading dependencies, touching credentials or production data, or launching unusually expensive compute.
+
 Match holds by exact scope and source. A pause on "implementing X" does not cover unrelated implementation elsewhere just because the words overlap.
 
 ## Delegate only when it earns its cost
