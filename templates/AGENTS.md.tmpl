@@ -1,0 +1,39 @@
+# {{PROJECT}}: agent instructions
+
+<!-- For agents that read AGENTS.md (e.g. Codex). Keep this file short.
+Replace every TODO; delete sections that do not apply. -->
+
+## Before any work
+
+Read these files completely and follow them; they are this repository's
+engineering rules:
+
+- `{{GUIDELINES}}/core.md`
+{{PACK_LIST}}
+
+When one of them conflicts with a project authority below on domain meaning,
+the authority wins; on engineering practice, `core.md` wins. Report either kind
+of conflict.
+
+## Mission
+
+TODO: one paragraph. What this repository must produce, and what is out of
+scope.
+
+## Authority
+
+- TODO: `docs/...` owns the method / science / product requirements.
+- TODO: `docs/...` owns data definitions and identities.
+- `requirements.txt` / `pyproject.toml` owns declared dependencies.
+
+## Review and structure
+
+Every executable change is reviewed by an agent that did not write it before
+it is built upon (the reviewer brief is
+`{{GUIDELINES}}/procedures/agents/independent-reviewer.md`). Report the
+structural trend with
+`python3 {{GUIDELINES}}/tools/structure_metrics.py diff --base <rev>`.
+
+## Environment and commands
+
+- TODO: environment, test command, smoke run.
