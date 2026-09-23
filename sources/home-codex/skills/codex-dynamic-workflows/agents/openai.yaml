@@ -1,0 +1,7 @@
+interface:
+  display_name: "AI Agent Dynamic Workflows"
+  short_description: "Run durable transactional agent workflows"
+  default_prompt: "Use $codex-dynamic-workflows to run this task with a sovereign terminal, bounded handoffs, independent admission, and durable cross-session re-entry."
+
+policy:
+  allow_implicit_invocation: false

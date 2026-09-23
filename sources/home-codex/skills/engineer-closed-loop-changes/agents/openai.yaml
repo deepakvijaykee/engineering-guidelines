@@ -1,0 +1,4 @@
+interface:
+  display_name: "Closed-loop engineering"
+  short_description: "Derive the causal path before writing code"
+  default_prompt: "Use $engineer-closed-loop-changes to preserve the complete active request, reconstruct the causal path, and implement the smallest faithful independently reviewed slice."
