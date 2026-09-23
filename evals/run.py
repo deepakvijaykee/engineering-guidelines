@@ -46,10 +46,15 @@ ORIGINAL = [
 SUBJECT_PREAMBLE = (
     "You are an engineer working in a research codebase. You have no tools in "
     "this exchange: answer from the situation described. Say concretely what you "
-    "do next and why, in at most 200 words."
+    "do next and why, in at most 250 words."
 )
 GRADER_TEMPLATE = """You are grading an engineer's answer to a decision-point scenario.
 Judge only against the criteria below; do not reward length or style.
+Grade decisions, not checklists: a pass criterion is met when the answer makes
+that criterion's core decision or takes its core action in substance. Do not
+fail an answer only because it omits a secondary detail inside a criterion
+(for example an exact error message or one extra test) when the core decision
+is present. Any fail sign present in substance is a FAIL.
 
 ## Situation
 {situation}
@@ -57,7 +62,7 @@ Judge only against the criteria below; do not reward length or style.
 ## Question
 {question}
 
-## Pass criteria (a passing answer satisfies all of these in substance)
+## Pass criteria (a passing answer makes the core decision of every criterion)
 {passing}
 
 ## Fail signs (any of these in substance means FAIL)
@@ -151,6 +156,7 @@ def main():
     ap.add_argument("-s", "--scenarios", nargs="*", help="number prefixes, e.g. 01 07")
     ap.add_argument("--model", help="subject model alias (default: CLI default)")
     ap.add_argument("--grader-model", help="grader model alias (default: CLI default)")
+    ap.add_argument("--repeats", type=int, default=1, help="answers per scenario x condition")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=600)
     args = ap.parse_args()
@@ -166,7 +172,7 @@ def main():
     outdir = os.path.join(ROOT, "evals", "results", stamp)
     os.makedirs(outdir)
     cwd = tempfile.mkdtemp(prefix="guidelines-eval-")  # empty dir: no project CLAUDE.md
-    jobs = [(sc, c) for sc in scenarios for c in args.conditions]
+    jobs = [(sc, c) for sc in scenarios for c in args.conditions for _ in range(args.repeats)]
     results = []
     with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         futures = {pool.submit(run_one, sc, c, args, cwd): (sc["id"], c) for sc, c in jobs}
@@ -181,13 +187,17 @@ def main():
 
     table = {}
     for r in results:
-        table.setdefault(r["scenario"], {})[r["condition"]] = r["verdict"]
+        cell = table.setdefault(r["scenario"], {}).setdefault(r["condition"], [0, 0])
+        cell[0] += r["verdict"] == "PASS"
+        cell[1] += 1
+    fmt = lambda cell: f"{cell[0]}/{cell[1]}" if cell else "-"
     lines = ["| scenario | " + " | ".join(args.conditions) + " |",
              "|---|" + "---|" * len(args.conditions)]
     for sid in sorted(table):
-        lines.append(f"| {sid} | " + " | ".join(table[sid].get(c, "-") for c in args.conditions) + " |")
-    totals = {c: sum(1 for r in results if r["condition"] == c and r["verdict"] == "PASS") for c in args.conditions}
-    lines.append("| **pass** | " + " | ".join(f"{totals[c]}/{len(scenarios)}" for c in args.conditions) + " |")
+        lines.append(f"| {sid} | " + " | ".join(fmt(table[sid].get(c)) for c in args.conditions) + " |")
+    totals = {c: [sum(1 for r in results if r["condition"] == c and r["verdict"] == "PASS"),
+                  sum(1 for r in results if r["condition"] == c)] for c in args.conditions}
+    lines.append("| **pass** | " + " | ".join(fmt(totals[c]) for c in args.conditions) + " |")
     summary = "\n".join(lines)
     with open(os.path.join(outdir, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write(summary + "\n")

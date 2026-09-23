@@ -43,14 +43,16 @@ additions must survive deletion, and review covers the total, not the diff.
    errors, skips, missing hardware, and unexecuted paths are `NOT RUN`, never
    passes. Report commands and literal results.
 
-3. **Nothing certifies itself.** The author of code, a test, or an artifact
-   never admits it. Creation, serialization, finite values, a green
-   author-written test, or a success label accept nothing. Before building on an
-   executable change, have someone who did not write it review it (a fresh
-   subagent works). For load-bearing work, review each file version before the
-   next change, and for scope or design decisions have the reviewer first
-   reconstruct the requirement from the raw request, without seeing your plan
-   or code.
+3. **Nothing certifies itself.** Whoever or whatever produced a piece of
+   code, a test, or an artifact never admits it: a fitting script or training
+   job records its observations (convergence, diagnostics, failures), and a
+   separate step or the consuming code decides acceptance from them. Creation,
+   serialization, finite values, a green author-written test, or a success
+   label accept nothing. Before building on an executable change, have someone
+   who did not write it review it (a fresh subagent works). For load-bearing
+   work, review each file version before the next change, and for scope or
+   design decisions have the reviewer first reconstruct the requirement from the
+   raw request, without seeing your plan or code.
 
 4. **Trace before you guard.** Follow a value from its producer to its consumer:
    in project code, then in the installed source of dependencies, then by a
@@ -98,6 +100,37 @@ additions must survive deletion, and review covers the total, not the diff.
     assumes, stop the affected path and resolve it at its owner. Do not pick the
     convenient interpretation, and do not add a fallback that hides the
     contradiction. Unrelated work can continue.
+
+## What good code looks like
+
+Write the code a strong engineer would write if they were building this from
+scratch and had to maintain it for years: direct, readable in execution order,
+few moving parts, names that say what each value is. The rules above protect
+that; they do not replace judgment.
+
+Fluent code generation fails in two directions. Watch for both:
+
+- **Too much:** options, flags, and configuration nobody asked for; wrappers,
+  managers, and base classes with one implementation; compatibility shims;
+  `try`/`except`, `None` checks, and fallbacks for cases no producer creates;
+  comments that narrate the next line; tests that restate the implementation;
+  a special case that makes one failing test pass; extras beyond the request.
+- **Too little:** refusing to validate genuinely external input; ignoring a
+  failure mode that has actually been observed; copying a block instead of
+  extracting it once a real second caller exists; a minimal patch where a
+  small restructure within the change's scope would remove the problem;
+  asking permission for decisions that are yours to make.
+
+## Latitude
+
+Within the task's scope, the design is yours: choose the representation,
+restructure code your change touches when that gives the simpler form, delete
+what your change made redundant, and add an abstraction when a real second use
+exists. Handle real failure modes where they enter the system, and loudly. Ask
+only when a load-bearing fact cannot be found in the code, the installed
+dependencies, the authority documents, or a quick probe, or when the choice
+would change the requested outcome. These rules constrain what gets built and
+how it is shown to work; they are not a request for permission at each step.
 
 ## Proportion and honesty
 
