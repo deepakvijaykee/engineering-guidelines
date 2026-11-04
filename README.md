@@ -30,6 +30,7 @@ guidelines keep the structural controls that did work:
 | `procedures/agents/independent-reviewer.md` | Non-author review: blind reconstruction, evidence, whole-system review, ADMIT/HOLD | Installed as a Claude Code subagent; usable as a brief for any agent |
 | `tools/structure_metrics.py` | Counts None-comparisons, optionals, private reach-throughs, duck typing, broad excepts, asserts, host syncs; `report`, `diff`, and a post-edit `hook` | Makes accumulation visible |
 | `templates/` | `CLAUDE.md` and `AGENTS.md` skeletons for a project | Rendered by `install.sh project` |
+| `process/` | A generalised description of owner-led work with an orchestrator, implementers and reviewers | Descriptive; not installed by `install.sh` |
 | `ledger/lessons.md` | Each observed failure, its root, and the rules that prevent it | Read before changing a rule |
 | `ledger/coverage.md` | Every unit of the original corpora with its disposition (kept, procedure, project-specific, dropped) | Shows nothing was silently lost |
 | `evals/` | Decision-point scenarios from historical failures and a runner | Regression suite for the guidelines themselves |
