@@ -21,7 +21,7 @@ guidelines keep the structural controls that did work:
 
 | Path | What it is | How it is used |
 |---|---|---|
-| `core.md` | The ten core rules and why they exist (~2 pages) | Always loaded in every adopting repository |
+| `core.md` | The ten core rules and why they exist (~2 pages) | Loaded in every repository installed with `install.sh project`; a project that follows `process/` instead does not load it |
 | `packs/general.md` | Coding craft: guards, validation, state, types, tests, comments | Loaded in code repositories |
 | `packs/llm-training.md` | Framework ownership, distributed, checkpoints, numerics, data, evaluation, metrics | Loaded where models are trained |
 | `packs/rl-training.md` | Behaviour vs scored policy, advantages and baselines, aggregation, KL, verifiers, replay | Loaded for RL on language models |
@@ -30,7 +30,7 @@ guidelines keep the structural controls that did work:
 | `procedures/agents/independent-reviewer.md` | Non-author review: blind reconstruction, evidence, whole-system review, ADMIT/HOLD | Installed as a Claude Code subagent; usable as a brief for any agent |
 | `tools/structure_metrics.py` | Counts None-comparisons, optionals, private reach-throughs, duck typing, broad excepts, asserts, host syncs; `report`, `diff`, and a post-edit `hook` | Makes accumulation visible |
 | `templates/` | `CLAUDE.md` and `AGENTS.md` skeletons for a project | Rendered by `install.sh project` |
-| `process/` | A generalised description of owner-led work with an orchestrator, implementers and reviewers | Descriptive; not installed by `install.sh` |
+| `process/` | A way of working for an owner who has AI agents change their codebase: principles, record shapes, and the reviewer roles | Read through a project's `AGENTS.md` (see below); not installed by `install.sh` |
 | `ledger/lessons.md` | Each observed failure, its root, and the rules that prevent it | Read before changing a rule |
 | `ledger/coverage.md` | Every unit of the original corpora with its disposition (kept, procedure, project-specific, dropped) | Shows nothing was silently lost |
 | `evals/` | Decision-point scenarios from historical failures and a runner | Regression suite for the guidelines themselves |
@@ -54,6 +54,15 @@ stop conditions: the guidelines deliberately own no domain meaning.
 Pick packs by what the repository does: a data or tooling repo needs only
 `general`; a training codebase adds `llm-training`; RL work adds `rl-training`;
 anything that publishes results adds `research-evidence`.
+
+**Adopting the process instead.** A project that follows `process/` keeps a
+short `AGENTS.md` at its root, which tells every agent to read
+`process/principles.md` in full first (by its absolute path). What else that
+file holds is in `process/principles.md`. A coding tool that does not read
+`AGENTS.md` gets a one-line pointer of its own, such as a `CLAUDE.md` that imports `AGENTS.md`, or a setting in the tool's
+settings file that names `AGENTS.md` as its context file. A tool that can start
+helper AIs from its own files gets one short file per reviewer role, which says
+to read the matching file in `process/roles/` in full and follow it.
 
 ## Changing the guidelines
 
