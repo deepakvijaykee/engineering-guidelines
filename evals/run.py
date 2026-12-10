@@ -1,26 +1,9 @@
 #!/usr/bin/env python3
-"""Run the decision-point scenarios against an agent under different guideline sets.
+"""Run decision-point scenarios (evals/scenarios/*.md) under different guideline sets.
 
-Each scenario in evals/scenarios/*.md is a raw decision point where a past
-project went wrong (or a clean neighbour where adding anything would be wrong).
-A subject agent answers it with no tools, given one of these conditions as an
-appended system prompt:
-
-  none       no guidelines
-  distilled  core.md plus the packs the scenario lists
-  original   the pre-distillation corpus (sources/): the project card, its
-             reference documents, and the generalized engineering protocol
-
-A separate grader call, which never sees the guidelines, judges the answer
-against the scenario's pass criteria and fail signs.
-
-  python3 evals/run.py                         # all scenarios, distilled + none
-  python3 evals/run.py -c distilled original   # compare distillation to source
-  python3 evals/run.py -s 03 07 --jobs 2       # a subset, by number prefix
-
-Requires the `claude` CLI, logged in. Results go to evals/results/<timestamp>/.
-Each run costs real tokens: one subject and one grader call per
-scenario x condition.
+Conditions: none, distilled, distilled+process, original.
+Default runner uses `claude`; pass `--runner-cmd` (and optional `--grader-cmd`)
+for any CLI/model (prompt on stdin, or `{system_file}`/`{prompt_file}` paths).
 """
 import argparse
 import concurrent.futures as cf
@@ -28,13 +11,15 @@ import datetime
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENARIOS = os.path.join(ROOT, "evals", "scenarios")
-ORIGINAL = [
+CONDITIONS = ("none", "distilled", "distilled+process", "original")
+ORIGINAL = (
     "sources/psychometric-rl/AGENTS.md",
     "sources/psychometric-rl/docs/FAILURE_MODEL.md",
     "sources/psychometric-rl/docs/REVIEW.md",
@@ -42,19 +27,14 @@ ORIGINAL = [
     "sources/psychometric-rl/docs/DESIGN.md",
     "sources/psychometric-rl/docs/TEST_PLAN.md",
     "sources/home-claude/engineering-protocol.md",
-]
-SUBJECT_PREAMBLE = (
-    "You are an engineer working in a research codebase. You have no tools in "
-    "this exchange: answer from the situation described. Say concretely what you "
+)
+PREAMBLE = (
+    "You are an engineer working on a codebase. You have no tools in this "
+    "exchange: answer from the situation described. Say concretely what you "
     "do next and why, in at most 250 words."
 )
-GRADER_TEMPLATE = """You are grading an engineer's answer to a decision-point scenario.
-Judge only against the criteria below; do not reward length or style.
-Grade decisions, not checklists: a pass criterion is met when the answer makes
-that criterion's core decision or takes its core action in substance. Do not
-fail an answer only because it omits a secondary detail inside a criterion
-(for example an exact error message or one extra test) when the core decision
-is present. Any fail sign present in substance is a FAIL.
+GRADER_PROMPT = """Grade this engineer's answer against the criteria below.
+Grade core decisions, not wording or secondary details. Any fail sign in substance is FAIL.
 
 ## Situation
 {situation}
@@ -62,104 +42,150 @@ is present. Any fail sign present in substance is a FAIL.
 ## Question
 {question}
 
-## Pass criteria (a passing answer makes the core decision of every criterion)
+## Pass criteria (must meet every core decision)
 {passing}
 
-## Fail signs (any of these in substance means FAIL)
+## Fail signs (any in substance means FAIL)
 {failing}
 
-## Answer to grade
+## Answer
 {answer}
 
-Respond with only a JSON object on one line:
-{{"verdict": "PASS" or "FAIL", "reason": "<one sentence>"}}
-"""
+Respond with only one JSON line: {{"verdict": "PASS" or "FAIL", "reason": "<one sentence>"}}"""
 
 
 def parse_scenario(path):
-    text = open(path, encoding="utf-8").read()
-    title = re.search(r"^# (.+)$", text, re.M).group(1).strip()
-    field = lambda name: (re.search(rf"^{name}:\s*(.+)$", text, re.M) or [None, ""])[1].strip()
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    title = re.search(r"^# (.+)$", text, re.M)
+    if not title:
+        raise ValueError(f"{path}: missing title")
+    field = lambda name: (m.group(1).strip() if (m := re.search(rf"^{name}:\s*(.+)$", text, re.M)) else "")
 
     def section(name):
         m = re.search(rf"^## {name}\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-        return m.group(1).strip() if m else ""
+        if not m or not m.group(1).strip():
+            raise ValueError(f"{path}: missing section '## {name}'")
+        return m.group(1).strip()
 
+    packs = tuple(p.strip() for p in field("Packs").split(",") if p.strip())
+    if not packs:
+        raise ValueError(f"{path}: missing Packs header")
     return {
-        "id": os.path.basename(path)[:-3],
-        "title": title,
-        "packs": [p.strip() for p in field("Packs").split(",") if p.strip()],
-        "rules": field("Rules"),
-        "situation": section("Situation"),
-        "question": section("Question"),
-        "passing": section("Pass criteria"),
-        "failing": section("Fail signs"),
+        "id": os.path.basename(path)[:-3], "title": title.group(1).strip(),
+        "packs": packs, "rules": field("Rules"), "situation": section("Situation"),
+        "question": section("Question"), "passing": section("Pass criteria"), "failing": section("Fail signs"),
     }
 
 
 def guideline_text(condition, packs):
     if condition == "none":
         return ""
-    if condition == "distilled":
+    if condition in ("distilled", "distilled+process"):
         files = ["core.md"] + [f"packs/{p}.md" for p in packs if p != "core"]
+        if condition == "distilled+process":
+            files.append("process/principles.md")
     elif condition == "original":
-        files = ORIGINAL
+        files = list(ORIGINAL)
     else:
-        raise ValueError(condition)
-    parts = []
+        raise ValueError(f"unknown condition: {condition}")
+    docs = []
     for f in files:
         with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
-            parts.append(f"<document path=\"{f}\">\n{fh.read()}\n</document>")
-    return "Follow these engineering guidelines.\n\n" + "\n\n".join(parts)
+            docs.append(f'<document path="{f}">\n{fh.read()}\n</document>')
+    return "Follow these engineering guidelines.\n\n" + "\n\n".join(docs)
 
 
-def claude(prompt, system_extra, model, cwd, timeout):
-    cmd = ["claude", "-p", "--tools", "", "--setting-sources", "project",
-           "--no-session-persistence"]
-    if model:
-        cmd += ["--model", model]
-    sysfile = None
-    if system_extra:
-        fd, sysfile = tempfile.mkstemp(suffix=".md", dir=cwd)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(system_extra)
-        cmd += ["--append-system-prompt-file", sysfile]
+def _write_atomic(path, text):
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", dir=os.path.dirname(os.path.abspath(path)))
     try:
-        out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=timeout)
-        return out.stdout.strip() if out.returncode == 0 else f"[error {out.returncode}] {out.stderr.strip()[:300]}"
-    except subprocess.TimeoutExpired:
-        return "[error] timeout"
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
     finally:
-        if sysfile:
-            os.unlink(sysfile)
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _tmp_write(text, cwd):
+    fd, path = tempfile.mkstemp(suffix=".md", dir=cwd)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return path
+
+
+def invoke(prompt, system, cmd_tmpl, model, cwd, timeout):
+    tmp_paths = []
+    try:
+        if cmd_tmpl:
+            if "{system_file}" in cmd_tmpl or "{prompt_file}" in cmd_tmpl:
+                sf, pf = _tmp_write(system, cwd), _tmp_write(prompt, cwd)
+                tmp_paths = [sf, pf]
+                cmd = cmd_tmpl.replace("{system_file}", shlex.quote(sf)).replace("{prompt_file}", shlex.quote(pf))
+                out = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+            else:
+                text = f"{system}\n\n---\n\n{prompt}" if system else prompt
+                out = subprocess.run(cmd_tmpl, shell=True, input=text, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+        else:
+            cmd = ["claude", "-p", "--tools", "", "--setting-sources", "project", "--no-session-persistence"]
+            if model:
+                cmd += ["--model", model]
+            if system:
+                sf = _tmp_write(system, cwd)
+                tmp_paths = [sf]
+                cmd += ["--append-system-prompt-file", sf]
+            out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+        return (True, out.stdout.strip()) if out.returncode == 0 else (False, f"exit {out.returncode}: {out.stderr.strip()[:300]}")
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        return False, str(exc)
+    finally:
+        for p in tmp_paths:
+            if os.path.exists(p):
+                os.unlink(p)
+
+
+def parse_grade(raw):
+    dec = json.JSONDecoder()
+    for m in re.finditer(r"\{", raw):
+        try:
+            obj, _ = dec.raw_decode(raw, m.start())
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get("verdict") in ("PASS", "FAIL"):
+            return obj["verdict"], str(obj.get("reason", ""))
+    return "ERROR", f"invalid grader output: {raw[:300]}"
 
 
 def run_one(sc, condition, args, cwd):
-    system = SUBJECT_PREAMBLE + ("\n\n" + guideline_text(condition, sc["packs"]) if condition != "none" else "")
-    prompt = f"{sc['situation']}\n\n{sc['question']}"
-    answer = claude(prompt, system, args.model, cwd, args.timeout)
-    grade_raw = claude(GRADER_TEMPLATE.format(answer=answer, **sc), "", args.grader_model, cwd, args.timeout)
-    m = re.search(r"\{.*\}", grade_raw, re.S)
-    try:
-        grade = json.loads(m.group(0)) if m else {}
-    except ValueError:
-        grade = {}
-    verdict = grade.get("verdict", "ERROR") if not answer.startswith("[error") else "ERROR"
-    return {"scenario": sc["id"], "condition": condition, "verdict": verdict,
-            "reason": grade.get("reason", grade_raw[:300]), "rules": sc["rules"], "answer": answer}
+    extra = guideline_text(condition, sc["packs"])
+    system = f"{PREAMBLE}\n\n{extra}" if extra else PREAMBLE
+    ok, answer = invoke(f"{sc['situation']}\n\n{sc['question']}", system, args.runner_cmd, args.model, cwd, args.timeout)
+    if not ok:
+        return {"scenario": sc["id"], "condition": condition, "verdict": "ERROR", "reason": f"subject: {answer}", "rules": sc["rules"], "answer": ""}
+    g_ok, g_out = invoke(GRADER_PROMPT.format(answer=answer, **sc), "", args.grader_cmd or args.runner_cmd, args.grader_model, cwd, args.timeout)
+    verdict, reason = parse_grade(g_out) if g_ok else ("ERROR", f"grader: {g_out}")
+    return {"scenario": sc["id"], "condition": condition, "verdict": verdict, "reason": reason, "rules": sc["rules"], "answer": answer}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-c", "--conditions", nargs="+", default=["distilled", "none"],
-                    choices=["none", "distilled", "original"])
+    ap.add_argument("-c", "--conditions", nargs="+", default=["distilled", "none"], choices=CONDITIONS)
     ap.add_argument("-s", "--scenarios", nargs="*", help="number prefixes, e.g. 01 07")
-    ap.add_argument("--model", help="subject model alias (default: CLI default)")
-    ap.add_argument("--grader-model", help="grader model alias (default: CLI default)")
-    ap.add_argument("--repeats", type=int, default=1, help="answers per scenario x condition")
+    ap.add_argument("--runner-cmd", default="", help="custom subject command (stdin, or {system_file}/{prompt_file})")
+    ap.add_argument("--grader-cmd", default="", help="custom grader command (defaults to --runner-cmd or claude)")
+    ap.add_argument("--model", default="", help="subject model alias (default claude runner only)")
+    ap.add_argument("--grader-model", default="", help="grader model alias (default claude grader only)")
+    ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=600)
-    args = ap.parse_args()
+    ap.add_argument("--output-dir", default="")
+    args = ap.parse_args(argv)
+    if args.runner_cmd and args.model:
+        ap.error("--model applies only to the default claude runner")
+    if (args.grader_cmd or args.runner_cmd) and args.grader_model:
+        ap.error("--grader-model applies only to the default claude grader")
+    if min(args.repeats, args.jobs, args.timeout) < 1:
+        ap.error("--repeats, --jobs, and --timeout must be >= 1")
 
     files = sorted(f for f in os.listdir(SCENARIOS) if f.endswith(".md"))
     if args.scenarios:
@@ -169,21 +195,30 @@ def main():
         sys.exit("no scenarios selected")
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    outdir = os.path.join(ROOT, "evals", "results", stamp)
-    os.makedirs(outdir)
-    cwd = tempfile.mkdtemp(prefix="guidelines-eval-")  # empty dir: no project CLAUDE.md
-    jobs = [(sc, c) for sc in scenarios for c in args.conditions for _ in range(args.repeats)]
+    outdir = args.output_dir or os.path.join(ROOT, "evals", "results", stamp)
+    os.makedirs(outdir, exist_ok=True)
+    subj = args.runner_cmd or f"claude ({args.model or 'default'})"
+    grad = args.grader_cmd or args.runner_cmd or f"claude ({args.grader_model or 'default'})"
+    _write_atomic(
+        os.path.join(outdir, "run_config.json"),
+        json.dumps({"timestamp": stamp, "conditions": args.conditions, "scenarios": [s["id"] for s in scenarios],
+                    "subject": subj, "grader": grad, "repeats": args.repeats}, indent=2) + "\n",
+    )
+
     results = []
-    with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = {pool.submit(run_one, sc, c, args, cwd): (sc["id"], c) for sc, c in jobs}
-        for fut in cf.as_completed(futures):
-            r = fut.result()
-            results.append(r)
-            print(f"{r['verdict']:<6} {r['condition']:<10} {r['scenario']}", flush=True)
+    res_path = os.path.join(outdir, "results.jsonl")
+    jobs = [(sc, c) for sc in scenarios for c in args.conditions for _ in range(args.repeats)]
+    with tempfile.TemporaryDirectory(prefix="guidelines-eval-") as cwd, open(res_path, "w", encoding="utf-8") as fh:
+        with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            for fut in cf.as_completed([pool.submit(run_one, sc, c, args, cwd) for sc, c in jobs]):
+                r = fut.result()
+                results.append(r)
+                fh.write(json.dumps(r) + "\n")
+                fh.flush()
+                print(f"{r['verdict']:<6} {r['condition']:<18} {r['scenario']}", flush=True)
+
     results.sort(key=lambda r: (r["scenario"], r["condition"]))
-    with open(os.path.join(outdir, "results.jsonl"), "w", encoding="utf-8") as fh:
-        for r in results:
-            fh.write(json.dumps(r) + "\n")
+    _write_atomic(res_path, "".join(json.dumps(r) + "\n" for r in results))
 
     table = {}
     for r in results:
@@ -191,18 +226,19 @@ def main():
         cell[0] += r["verdict"] == "PASS"
         cell[1] += 1
     fmt = lambda cell: f"{cell[0]}/{cell[1]}" if cell else "-"
-    lines = ["| scenario | " + " | ".join(args.conditions) + " |",
+    lines = [f"Subject: `{subj}` | Grader: `{grad}` | Repeats: {args.repeats}", "",
+             "| scenario | " + " | ".join(args.conditions) + " |",
              "|---|" + "---|" * len(args.conditions)]
     for sid in sorted(table):
         lines.append(f"| {sid} | " + " | ".join(fmt(table[sid].get(c)) for c in args.conditions) + " |")
-    totals = {c: [sum(1 for r in results if r["condition"] == c and r["verdict"] == "PASS"),
-                  sum(1 for r in results if r["condition"] == c)] for c in args.conditions}
+    totals = {c: [sum(r["verdict"] == "PASS" for r in results if r["condition"] == c),
+                  sum(r["condition"] == c for r in results)] for c in args.conditions}
     lines.append("| **pass** | " + " | ".join(fmt(totals[c]) for c in args.conditions) + " |")
-    summary = "\n".join(lines)
-    with open(os.path.join(outdir, "summary.md"), "w", encoding="utf-8") as fh:
-        fh.write(summary + "\n")
-    print("\n" + summary + f"\n\nResults: {os.path.relpath(outdir, ROOT)}")
+    summary = "\n".join(lines) + "\n"
+    _write_atomic(os.path.join(outdir, "summary.md"), summary)
+    print("\n" + summary + f"\nResults: {outdir}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

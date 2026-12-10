@@ -82,5 +82,5 @@ A terminal shows Mermaid as source text. That's fine for small diagrams. For any
 For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused HTML page: a diagram, an infographic, or a short slide deck. Use real labels and data, match the product's look when it's a UI topic, and make it work at desktop and phone widths. Mermaid can render in the page (load it from cdnjs or jsDelivr); if external scripts can't load, draw inline SVG instead. For charts of real data, follow a data-visualization skill if one is available.
 
 Deliver it in whichever way the session supports, in this order:
-1. If an Artifact tool is available, publish the page with it and give the link.
-2. Otherwise write `show-me-<topic>.html` to the scratchpad directory (or the current directory if there is none), then open it: `xdg-open` on Linux, `open` on macOS, `start "" file.html` on Windows. If opening fails (e.g., a headless machine), give the path.
+1. If the session provides a built-in artifact or HTML preview tool, publish the page with it and share the link.
+2. Otherwise write `show-me-<topic>.html` to a scratch or temporary directory (or the current directory if needed), then open it: `open` on macOS, `xdg-open` on Linux, `start "" file.html` on Windows. If opening fails (e.g., a headless or terminal-only session), share the path.

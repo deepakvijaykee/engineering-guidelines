@@ -9,7 +9,7 @@ Work out the path the result actually takes before choosing any code structure. 
 
 Scale the ceremony to the risk. For a small, bounded change: understand the path, make the change, run it for real, and stop; independent review (step 6) is then optional unless the repo requires it. The full loop below is for load-bearing work, where getting it wrong breaks something downstream, and for recurring or cross-cutting work.
 
-Keep your working notes in the conversation (or a project location the repo already designates). Don't create checklists, inventories, validators, or scaffolding in the repo just to run this process. Put scratch experiments outside the repo: the session scratchpad, `/tmp`, or a `git worktree`.
+Keep your working notes in the conversation (or a project location the repo already designates). Don't create checklists, inventories, validators, or scaffolding in the repo just to run this process. Put scratch experiments outside the repo: a scratch directory outside the workspace, `/tmp`, or a separate `git worktree`.
 
 **Terms.**
 - **Real consumer:** whatever actually uses the result, such as a user-facing command, a downstream job, or a published artifact. It is not a test written for the change.
@@ -27,7 +27,7 @@ For work spanning subagents, interruptions, context compaction, or sessions, als
 Before picking files, collect every active obligation from:
 
 - the user's request plus every later decision and correction (a later correction replaces the earlier choice; silence does not);
-- governing docs and instructions in the repo (CLAUDE.md, AGENTS.md, design docs);
+- governing docs and instructions in the repo (`AGENTS.md`, any tool-specific instructions file, design docs);
 - the real callers and consumers of the code;
 - the original producer of each value, including installed dependency source when behavior depends on it;
 - facts established by actually running things.
@@ -45,7 +45,7 @@ real caller → accepted inputs → transformations → candidate state/artifact
   → validation or framework result → commit → result the consumer sees
 ```
 
-Walk backward from the result and forward from the real entry point until the two meet. Scope the work to everything that can affect the result, regardless of directory or whether something is labelled "auxiliary". Nearby code with its own independent output is out of scope.
+Walk backward from the result and forward from the real entry point until the two meet. Scope the work to everything that can affect the result, regardless of directory or whether something is labeled "auxiliary". Nearby code with its own independent output is out of scope.
 
 For each important value or transformation, keep every dimension the consumer relies on:
 
@@ -115,17 +115,17 @@ Change one executable file at a time, and get each version reviewed (step 6) bef
 - **scope**: the overbuild is absent;
 - **contraction**: nothing can be inlined or merged without losing a real distinction.
 
-If the guidelines' `tools/structure_metrics.py` is available, run its `diff` mode against the pre-change base and include the net structural change in the handoff; an increase in optionals, None-comparisons, or private reach-throughs needs a traced justification or a restructure.
+Run the repository's linter/typechecker (for example `ruff`, `pyright`, `eslint`, or `clippy`) and review the diff for net structural drift; any increase in optionals, `None`-comparisons, broad exception handlers, or private reach-throughs needs a traced justification or a restructure.
 
 Use scratch copies for "what if I remove this" experiments; never let them become part of the codebase.
 
 ## 6. Independent review
 
-The author never approves their own change. After each executable file change, have a reviewer who didn't write it check that exact version (cite the diff or `git hash-object`). In Claude Code, use the `independent-reviewer` subagent if it is installed, otherwise any fresh subagent.
+The author never approves their own change. After each executable change (one file or one coherent unit), have a reviewer who didn't write it check that exact version (cite the diff or `git hash-object`). Use a fresh non-author subagent (with the `independent-reviewer` or `code-reviewer` role brief) or, if your coding tool does not support subagents, a fresh session.
 
 For a load-bearing scope or architecture decision, review in two stages:
 
-1. **Blind reconstruction.** Give the reviewer the raw request and corrections, governing docs, the unmodified producer and real consumer, and observed facts, but *not* your plan, code, tests, or rationale. Point it at the pre-change code: `git show <base>:path`, or an Agent with `isolation: "worktree"` created before your edits. Tell it which paths it must not read, and ask it to list the files it read. Nothing enforces this, so check the list. It returns its own causal path, obligation map, underbuild, and overbuild.
+1. **Blind reconstruction.** Give the reviewer the raw request and corrections, governing docs, the unmodified producer and real consumer, and observed facts, but *not* your plan, code, tests, or rationale. Point it at the pre-change code (`git show <base>:path`, or a separate read-only checkout / `git worktree` created before your edits). Tell it which paths it must not read, and ask it to list the files it read. Nothing enforces this, so check the list. It returns its own causal path, obligation map, underbuild, and overbuild.
 2. **Comparison.** Then show it the full diff, tests, and evidence. It compares the two constructions and checks conservation and contraction.
 
 The reviewer returns `ADMIT` or `HOLD` for that exact version. `ADMIT` permits the next step only. It doesn't certify untested integration, scale, or scientific validity, and a later cumulative review can still `HOLD` for underbuild.

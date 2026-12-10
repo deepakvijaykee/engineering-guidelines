@@ -1,39 +1,51 @@
 # {{PROJECT}}: agent instructions
 
-<!-- For agents that read AGENTS.md (e.g. Codex). Keep this file short.
-Replace every TODO; delete sections that do not apply. -->
+<!-- Canonical project instructions for every coding agent (Codex, Claude Code
+via CLAUDE.md, Pi, OpenCode, Antigravity CLI, Cursor, etc.). Keep this file
+short. Replace every TODO; delete sections that do not apply. -->
 
 ## Before any work
 
 Read these files completely and follow them; they are this repository's
 engineering rules:
 
-- `{{GUIDELINES}}/core.md`
+- `{{GUIDELINES_REF}}/core.md`
 {{PACK_LIST}}
 
 When one of them conflicts with a project authority below on domain meaning,
 the authority wins; on engineering practice, `core.md` wins. Report either kind
-of conflict.
+of conflict rather than guessing.
 
 ## Mission
 
-TODO: one paragraph. What this repository must produce, and what is out of
-scope.
+TODO: one paragraph. What this repository must produce, for whom, and what is
+explicitly out of scope.
 
 ## Authority
+
+One fact has one owner. These documents own domain meaning; code, tests, and
+plans never redefine it, and a conflict stops the affected work until it is
+resolved at the owner.
 
 - TODO: `docs/...` owns the method / science / product requirements.
 - TODO: `docs/...` owns data definitions and identities.
 - `requirements.txt` / `pyproject.toml` owns declared dependencies.
 
-## Review and structure
+## Review and static checks
 
-Every executable change is reviewed by an agent that did not write it before
-it is built upon (the reviewer brief is
-`{{GUIDELINES}}/procedures/agents/independent-reviewer.md`). Report the
-structural trend with
-`python3 {{GUIDELINES}}/tools/structure_metrics.py diff --base <rev>`.
+Every executable change is reviewed by an agent that did not write it before it
+is built upon (reviewer brief:
+`{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md`, run in a fresh
+subagent or fresh session). For load-bearing or multi-session work, use the
+`engineer-closed-loop-changes` and `orchestrate-closed-loop-work` skills.
 
 ## Environment and commands
 
-- TODO: environment, test command, smoke run.
+- TODO: interpreter / environment / hardware notes.
+- TODO: test command, smoke run, and linter/typechecker (e.g., `ruff`,
+  `pyright`, `eslint`, `clippy`).
+
+## Project-specific stop conditions
+
+- TODO: e.g., "never change the frozen evaluation protocol", "ask before using
+  paid compute".

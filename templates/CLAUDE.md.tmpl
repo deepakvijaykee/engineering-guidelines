@@ -1,38 +1,6 @@
-# {{PROJECT}}
-
-<!-- Project instructions for Claude Code. Keep this file short: it is loaded
-into every session. Replace every TODO; delete sections that do not apply. -->
-
-## Mission
-
-TODO: one paragraph. What this repository must produce, for whom, and what is
-explicitly out of scope.
-
-## Authority
-
-One fact has one owner. These documents own domain meaning; code, tests, and
-plans never redefine it, and a conflict stops the affected work until it is
-resolved at the owner.
-
-- TODO: `docs/...` owns the method / science / product requirements.
-- TODO: `docs/...` owns data definitions and identities.
-- `requirements.txt` / `pyproject.toml` owns declared dependencies.
-
-## Engineering guidelines
-
-@{{GUIDELINES}}/core.md
+<!-- Thin Claude Code adapter: AGENTS.md is the single source of truth for
+project facts. Edit AGENTS.md, not this file. -->
+@AGENTS.md
+@{{GUIDELINES_REF}}/core.md
 {{PACK_IMPORTS}}
-
-Procedures: the `engineer-closed-loop-changes` and `orchestrate-closed-loop-work`
-skills for load-bearing work, and the `independent-reviewer` subagent for
-non-author review. Structural trend: `python3 {{GUIDELINES}}/tools/structure_metrics.py diff --base <rev>`.
-
-## Environment and commands
-
-- TODO: environment (interpreter, conda env, hardware notes).
-- TODO: test command, smoke run, lint.
-
-## Project-specific stop conditions
-
-- TODO: e.g. "never change the frozen evaluation protocol", "ask before using
-  paid compute".
+{{PROCESS_IMPORT}}

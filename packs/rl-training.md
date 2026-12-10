@@ -7,19 +7,19 @@ rollouts, and replay. Use with `core.md`, `packs/general.md`, and
 `packs/llm-training.md`. The project's own method document owns the estimator;
 these rules protect its implementation.
 
-## The behaviour policy and the scored policy
+## The behavior policy and the scored policy
 
 - **R1 Sample from exactly the distribution you train on.** Either sample from
   the full softmax (temperature 1, top-p 1, top-k 0, no repetition penalty) or
   score log-probabilities under the same filters and temperature. Score with the
   same context cropping as generation. *Why:* a library default of top-k 50
-  silently truncates the behaviour policy and biases the ratio.
+  silently truncates the behavior policy and biases the ratio.
 - **R2 The first importance ratio is exactly 1.** Old log-probs are recomputed
   with the training forward, dropout off (eval mode, or zero dropout), same
   dtype. Test that the first inner step's ratio equals 1. *Why:* a dropout
   mismatch between sampling and training made the on-policy ratio differ from 1,
   so clipping fired on noise.
-- **R3 Store full log-probability provenance at collection.** Behaviour
+- **R3 Store full log-probability provenance at collection.** Behavior
   (old) log-probs, sampler log-probs, any backend correction, and reference
   log-probs if a KL term uses them, in fp32, keyed by row. A missing value
   raises; it never silently falls back to on-policy. Compute ratios in log space
@@ -35,10 +35,10 @@ these rules protect its implementation.
 
 - **R5 The advantage is one pure function.** `(rewards, group ids, baseline,
   config) -> advantages`, tested for: zero-variance groups give exactly zero
-  (no epsilon fudge); standard-deviation normalization applies only to centred
+  (no epsilon fudge); standard-deviation normalization applies only to centered
   advantages; normalization happens exactly once (including any the framework
   applies); results do not depend on how rows are sharded across ranks. *Why:*
-  per-group std normalization of a non-centred advantage turned a unanimous
+  per-group std normalization of a non-centered advantage turned a unanimous
   group's small offset into about 10⁶; per-rank normalization erased cross-rank
   contrast.
 - **R6 A baseline never depends on the action it scores.** Leave-one-out
@@ -52,7 +52,7 @@ these rules protect its implementation.
   shaping). *Why:* a baseline 100× off the binary reward scale went unnoticed.
 - **R8 Capture raw rewards at reward time.** Per-row rewards and item ids are
   recorded by one writer when scored; never reconstruct them from advantages,
-  since centred advantages make all-pass and all-fail groups identical.
+  since centered advantages make all-pass and all-fail groups identical.
 
 ## Loss aggregation and regularizers
 
@@ -63,7 +63,7 @@ these rules protect its implementation.
   structure (number of segments, turns, children), normalize by that count so
   structure cannot buy gradient mass.
 - **R10 Name the KL anchor.** State whether a KL term anchors to a frozen
-  reference or to the behaviour/old policy, and log both where both exist. Load
+  reference or to the behavior/old policy, and log both where both exist. Load
   a frozen reference from a validated path, never a copy of the live model, and
   bind it to the checkpoint. Under replay with stored reference log-probs, do not
   re-sync the reference model. *Why:* the same word "reverse-KL" meant a
@@ -90,11 +90,14 @@ these rules protect its implementation.
 - **R15 Check divisibility and floors of derived budgets.** Budgets derived from
   config are checked against step and group sizes at startup; a floor to zero
   silently disables a mechanism.
-- **R16 Curricula and adaptive samplers exclude held-out items from training.**
-  Monitoring signals (difficulty drift, calibration, exploit labels) report and
-  never gate selection or weighting unless declared as a control loop in their
-  own right; policy-relative weights are recomputed on every update, never
-  cached across updates. Gates act at the granularity they claim.
+- **R16 Keep curricula, monitoring, and adaptive weights honest.**
+  - Exclude held-out items from curricula and adaptive samplers (not just from
+    evaluation).
+  - Monitoring signals (difficulty drift, calibration, exploit labels) report
+    and never gate selection or weighting unless declared as a control loop in
+    their own right.
+  - Recompute policy-relative weights on every update, never cache them across
+    updates, and enforce gates at the granularity they claim.
 
 ## Rewards, verifiers, and environments
 

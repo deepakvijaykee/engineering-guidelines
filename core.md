@@ -1,6 +1,6 @@
 # Engineering core
 
-These rules apply to all code in a repository that imports this file. They are
+These rules apply to all code in a repository that uses this file. They are
 short on purpose: a rule you cannot hold in your head gets performed instead of
 followed. Domain packs (`packs/`) and the project's own authority documents add
 detail; when they conflict with this file, this file wins and the conflict
@@ -9,14 +9,15 @@ should be reported.
 ## Why these rules exist
 
 A predecessor research codebase grew to about 30,000 lines while its agent had
-good guidance: a CLAUDE.md, a staged coding protocol, independent design and
-code review, and an antipattern list. It still became code its own author could
-not read. Every change was locally reasonable and passed review; the damage was
-the accumulation. `None`-checks and `Optional` parameters reached roughly one
-per 25 lines, concentrated in the largest files; the density built up over the first
-three months and then stayed flat, so a control has to act in the first weeks. A framework silently undid the project's core mechanism for eight
-weeks while every test stayed green. The issue log closed with "no actionable
-items remain", having relabelled real defects as acceptable.
+good guidance: project instructions, a staged coding protocol, independent
+design and code review, and an antipattern list. It still became code its own
+author could not read. Every change was locally reasonable and passed review;
+the damage was the accumulation. `None`-checks and `Optional` parameters reached
+roughly one per 25 lines, concentrated in the largest files; the density built
+up over the first three months and then stayed flat, so a control has to act in
+the first weeks. A framework silently undid the project's core mechanism for
+eight weeks while every test stayed green. The issue log closed with "no
+actionable items remain", having relabeled real defects as acceptable.
 
 These were one failure: nobody held a model of the whole, so each decision was
 made against a fragment. Without knowing what a producer emits, a guard is the
@@ -51,10 +52,11 @@ additions must survive deletion, and review covers the total, not the diff.
    separate step or the consuming code decides acceptance from them. Creation,
    serialization, finite values, a green author-written test, or a success
    label accept nothing. Before building on an executable change, have someone
-   who did not write it review it (a fresh subagent works). For load-bearing
-   work, review each file version before the next change, and for scope or
-   design decisions have the reviewer first reconstruct the requirement from the
-   raw request, without seeing your plan or code.
+   who did not write it review it (a fresh subagent or fresh session works). For
+   load-bearing work, review each coherent change (or file version) before
+   building on it, and for scope or design decisions have the reviewer first
+   reconstruct the requirement from the raw request, without seeing your plan or
+   code.
 
 4. **Trace before you guard.** Follow a value from its producer to its consumer:
    in project code, then in the installed source of dependencies, then by a
@@ -64,8 +66,10 @@ additions must survive deletion, and review covers the total, not the diff.
 
 5. **One owner per fact.** Each mutable fact has one writer, one mutation path,
    and one place it is published. Each default, formula, schema, and decision is
-   defined once; everything else links or derives. Consumers do not keep shadow
-   copies or reach into another object's private state.
+   defined once; everything else links or derives. Model each concept once in
+   its general form at its owner rather than bolting on special cases for
+   individual callers. Consumers do not keep shadow copies or reach into another
+   object's private state.
 
 6. **Absence is not a mode.** An optional value is allowed only where a real
    producer emits absence and a named consumer must act differently. Construct
@@ -83,24 +87,29 @@ additions must survive deletion, and review covers the total, not the diff.
 
 8. **Review the whole, not the diff.** Per-change review is blind to
    accumulation. At integration points (a subsystem first runs, before it
-   grows, before any research claim), reconstruct the whole active path in one
-   pass: who owns each fact, which clock governs each transition, where each
-   value is admitted. Anything that cannot be explained is the finding. Track
-   the structural trend (`tools/structure_metrics.py`): a change that only
+   grows, before any release or research claim), reconstruct the whole active
+   path in one pass: who owns each fact, which clock governs each transition,
+   where each value is admitted. Anything that cannot be explained is the
+   finding. In every review, list what to remove alongside what to fix. Track
+   the structural trend (using the project's linters/typecheckers and auditing
+   net guard, optional, and branch additions across diffs): a change that only
    adds guards, optionals, or branches should be visible, and "we are below the
    old density" is not a defense. If the trend rises between integration
-   points, return to reviewing each file version before the next change.
+   points, return to reviewing each coherent change before building on it.
 
 9. **Close findings by repair, not by label.** A finding closes only when it is
    repaired, or repaired by another change that removes its cause. "Acceptable",
    "by design", and "low priority" close nothing. Skipping needs a traced
    producer-to-consumer path showing the case is unreachable; deferring needs
-   the user's agreement and a named later change. Diagnose root causes before
-   sweeping symptoms, or the symptoms regrow. Stop and return to the trace when
-   support code keeps growing while the target path is still `NOT RUN` or stuck
-   at the same failure, or when two guard-style fixes in a row address the same
-   failure; keep the current state (no automatic revert, reinstall, or restart)
-   so the failure stays visible.
+   the user's agreement and a named later change. Separate structural flaws
+   (wrong owner, duplicated truth — fix by redesigning, not patching),
+   behavioral defects (fix cleanly at the cause), and minor readability polish
+   (do not spin extra review rounds over wording or style alone). Diagnose root
+   causes before sweeping symptoms, or the symptoms regrow. Stop and return to
+   the trace when support code keeps growing while the target path is still
+   `NOT RUN` or stuck at the same failure, or when two guard-style fixes in a
+   row address the same failure; keep the current state (no automatic revert,
+   reinstall, or restart) so the failure stays visible.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design
@@ -110,10 +119,10 @@ additions must survive deletion, and review covers the total, not the diff.
 
 ## What good code looks like
 
-Write the code a strong engineer would write if they were building this from
-scratch and had to maintain it for years: direct, readable in execution order,
-few moving parts, names that say what each value is. The rules above protect
-that; they do not replace judgment.
+Write the code a strong principal engineer would write if they were building
+this from scratch and had to maintain it for years: correct, direct, readable in
+execution order, few moving parts, names that say what each value is. The rules
+above protect that; they do not replace judgment.
 
 Fluent code generation fails in two directions. Watch for both:
 
@@ -135,17 +144,18 @@ restructure code your change touches when that gives the simpler form, delete
 what your change made redundant, and add an abstraction when a real second use
 exists. Handle real failure modes where they enter the system, and loudly. Ask
 only when a load-bearing fact cannot be found in the code, the installed
-dependencies, the authority documents, or a quick probe, or when the choice
-would change the requested outcome. These rules constrain what gets built and
+dependencies, the authority documents, or a quick probe, and the answer
+genuinely changes what gets built. These rules constrain what gets built and
 how it is shown to work; they are not a request for permission at each step.
 
 ## Proportion and honesty
 
 Depth follows risk. A pure local utility needs a clear oracle, a quick review,
-and a deletion pass; a training-loop, distributed, persistence, or
-research-result change needs the full loop. The principles do not change with
-size; the ceremony does. Do not create checklists, inventories, validators, or
-process files in the repository just to show a rule was followed.
+and a deletion pass; a concurrency, distributed, persistence, public-interface,
+agent-boundary, simulation-core, training-loop, or research-result change needs
+the full loop. The principles do not change with size; the ceremony does. Do
+not create checklists, inventories, validators, or process files in the
+repository just to show a rule was followed.
 
 At handoff, report what changed, the commands run and their actual results,
 failures and `NOT RUN` paths, what was relied on from external code, deliberate
@@ -156,14 +166,17 @@ path works end to end.
 
 - The project's authority documents own domain meaning (science, product
   requirements, data definitions). These guidelines never do; the project's
-  CLAUDE.md or AGENTS.md names those documents.
-- `packs/general.md`: coding craft (guards, state, types, tests, comments).
+  instructions file (`AGENTS.md`, or a tool-specific file pointing to it) names
+  those documents.
+- `packs/general.md`: coding craft across software systems (guards, boundaries,
+  types, state, lifecycles, concurrency, determinism, tests, readability).
 - `packs/llm-training.md`: frameworks, distributed, checkpoints, numerics,
   data, metrics, evaluation.
-- `packs/rl-training.md`: policy-gradient and RLVR specifics.
+- `packs/rl-training.md`: policy-gradient and reinforcement learning with
+  verifiable rewards (RLVR) specifics.
 - `packs/research-evidence.md`: experiments, controls, preregistration, claims.
-- Procedures: the `engineer-closed-loop-changes` and
-  `orchestrate-closed-loop-work` skills, and the `independent-reviewer`
-  subagent.
+- Workflows and reviewers: `procedures/` (closed-loop skills and portable
+  independent reviewer) and `process/` (optional strict owner-led multi-role
+  workflow and specialized design, code, and codebase reviewers).
 - `ledger/lessons.md` records the failure behind each rule; read it before
   removing or weakening one.

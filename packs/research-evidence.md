@@ -64,12 +64,12 @@ are designed, run, and reported, so that a result means what it says. Use with
   stopping rules.
 - **E13 Save the raw data behind every claim, especially the positive ones.**
   Command, seeds, hardware, configuration, metrics, evaluation records, and a
-  failure gallery sit next to the claim. *Why:* the only saved raw data in one
-  project was a null result, and a keystone number could no longer be
-  reproduced. A claim meant to be reproducible or published is rerun, unchanged,
-  from a committed source snapshot in a freshly built environment matching the
-  recorded dependencies; results that depended on uncommitted or locally cached
-  code, data, or packages are labelled local-only.
+  failure gallery sit next to the claim. A claim meant to be reproducible or
+  published is rerun, unchanged, from a committed source snapshot in a freshly
+  built environment matching the recorded dependencies; results that depended on
+  uncommitted or locally cached code, data, or packages are labeled local-only.
+  *Why:* the only saved raw data in one project was a null result, and a
+  keystone number could no longer be reproduced.
 - **E14 Grade claims by their evidence.** Mark each as derived, measured,
   weakly measured, or hypothesis; keep retractions in place with forward
   pointers rather than deleting them.

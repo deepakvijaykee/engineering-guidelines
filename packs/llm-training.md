@@ -3,7 +3,9 @@
 For repositories that train or fine-tune language models (PyTorch, Hugging
 Face transformers/TRL, veRL, OpenRLHF, DeepSpeed/FSDP, vLLM). Use with
 `core.md` and `packs/general.md`. Version-specific facts belong in the
-project's notes; these rules state the patterns.
+project's notes; these rules state the patterns. Rule IDs are stable across
+revisions (newer rules keep their appended numbers in the section where they
+belong).
 
 ## Framework ownership
 
@@ -33,7 +35,7 @@ project's notes; these rules state the patterns.
   unset upper clip resolved to 0.2 and silently capped every importance weight.
 - **L4 Inject the learning signal at the last seam before the loss, and probe
   it.** Keep an end-to-end test asserting the tensor the loss consumes equals the
-  intended advantages or weights. *Why:* the framework re-centred rewards and
+  intended advantages or weights. *Why:* the framework re-centered rewards and
   silently erased the project's main mechanism for eight weeks.
 
 ## Distributed execution
@@ -75,8 +77,8 @@ project's notes; these rules state the patterns.
 ## Checkpoints and resume
 
 These rules apply once resume, publication, or a new-process consumer is a
-current requirement; persist only what a named consumer needs (core-7). A run
-whose checkpoints serve only evaluation needs what evaluation loads.
+current requirement; persist only what a named consumer needs (core rule 7). A
+run whose checkpoints serve only evaluation needs what evaluation loads.
 
 - **L11 One checkpoint writer and registry.** Each component registers its
   `state_dict`/`load_state_dict` and scope (replicated or per-rank); one writer
@@ -96,8 +98,9 @@ whose checkpoints serve only evaluation needs what evaluation loads.
   data, verifier version), world size, all RNG states, loader and sampler state,
   every clock that affects continuation, and every stateful buffer (replay
   queues, EMAs, curricula). Resume compares the config with default-deny: a
-  field is resume-compatible only if listed as such. Refuse to extend a decaying schedule. *Why:* 1 of 99 state-shaping
-  fields was diffed on resume; a replay queue lived only in memory.
+  field is resume-compatible only if listed as such. Refuse to extend a decaying
+  schedule. *Why:* 1 of 99 state-shaping fields was diffed on resume; a replay
+  queue lived only in memory.
 - **L14 Resume is correct only if the next batch matches.** The first batch after
   resume equals the uninterrupted run's; stateful samplers restore state rather
   than replaying draws. If exact resume only holds at some boundaries, save only
@@ -142,12 +145,12 @@ whose checkpoints serve only evaluation needs what evaluation loads.
   callbacks and loggers observe and never mutate training state or issue
   collectives. Each metric states its population, unit, reduction, window, and
   empty-evidence behavior; log only globally reduced values or suffix `/rank0`.
-- **L22 Nothing fails quietly.** Fallbacks should be rare (core-10); every
-  declared fallback, rollback, skipped update, or resample increments an
-  always-emitted counter, checkpointed when runs resume. A failed
-  diagnostic emits a failure flag and clears its value rather than re-publishing
-  a stale one. *Why:* a failing diagnostic kept publishing its last good value
-  and looked healthy.
+- **L22 Nothing fails quietly.** Fallbacks should be rare (stop at collisions
+  rather than hiding them, per core rule 10); every declared fallback, rollback,
+  skipped update, or resample increments an always-emitted counter, checkpointed
+  when runs resume. A failed diagnostic emits a failure flag and clears its
+  value rather than re-publishing a stale one. *Why:* a failing diagnostic kept
+  publishing its last good value and looked healthy.
 - **L23 Keep the hot path clean.** No per-step `.item()`, `.tolist()`, or host
   syncs, no diagnostic collectives or full recomputes; accumulate on device and
   reduce once per log interval. Measure before optimizing.
@@ -155,11 +158,14 @@ whose checkpoints serve only evaluation needs what evaluation loads.
   (including failure) are written next to every checkpoint.
 - **L25 One-step smoke test.** A tiny model runs the full loop for one step on
   CPU in CI, asserting plumbing rather than learning.
-- **L26 Operations.** Remote jobs are stop-safe by construction (hard runtime
-  limit, stop in `finally`). Treat determinism as a tool: replay a loss spike
-  from the last checkpoint; an identical replay points to code or data, a
-  divergent one to hardware. After a distributed failure, preserve every rank's
-  logs and the last complete checkpoint identity before changing anything; find
-  the first failing rank and the rank-divergent decision rather than the
-  collective that timed out; recover only after every process and writer of the
-  failed attempt is confirmed stopped.
+- **L26 Operations and failure recovery.**
+  - Make remote jobs stop-safe by construction (hard runtime limit, stop in
+    `finally`).
+  - Use determinism as a debugging tool: replay a loss spike from the last
+    checkpoint; an identical replay points to code or data, a divergent one to
+    hardware.
+  - After a distributed failure, preserve every rank's logs and the last
+    complete checkpoint identity before changing anything; find the first
+    failing rank and the rank-divergent decision rather than the collective that
+    timed out; recover only after every process and writer of the failed attempt
+    is confirmed stopped.

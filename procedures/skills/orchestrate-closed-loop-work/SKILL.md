@@ -7,7 +7,7 @@ description: Keep the user's end goal intact across long, delegated, interrupted
 
 The user's requested result is the product. A plan, handoff, review, protocol document, or pile of worker outputs is not. Orchestration succeeds only when the real consumer gets that result.
 
-Read the repo's instructions (CLAUDE.md, AGENTS.md, docs that own the relevant decisions) before choosing work, agents, files, or where anything durable lives. Where they set a stricter rule, they win.
+Read the repo's instructions (`AGENTS.md`, any tool-specific instructions file, and docs that own the relevant decisions) before choosing work, agents, files, or where anything durable lives. Where they set a stricter rule, they win.
 
 Stay proportional. For a small bounded task: work directly, respect the repo's rules, check the result, and stop. No subagents or continuity records unless there's a real continuity or independence need.
 
@@ -17,7 +17,7 @@ Stay proportional. For a small bounded task: work directly, respect the repo's r
 - **Underbuild / overbuild:** a plausible version that drops a requirement / adds unrequested behavior.
 - **Frozen:** recorded before the work and not edited to fit the outcome.
 - **Admission:** a non-author reviewer's `ADMIT` (or `HOLD`) verdict on an exact version.
-- **Pause:** a user-imposed stop on part of the work, reported as `HOLD_PERMISSION`. It is distinct from a reviewer's `HOLD` verdict.
+- **Pause:** a user-imposed stop on part of the work (tagged `HOLD_PERMISSION` if short status tags are used). It is distinct from a reviewer's `HOLD` verdict.
 
 ## Keep one authoritative thread
 
@@ -49,7 +49,7 @@ Don't resume from the latest plan, file, test, or summary alone.
 
 After an interruption or a failed or empty tool result, never assume nothing changed. Re-check the files, diff, processes, and side effects before any retry.
 
-If a load-bearing fact is missing, inconsistent, or unverifiable after checking every available source, stop and report **`HOLD_CONTEXT`** with exactly what's missing. Don't fill the gap from likely intent or the current code's shape. If you simply haven't finished checking, report an incomplete trace (what was examined, what remains) and make that the next step. That isn't `HOLD_CONTEXT`.
+If a load-bearing fact is missing, inconsistent, or unverifiable after checking every available source, stop and report the missing or conflicting context (tag: **`HOLD_CONTEXT`**) with exact details. Don't fill the gap from likely intent or the current code's shape. If you simply haven't finished checking, report an incomplete trace (what was examined, what remains) and make that the next step; that is not a context hold.
 
 ## Pauses and authorization
 
@@ -59,7 +59,7 @@ A hold is released only when:
 - the user explicitly releases it, or
 - the user stated an objective release condition *before* the hold, and an independent source now shows it's met.
 
-Never invent a release condition afterwards. A passing test, `ADMIT`, a completed plan step, or your own confidence cannot release a hold. A valid release only restores normal eligibility; the usual permission and review gates still apply. Report a matching active hold as **`HOLD_PERMISSION`**.
+Never invent a release condition afterwards. A passing test, `ADMIT`, a completed plan step, or your own confidence cannot release a hold. A valid release only restores normal eligibility; the usual permission and review gates still apply. Report a matching active hold plainly (tag: **`HOLD_PERMISSION`**).
 
 Keep three things separate: what a subagent is technically able to do, what the user has authorized, and what the next legal step is. A read-only subagent reporting "I can't write" is not a user hold.
 
@@ -69,15 +69,15 @@ Match holds by exact scope and source. A pause on "implementing X" does not cove
 
 ## Delegate only when it earns its cost
 
-Prefer doing the work directly. Use a subagent (Agent tool) only when one of these outweighs the handoff overhead:
+Prefer doing the work directly. Delegate to a subagent (or a separate fresh session) only when one of these outweighs the handoff overhead:
 
 - an independent, non-author review is needed;
 - there is disjoint read-only work that benefits from running in parallel, or a bulky search whose raw output would crowd the main context;
 - two or more genuinely incompatible hypotheses need to be tested blind.
 
-Use the fewest agents that give that benefit. Don't set up standing monitors, swarms, or role ceremonies. Keep one author or reviewer per step. Never run parallel writers on the same file or owner.
+Use the fewest agents that give that benefit. Don't set up standing monitors, swarms, or role ceremonies unless the project explicitly adopts a multi-role workflow (such as `process/`). Keep one author or reviewer per step. Never run parallel writers on the same file or owner.
 
-**Blind work.** When independence matters, give the subagent the raw goal and the evidence boundary without your plan, favored answer, tests, or other agents' proposals. Let it expand into raw sources (owner, caller, producer, consumer, dependency code), and list the paths it must not read. Nothing enforces that list, so require the subagent to report every file it opened, and check the report. The real levers are read-only agent types (e.g. Explore) for no-write work, and `isolation: "worktree"` to give an agent a separate checkout, for example at the pre-change commit. A subagent that saw contaminating material isn't blind anymore; telling it to ignore it doesn't help, so start a fresh one.
+**Blind work.** When independence matters, give the subagent the raw goal and the evidence boundary without your plan, favored answer, tests, or other agents' proposals. Let it expand into raw sources (owner, caller, producer, consumer, dependency code), and list the paths it must not read. Nothing enforces that list, so require the subagent to report every file it opened, and check the report. Where your coding tool provides them, use read-only subagent modes for no-write work and an isolated checkout (such as an isolated workspace or `git worktree` at the pre-change commit) to separate pre-change reads. A subagent that saw contaminating material isn't blind anymore; telling it to ignore it doesn't help, so start a fresh one.
 
 ## Build each handoff from the current step
 
@@ -101,11 +101,11 @@ Never rely on inherited context or defaults to carry a constraint that matters. 
 
 Check that against the sources, then issue a separate write grant bound to that end state. If files must change together, state the full set as one unit. A partial version is never a valid return.
 
-**Protect the pre-change version.** Before changing process-control files (skills, CLAUDE.md, protocol docs), make sure the exact prior bytes are recoverable: committed in git, or copied outside the target with a recorded hash. A path and hash alone don't preserve the bytes.
+**Protect the pre-change version.** Before changing process-control files (skills, `AGENTS.md` or tool instructions, protocol docs), make sure the exact prior bytes are recoverable: committed in git, or copied outside the target with a recorded hash. A path and hash alone don't preserve the bytes.
 
 **Before integrating a worker's result**, reapply the user's corrections and the facts that govern that step. A conclusion that contradicts them is rejected even if the worker says `DONE` or a reviewer said `ADMIT`.
 
-**Time pressure bounds the next action, never the evidence.** Give one concise status: done, still running, open issue. Don't spawn redundant agents or demand a verdict before the required checks finish. Interrupting a worker requires stopping it (TaskStop), waiting for its completion notification, and then inspecting its targets for changes. Sending it a message isn't evidence that it stopped.
+**Time pressure bounds the next action, never the evidence.** Give one concise status: done, still running, open issue. Don't spawn redundant agents or demand a verdict before the required checks finish. Interrupting a worker requires explicitly stopping or cancelling it with your tool's task control, confirming it has terminated, and then inspecting its targets for changes. Sending it a message isn't evidence that it stopped.
 
 A handoff goes stale after a relevant user correction, hold, authorization change, pre-state drift, or unexplained side effect. When that happens, stop the affected workers, inspect state, and issue a new continuity record before resuming.
 
@@ -145,7 +145,7 @@ When the same failure recurs:
 1. Pause dependent work and stop active workers.
 2. Study the raw failures, not a summary shaped by a draft fix.
 3. Separate the stable mechanism from incidental symptoms.
-4. Update the existing owner of that process, such as the relevant skill, CLAUDE.md, or doc; create a new one only with the user's approval. If that owner needs permission to change, stop at `HOLD_PERMISSION` rather than continuing without the fix.
+4. Update the existing owner of that process, such as the relevant skill, `AGENTS.md`, or protocol doc; create a new one only with the user's approval. If that owner needs permission to change, stop and ask for permission (`HOLD_PERMISSION`) rather than continuing without the fix.
 5. Forward-test the change: give fresh subagents the raw decision point, without the diagnosis or intended answer. The change passes only if they now choose a different, correct action at the historical failure point; restating the rule doesn't count.
 6. Try removing or shrinking the change and its neighboring rules, and keep only what's needed.
 7. Get an independent review of the exact new version.

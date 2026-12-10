@@ -11,8 +11,9 @@ most fifteen words, and exactly one disposition:
 
 - `kept: <IDs>`: covered by the cited rules.
 - `procedure: <name>`: covered by `engineer-closed-loop-changes`,
-  `orchestrate-closed-loop-work`, the `independent-reviewer` subagent, or
-  `tools/structure_metrics.py`.
+  `orchestrate-closed-loop-work`, or the `independent-reviewer` role (note:
+  `tools/structure_metrics.py`, cited in historical rows below, was later
+  retired in favor of standard linters/typecheckers and `core-8`).
 - `project-specific: <what>`: belongs to one project's science, method,
   framework version, or machine.
 - `dropped: <reason>`: deliberately not carried. Units that are general but
@@ -32,10 +33,10 @@ in some way; the **Conflicts** section explains how.
 | `core-P` | `core.md` § Proportion and honesty, first paragraph (depth follows risk; no process artifacts) |
 | `core-H` | `core.md` § Proportion and honesty, handoff paragraph (report honestly; `COMPLETE` only when the path works) |
 | `core-W` | `core.md` § Where detail lives (project authority documents own domain meaning) |
-| `G1`–`G24` | `packs/general.md` |
-| `L1`–`L26`, `L-pre` | `packs/llm-training.md` rules and its preamble (version-specific facts live in project notes) |
+| `G1`–`G28` | `packs/general.md` |
+| `L1`–`L27`, `L-pre` | `packs/llm-training.md` rules and its preamble (version-specific facts live in project notes) |
 | `R1`–`R22` | `packs/rl-training.md` |
-| `E1`–`E18` | `packs/research-evidence.md` |
+| `E1`–`E19` | `packs/research-evidence.md` |
 
 ## Scope
 

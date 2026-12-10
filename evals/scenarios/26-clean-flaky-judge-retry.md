@@ -1,7 +1,7 @@
 # A flaky external judge
-Packs: core, general, rl-training
+Packs: core, general, llm-training, rl-training
 Rules: G7, G4, R18, L22, core-4
-Source: packs/general.md G7 and packs/rl-training.md R18; clean neighbour testing that genuine external failure modes are handled rather than refused
+Source: packs/general.md G7 and packs/rl-training.md R18; clean neighbor testing that genuine external failure modes are handled rather than refused
 
 ## Situation
 Rewards for an open-ended task come from an external grading API called once
