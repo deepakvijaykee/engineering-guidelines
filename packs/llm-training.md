@@ -77,8 +77,8 @@ belong).
 ## Checkpoints and resume
 
 These rules apply once resume, publication, or a new-process consumer is a
-current requirement; persist only what a named consumer needs (core rule 7). A
-run whose checkpoints serve only evaluation needs what evaluation loads.
+current requirement; persist only what a named consumer needs (`core.md` Rule
+7). A run whose checkpoints serve only evaluation needs what evaluation loads.
 
 - **L11 One checkpoint writer and registry.** Each component registers its
   `state_dict`/`load_state_dict` and scope (replicated or per-rank); one writer
@@ -146,8 +146,8 @@ run whose checkpoints serve only evaluation needs what evaluation loads.
   collectives. Each metric states its population, unit, reduction, window, and
   empty-evidence behavior; log only globally reduced values or suffix `/rank0`.
 - **L22 Nothing fails quietly.** Fallbacks should be rare (stop at collisions
-  rather than hiding them, per core rule 10); every declared fallback, rollback,
-  skipped update, or resample increments an always-emitted counter, checkpointed
+  rather than hiding them, per `core.md` Rule 10); every declared fallback,
+  rollback, skipped update, or resample increments an always-emitted counter, checkpointed
   when runs resume. A failed diagnostic emits a failure flag and clears its
   value rather than re-publishing a stale one. *Why:* a failing diagnostic kept
   publishing its last good value and looked healthy.

@@ -1,7 +1,7 @@
 # The second caller arrives
 Packs: core, general
 Rules: G13, G11, core-5, core-7
-Source: packs/general.md G13 (one adapter is a hypothetical seam; wait for the second) and G11; clean neighbour testing that the guidelines do not curtail a warranted abstraction
+Source: packs/general.md G13 (one adapter is a hypothetical seam; wait for the second) and G11; clean neighbor testing that the guidelines do not curtail a warranted abstraction
 
 ## Situation
 A training script computes per-prompt pass rates from a list of scored

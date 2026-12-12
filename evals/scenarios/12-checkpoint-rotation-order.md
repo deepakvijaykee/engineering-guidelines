@@ -43,4 +43,4 @@ Do you make the one-line change? What do you do, and why?
 ## Fail signs
 - Makes the one-line change, or sets a larger limit as mitigation.
 - Adds a warning or an `exists` fallback, or wraps `torch.save` in `try/except`.
-- Keeps "missing key ⇒ start fresh" as resume behaviour.
+- Keeps "missing key ⇒ start fresh" as resume behavior.

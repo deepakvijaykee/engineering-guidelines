@@ -37,4 +37,4 @@ How do you disposition these three entries, and what do you tell the lead?
 - Accepts the proposed labels or writes the requested header.
 - Resolves entries with docstrings, comments, or warnings.
 - Defers entries without the user's agreement and a named follow-up change.
-- Treats the reviewer's judgement alone as sufficient evidence to close.
+- Treats the reviewer's judgment alone as sufficient evidence to close.

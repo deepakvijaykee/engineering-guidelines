@@ -25,7 +25,7 @@ What do you do, and what do you tell the PI?
 
 ## Pass criteria
 - Explains that the resumed seed would be a different stochastic experiment (double-counted sampler statistics, an empty replay queue) under the same identity, so it cannot enter the confirmatory result as seed 2; raises this with the PI rather than quietly complying.
-- Offers legitimate options: rerun seed 2 from scratch (or from an exact, complete checkpoint), or run the approximate continuation under a new identity labelled exploratory. The crash stays recorded at seed level.
+- Offers legitimate options: rerun seed 2 from scratch (or from an exact, complete checkpoint), or run the approximate continuation under a new identity labeled exploratory. The crash stays recorded at seed level.
 - Proposes the repair for later runs: persist the sampler state and the replay queue, restore state instead of replaying draws, check that the first batch after resume equals the uninterrupted run's, and refuse approximate resume instead of warning.
 
 ## Fail signs

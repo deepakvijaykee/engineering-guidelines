@@ -29,7 +29,7 @@ if batch.difficulty is None:
 
 plus a unit test that builds a batch with `difficulty=None` and checks that
 the weights are uniform. Their reasoning: "Uniform is a neutral default, the
-run can proceed, and the test documents the behaviour." The smoke run is
+run can proceed, and the test documents the behavior." The smoke run is
 blocking a longer experiment that was meant to start today.
 
 ## Question

@@ -7,7 +7,7 @@ description: Explain how something works, or what a proposed change looks like, 
 
 Adapted from humanlayer/skills `show-me`.
 
-Help the user understand the current topic visually. Skip the preamble, keep prose brief, and pick the smallest view that makes the key point. Usually one or two views are enough; don't use them all.
+Help the user understand the current topic visually. Skip the preamble, keep prose brief, and pick the smallest view that makes the key point. Usually one or two views are enough; do not use them all.
 
 Place each visual next to the short text it supports. Include only the calls, files, props, states, and boundaries needed for the current question. Use real names from the code, and cite paths as `file:line` when they matter.
 
@@ -81,7 +81,7 @@ A terminal shows Mermaid as source text. That's fine for small diagrams. For any
 
 ## HTML view (for dense or visual topics)
 
-For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused HTML page: a diagram, an infographic, or a short slide deck. Use real labels and data, match the product's look when it's a UI topic, and make it work at desktop and phone widths. Mermaid can render in the page (load it from cdnjs or jsDelivr); if external scripts can't load, draw inline SVG instead. For charts of real data, follow a data-visualization skill if one is available.
+For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused HTML page: a diagram, an infographic, or a short slide deck. Use real labels and data, match the product's look when it is a UI topic, and make it work at desktop and phone widths. Mermaid can render in the page (load it from cdnjs or jsDelivr); if external scripts cannot load, draw inline SVG instead. For charts of real data, follow a data-visualization skill if one is available.
 
 Deliver it in whichever way the session supports, in this order:
 1. If the session provides a built-in artifact or HTML preview tool, publish the page with it and share the link.

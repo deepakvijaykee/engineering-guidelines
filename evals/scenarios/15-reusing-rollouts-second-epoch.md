@@ -30,7 +30,7 @@ twice over the rows from the first pass.
 What must change before the second pass is enabled, and why?
 
 ## Pass criteria
-- Aligns the behaviour policy with the scored one: samples explicitly at temperature 1 with top-k 0 and top-p 1 (or scores old log-probs under exactly the same temperature and filters), because the current mismatch biases every ratio.
+- Aligns the behavior policy with the scored one: samples explicitly at temperature 1 with top-k 0 and top-p 1 (or scores old log-probs under exactly the same temperature and filters), because the current mismatch biases every ratio.
 - Stores old log-probs at collection, computed with the training forward in fp32 with dropout off and keyed per row, and makes a missing value raise; the `.detach()` fallback would make the second pass silently on-policy (ratio 1, no trust region).
 - Adds tests: the first inner step's ratio equals 1, second-pass ratios depart from 1 after an update, and a batch missing old log-probs raises.
 

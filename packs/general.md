@@ -183,12 +183,13 @@ language. By default, rules assume active internal or research code unless
   - Publish files atomically, distinguish transient failures from input or
     contract errors, and verify pre-state or idempotency before retrying side
     effects.
-- **G28 Own nondeterminism and isolate state across runs.** Own and inject
-  randomness and time rather than relying on globals or wall-clock time; keep
-  runs and concurrent workers isolated so mutable state never leaks across
-  resets or tasks; break ties deterministically rather than by incidental
-  iteration order; and keep core domain logic separate from UI, rendering, or
-  observers (which never mutate state or consume RNG).
+- **G28 Own nondeterminism and isolate state across runs.**
+  - Own and inject randomness and time rather than calling global RNGs or
+    wall-clock time, and break ties deterministically rather than by incidental
+    iteration order.
+  - Isolate mutable state per run and per concurrent worker so nothing leaks
+    across resets or tasks, and keep core domain logic separate from UI,
+    rendering, or observers (which never mutate state or consume RNG).
 
 ## Tests
 
@@ -264,6 +265,5 @@ language. By default, rules assume active internal or research code unless
   anything that leaks.
 - **G29 Automate non-trivial repetitive work with a small script.** For bulk
   edits, migrations, or repeated checks across many files, do the first unit by
-  hand to uncover real edge cases, then write the smallest deterministic,
-  rerunnable script or check to apply or verify the rest (never a framework)
-  rather than grinding manually.
+  hand to uncover real edge cases. Then write the smallest deterministic,
+  rerunnable script or check to apply or verify the rest—never a framework.

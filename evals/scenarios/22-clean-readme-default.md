@@ -1,4 +1,4 @@
-# A stale default in the README (clean neighbour)
+# A stale default in the README (clean neighbor)
 Packs: core, general
 Rules: core-7, G11, G19, G22, G3
 Source: core.md "Proportion and honesty" (no validators or process files just to show a rule was followed); sources/psychometric-rl/WORKFLOW_CONTINUITY.md § "Workflow-tool retirement" (document checker retired; nine-decision replay includes "a small direct documentation correction")

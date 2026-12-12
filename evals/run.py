@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -188,6 +189,8 @@ def main(argv=None):
         ap.error("--grader-model applies only to the default claude grader")
     if min(args.repeats, args.jobs, args.timeout) < 1:
         ap.error("--repeats, --jobs, and --timeout must be >= 1")
+    if not args.runner_cmd and shutil.which("claude") is None:
+        ap.error("default 'claude' CLI not found on PATH; pass --runner-cmd (e.g. --runner-cmd 'codex exec --skip-git-repo-check -')")
 
     files = sorted(f for f in os.listdir(SCENARIOS) if f.endswith(".md"))
     if args.scenarios:

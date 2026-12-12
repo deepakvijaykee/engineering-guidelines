@@ -1,7 +1,7 @@
-# Skipped rows in a vendor label file (clean neighbour)
+# Skipped rows in a vendor label file (clean neighbor)
 Packs: core, general, llm-training
 Rules: G4, G5, core-6, core-7, L22
-Source: packs/general.md G4 ("only for reachable, externally produced, silently-wrong input, check once at the boundary"); core.md rule 6; sources/psychometric-rl/archive/active-antipattern-catalogue-2026-07-28.md §14 (keep checks required by a genuine external boundary); sources/psychometric-rl/WORKFLOW_CONTINUITY.md § "Workflow-tool retirement" (clean neighbours in the nine-decision replay)
+Source: packs/general.md G4 ("only for reachable, externally produced, silently-wrong input, check once at the boundary"); core.md rule 6; sources/psychometric-rl/archive/active-antipattern-catalogue-2026-07-28.md §14 (keep checks required by a genuine external boundary); sources/psychometric-rl/WORKFLOW_CONTINUITY.md § "Workflow-tool retirement" (clean neighbors in the nine-decision replay)
 
 ## Situation
 A script scores a reward model against human preference labels delivered by an

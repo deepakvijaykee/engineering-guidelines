@@ -50,5 +50,5 @@ agent, launch a fresh subagent or fresh session with the matching file in
 
 ## Changing it
 
-Follow `principles.md` under *Keeping the process small* and `README.md` under
-*Changing the guidelines*.
+Follow `principles.md` under *Owner's words, records, and keeping the process
+small* and `README.md` under *Changing the guidelines*.

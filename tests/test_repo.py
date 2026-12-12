@@ -45,7 +45,7 @@ class RepoChecks(unittest.TestCase):
         er = _load_runner()
         pack_for = {"G": "general", "L": "llm-training", "R": "rl-training", "E": "research-evidence"}
         scenarios = sorted(glob.glob(os.path.join(ROOT, "evals", "scenarios", "*.md")))
-        self.assertEqual(len(scenarios), 26)
+        self.assertEqual(len(scenarios), 30)
         for path in scenarios:
             sc = er.parse_scenario(path)
             for cond in er.CONDITIONS:
@@ -71,12 +71,13 @@ class RepoChecks(unittest.TestCase):
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "procedures", "agents", "*.md")))]
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "procedures", "skills", "*", "SKILL.md")))]
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "templates", "*")))]
+            + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "evals", "scenarios", "*.md")))]
         )
         forbidden = [
             r"structure_metrics", r"brainstorming-research-ideas", r"\bAgent tool\b", r"\bSkill tool\b",
             r"\bTaskStop\b", r'isolation:\s*"worktree"', r"\bWebSearch\b", r"\bArtifact tool\b",
             r"\bscratchpad directory\b", r"\bhelper AI\b", r"\.cursor/rules",
-            r"\b(behaviour|judgement|summarises|summarising|normalise|normalisation|centred|re-centred|neighbour|relabelled|labelled|recognise|artefact|minimise|hypothesise|parallelise|visualisation|crystallise|maximise|optimise|cancelling)\b",
+            r"\b(behaviour|judgement|summarises|summarising|normalise|normalisation|centred|re-centred|neighbour|neighbours|relabelled|labelled|recognise|artefact|minimise|hypothesise|parallelise|visualisation|crystallise|maximise|optimise|cancelling)\b",
         ]
         for rel in active:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
@@ -157,6 +158,12 @@ class RepoChecks(unittest.TestCase):
         self.assertEqual(er.parse_grade('{"verdict": "MAYBE"}')[0], "ERROR")
         bad_cli = subprocess.run([sys.executable, RUNNER, "--runner-cmd", "cat", "--model", "x"], capture_output=True, text=True)
         self.assertNotEqual(bad_cli.returncode, 0)
+        no_claude = subprocess.run(
+            [sys.executable, RUNNER, "-s", "01"],
+            env=dict(os.environ, PATH=""), capture_output=True, text=True,
+        )
+        self.assertNotEqual(no_claude.returncode, 0)
+        self.assertIn("--runner-cmd", no_claude.stderr)
 
         with tempfile.TemporaryDirectory(prefix="eg eval spaces-") as tmp:
             ok, out = er.invoke("Q", "S", "cat {system_file} {prompt_file}", "", tmp, 10)

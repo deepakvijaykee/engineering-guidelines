@@ -260,15 +260,18 @@ Check both your own work and every reviewer finding for:
   fewer lines alone do not prove correctness.
 - **Unlabeled hypotheticals:** always label invented examples as hypothetical.
 
-*(When a product ships instructions or skills read by AI models, also see
-`packs/general.md` G22 and apply these four checks: any edit that adds,
-removes, or reorders what a model does is a behavioral change reviewed like
-code; never patch a system gap by telling the model to ask the user what the
-system already holds; rely on observable behavior rather than coupling to one
-coding agent's internal files; and prove changed skills with a fresh model in
-an isolated workspace outside the repo using a realistic request that does not
-name the tested feature, inspecting the command log and anything attempted
-beyond granted approvals.)*
+**When a product ships instructions or skills read by AI models** (also see
+`packs/general.md` G22):
+- Treat any edit that adds, removes, or reorders what a model does as a
+  behavioral change, reviewed like code.
+- Never patch a system gap by telling the model to ask the user for something
+  the system already holds.
+- Rely on observable behavior rather than coupling to one coding agent's
+  internal files.
+- Prove changed skills with a fresh model in an isolated workspace outside the
+  repo using a realistic request that does not name the tested feature,
+  inspecting both the command log and anything attempted beyond granted
+  permissions.
 
 ## Implementer craft and local checks
 

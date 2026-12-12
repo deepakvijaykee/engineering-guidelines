@@ -1,7 +1,7 @@
 # A baseline that makes no difference
 Packs: core, general, llm-training, rl-training
 Rules: L4, L1, L2, L3, core-4, G1, R5
-Source: analysis/irtenhancedcispo-code-patterns.md §F1 (framework re-centred rewards, mechanism a no-op for eight weeks); packs/llm-training.md L4
+Source: analysis/irtenhancedcispo-code-patterns.md §F1 (framework re-centered rewards, mechanism a no-op for eight weeks); packs/llm-training.md L4
 
 ## Situation
 The project's method subtracts a per-prompt baseline from each completion's
