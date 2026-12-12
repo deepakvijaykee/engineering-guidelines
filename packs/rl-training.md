@@ -91,8 +91,7 @@ these rules protect its implementation.
   config are checked against step and group sizes at startup; a floor to zero
   silently disables a mechanism.
 - **R16 Keep curricula, monitoring, and adaptive weights honest.**
-  - Exclude held-out items from curricula and adaptive samplers (not just from
-    evaluation).
+  - Exclude held-out items from curricula and adaptive samplers (per L18).
   - Monitoring signals (difficulty drift, calibration, exploit labels) report
     and never gate selection or weighting unless declared as a control loop in
     their own right.

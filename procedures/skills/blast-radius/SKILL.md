@@ -11,7 +11,7 @@ Find what a change can break somewhere else before it ships. Listing direct call
 
 ## Proof ladder
 
-A convincing writeup proves nothing on its own. For each fact the change's safety depends on, push it as far down this ladder as is cheap, and state which rung you reached:
+A convincing write-up proves nothing on its own. For each fact the change's safety depends on, push it as far down this ladder as is cheap, and state which rung you reached:
 
 1. **Claimed in prose.** Unproven on its own.
 2. **Cited in code.** A real `file:line` in project code or installed dependency source.

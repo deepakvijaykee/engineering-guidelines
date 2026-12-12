@@ -6,46 +6,54 @@ owner-led multi-role workflow. Keep this file short. Replace every TODO. -->
 
 ## Before any work
 
-Read these files completely and follow them before making plans or changes:
+Read these files completely and follow them before making plans or changes
+(skip re-reading any file already imported into context, such as via
+`CLAUDE.md`):
 
 - `{{GUIDELINES_REF}}/core.md`
 {{PACK_LIST}}
 - `{{GUIDELINES_REF}}/process/principles.md`
 
 When these conflict with a project authority below on domain meaning, the
-authority wins; on engineering practice, `core.md` wins. Report any conflict.
+authority wins; on engineering practice, `core.md` wins (with the role-split
+and minor-polish backlog rules in `{{GUIDELINES_REF}}/process/README.md`).
+Report any other conflict.
 
 ## Mission and domain terms
 
 TODO: one paragraph stating what this repository produces, for whom, what is
 out of scope, and the few core domain terms every reader needs.
 
-## Authority
+## Architecture and authority
 
-- TODO: `docs/...` owns product / science requirements.
-- TODO: `docs/...` owns data definitions and interfaces.
+- TODO: `docs/design.md` (committed) owns the standing system design, module
+  ownership map, and milestone list.
+- TODO: `docs/decisions/` (committed) owns one-way-door decision records.
+- TODO: `docs/...` owns product / science requirements and data schemas.
 - `requirements.txt` / `pyproject.toml` owns declared dependencies.
 
-## Working records
+## Local working scratch
 
-Local, untracked working records live under `TODO: .work/` (gitignored):
-- Design document and milestone list: `TODO: .work/design.md`
+Ephemeral session records live under `TODO: .work/` (gitignored):
 - Deferred backlog (items with triggers): `TODO: .work/backlog.md`
-- Decision records (one-way doors): `TODO: .work/decisions/`
 - Slice briefs: `TODO: .work/briefs/`
-- Rule-source log: `TODO: .work/rule-sources.md`
 - Owner status summary (format: Markdown / local HTML): `TODO: .work/status.md`
 
-## Operating assumptions and one-way doors
+## Operating assumptions, compatibility, and one-way doors
 
 - **Operating assumptions (guard scope):** TODO: state the trusted environment
   and real workflow inputs; outside these, do not add speculative guards.
+- **Public interfaces and persisted data:** TODO: declare any public API, wire
+  format, live database, or rolling-deploy compatibility contract (or state
+  explicitly if internal-only with regenerable artifacts).
 - **One-way doors:** TODO: list formats, public CLI/API surfaces, or core
   concepts requiring a decision record and owner approval before changing.
 
 ## Reviewers and models
 
-Run each reviewer in a fresh context (subagent or fresh session) with its role
+Use `process/roles/` below rather than the standalone
+`engineer-closed-loop-changes` or `orchestrate-closed-loop-work` skills. Run
+each reviewer in a fresh context (subagent or fresh session) with its role
 brief:
 - Design review: `{{GUIDELINES_REF}}/process/roles/design-reviewer.md`
 - Code review: `{{GUIDELINES_REF}}/process/roles/code-reviewer.md`
@@ -57,7 +65,7 @@ brief:
 ## Environment, commands, and safety
 
 - TODO: interpreter / environment / hardware notes.
-- TODO: linter/typechecker (e.g., `ruff`, `pyright`, `eslint`, `clippy`), fast
-  checks, and real-case verification commands.
+- TODO: linters and typecheckers (for example `ruff`, `pyright`, `eslint`,
+  `clippy`), fast checks, and real-case verification commands.
 - Safety rules for probes and commands: TODO (e.g., read-only databases,
   scratch directory path, paid-compute stop conditions).

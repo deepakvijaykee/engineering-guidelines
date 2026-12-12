@@ -9,7 +9,8 @@ plain text, or local HTML).
 ## Decision record (one-way doors)
 
 Used for changes that are hard to reverse or that external callers depend on.
-Numbered in sequence and approved alongside the milestone design.
+Numbered in sequence, stored in version-controlled project docs (for example
+`docs/decisions/`), and approved alongside the milestone design.
 
 ```markdown
 # NNN: <title>
@@ -44,7 +45,7 @@ Must use       — existing modules, contracts, or helpers to reuse.
 Verification   — pre-written expectations from the concept and the real inputs they run on.
 Must not touch — files, formats, or owner decisions out of scope (older lint hits in
                  modules scheduled for a later milestone are listed, not fixed here).
-Report         — function traces, lint/static-check output, verification results against
+Report         — function traces, linter and typechecker output, verification results against
                  expectations, autonomous decisions, and what was deliberately not built
                  and why.
 ```

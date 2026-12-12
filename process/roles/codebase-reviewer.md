@@ -55,10 +55,10 @@ milestone owns it.
   it for.
 - Where code parses external program output, exit codes, or files, test plain
   real-world edge outputs (empty output, blank lines) rather than only reading.
-- Run measurable checks using the project's standard static analysis tools
-  (for example `ruff`, `pyright`/`mypy`, `eslint`, or `clippy`): guard/optional
-  accumulation, duplicated logic across modules, dead code, declared vs.
-  actually used dependencies, and inconsistent idioms across modules.
+- Run the repository's linters and typecheckers (for example `ruff`,
+  `pyright`/`mypy`, `eslint`, or `clippy`) to audit internal defensive guard or
+  optional accumulation, duplicated logic across modules, dead code, declared
+  vs. actually used dependencies, and inconsistent idioms across modules.
 
 ## Audit dimensions
 
@@ -69,7 +69,7 @@ Answer every applicable dimension with `file:line` evidence:
 | **Purpose** | Does each part serve the goal in general domain terms rather than the first concrete instance? |
 | **Earned** | Does every part trace to a concrete need (not speculation or legacy carryover)? |
 | **Simple** | Is each part the simplest correct implementation? Could it be deleted or replaced by the standard library or an existing dependency? |
-| **Readability** | Can a newcomer follow each module and function in one pass (one job, accurate names, plain comments, consistent idioms, domain terms explained at first use)? |
+| **Readability** | Can a newcomer follow each module and function in one pass (flat flow, cohesive job, accurate names, standalone comments, consistent idioms)? |
 | **Coding standard** | Does every file follow `packs/general.md` (and any project rules in `AGENTS.md`) beyond what lint checks? |
 | **Single source of truth** | Is every fact and name defined once and named identically across module boundaries, outputs, and docs? Does any accidental list or test order affect output? |
 | **Correctness & failure** | Are assumptions explicit and enforced loudly at real boundaries? Are any paths silently swallowing failures? Were root causes fixed rather than symptoms? |

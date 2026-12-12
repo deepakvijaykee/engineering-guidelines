@@ -1,40 +1,28 @@
 ---
 name: engineer-closed-loop-changes
-description: Heavyweight build/repair/refactor loop that traces the real caller-to-result path before writing code, then implements the smallest faithful slice with independent subagent review and evidence from the real entry point. Use when the user asks for closed-loop engineering or this skill by name, or after earlier fixes have already failed in ways local patching did not solve. Signs of that include a defect that keeps coming back, a patch-undo cycle, tests passing while the real pipeline fails, or architecture drifting from the goal. Not for routine edits, features, or refactors that are going fine.
+description: Heavyweight build, repair, and refactor loop for load-bearing or recurring changes—traces the real caller-to-result path, builds the smallest complete slice, proves behavior at the real entry point, and gates on independent review. Use when local patching has failed, defects recur, or tests pass while the real pipeline fails; not for routine edits.
 ---
 
 # Engineer Closed-Loop Changes
 
 Work out the path the result actually takes before choosing any code structure. Code is justified only when it is the smallest faithful implementation of the user's complete request along the real producer-to-consumer path.
 
-Scale the ceremony to the risk. For a small, bounded change: understand the path, make the change, run it for real, and stop; independent review (step 6) is then optional unless the repo requires it. Use the full loop below for load-bearing work (where getting it wrong breaks something downstream) and for recurring or cross-cutting problems.
+Scale the ceremony to the risk. For a small, bounded, reversible change: understand the path, make the change, run it for real, do a deletion pass, and stop; independent review (step 6) is optional unless the repository requires it. Use the full loop below for load-bearing work (where getting it wrong breaks something downstream) and for recurring or cross-cutting problems.
 
-Keep working notes in the conversation (or in a location the repo already designates). Do not create checklists, inventories, validators, or scaffolding in the repo just to run this process. Put scratch experiments outside the repo: a scratch directory outside the workspace, `/tmp`, or a separate `git worktree`.
+Keep working notes in the conversation (or in a location the repository already designates). Do not create checklists, inventories, validators, or scaffolding in the repository just to run this process. Put scratch experiments outside the repository (`/tmp`, an external scratch directory, or a separate `git worktree`).
 
-**Terms.**
-- **Real consumer:** whatever actually uses the result—a user-facing command, a downstream job, or a published artifact—not a test written for the change.
-- **Oracle:** an expected result derived independently of the implementation.
-- **Underbuild:** a plausible version that silently drops a requirement.
-- **Overbuild:** a version that produces the result but adds behavior or structure nobody asked for.
-- **Frozen:** written down before implementation and not edited afterward to fit the result.
-- **Executable file:** source, script, or config that changes what runs.
-- **Approval (`ADMIT` / `HOLD`):** a non-author reviewer's verdict on an exact version.
+**Key terms:** **real consumer** = whatever actually uses the result (a user command, downstream job, or published artifact, not a test); **oracle** = expected result derived independently of the implementation; **underbuild / overbuild** = a plausible version that drops a requirement / adds unrequested machinery; **frozen** = recorded before coding and not edited to fit results; **admission (`ADMIT` / `HOLD`)** = a non-author reviewer's verdict on an exact version.
 
-For work spanning subagents, interruptions, context compaction, or sessions, also use `orchestrate-closed-loop-work` if it is available. It owns continuity records, handoffs, and pauses; this skill owns the engineering.
+For work spanning subagents, interruptions, compaction, or sessions, pair with `orchestrate-closed-loop-work` if available.
 
 ## 1. Pin down the whole request
 
 Before picking files, collect every active requirement from:
+- the user's request plus later decisions and corrections (a correction replaces an earlier choice; silence does not);
+- governing repository docs (`AGENTS.md`, tool instructions, design docs);
+- the real callers and consumers, the original producer of each value (including installed dependency source), and facts observed by running the code.
 
-- the user's request plus every later decision and correction (a later correction replaces the earlier choice; silence does not);
-- governing docs and instructions in the repo (`AGENTS.md`, any tool-specific instructions file, design docs);
-- the real callers and consumers of the code;
-- the original producer of each value, including installed dependency source when behavior depends on it;
-- facts established by actually running the code.
-
-Give every requirement one of four statuses: delivered by this slice, deferred to a named later slice, in conflict with another stated requirement (take that back to the user), or explicitly withdrawn by the user. "Not in this slice" defers a requirement; it never deletes it. A deferred requirement gets no placeholder code now.
-
-Plans, tests, fixtures, comments, field names, and earlier reviews are not the source of truth. Trace through them to whoever actually defines the value and what it means. Data that looks right does not prove what it is for.
+Give every requirement one status: delivered by this slice, deferred to a named later slice (never deleted, and gets no placeholder code now), in conflict (take back to the user), or withdrawn by the user. Plans, tests, fixtures, comments, and field names are not sources of truth—trace through them to whoever defines the value.
 
 ## 2. Trace the real path
 
@@ -45,116 +33,60 @@ real caller → accepted inputs → transformations → candidate state/artifact
   → validation or framework result → commit → result the consumer sees
 ```
 
-Walk backward from the result and forward from the real entry point until the two meet. Scope the work to everything that can affect the result, regardless of directory or whether something is labeled "auxiliary". Nearby code with its own independent output is out of scope.
+Walk backward from the result and forward from the real entry point until they meet. Scope the work to everything that can affect the result, regardless of directory; nearby code with its own independent output is out of scope.
 
-For each important value or transformation, keep every property the consumer relies on:
+Preserve every property the consumer relies on—identity and join keys; units, meaning, and counts; order, grouping, and allowed aggregations; failure semantics; ownership and publication point; lifetime, clock, and execution boundary; and resource cost at real I/O and collection boundaries. Drop or aggregate a property only when its owner or consumer permits it. An identifier means only what its producer established.
 
-- identity and join keys
-- units, meaning, and counts
-- order, grouping, and allowed aggregations
-- what failure means
-- who owns it and where it is published
-- lifetime, clock, and where it runs (process, device, host)
-- resource cost at real I/O, device, and collection boundaries
+Classify each piece of state: immutable input, value local to one step, state committed across steps, or derived output. Make cross-step feedback an explicit owned state rather than smuggling it through callback order, back-references, "last seen" fields, or optional collaborators.
 
-Drop or aggregate a property only when its owner or consumer permits it. This catches code that reaches the right output shape while quietly losing detail—for example, grouping records by a coarser key than the consumer needs, or rebuilding a full column inside a per-row loop.
-
-An identifier means only what its producer established. Do not let a field name or incidental uniqueness promote a narrow key into a broad identity.
-
-Classify each piece of state: immutable input, value local to one step, state committed across steps, or derived output/evidence. When a value must feed back into a later iteration, make that an explicit saved state with a clear owner. Do not smuggle it through hidden channels like callback order, back-references between objects, "last seen" fields, or optional collaborators; those create feedback loops nobody can see.
-
-When a load-bearing detail is still unknown after reading the owner, the call path, and installed dependency source—and running a distinguishing probe—**stop and ask**. Do not paper over it with a fallback, flag, or guard.
-
-Before calling the trace complete, check each consumed output once more. Name what the next consumer sees and a realistic way it could be wrong. Map that to evidence that separates the two, or mark it explicitly as untested.
+When a load-bearing detail remains unknown after reading the owner, call path, and installed dependency source—and running a distinguishing probe—**stop and ask**. Never paper over it with a fallback, flag, or guard. Before closing the trace, name what the next consumer sees, one realistic way it could be wrong, and the check that separates them (or mark it untested).
 
 ## 3. Choose the simplest structure that fits the path
 
-Use the simplest construct that expresses the proven path, moving down this list only under present pressure:
+Move down this list only under present pressure:
 
 1. literal or local variable
-2. named pure function: names a coherent transformation or makes the flow easier to read
+2. named pure function: names a coherent transformation or keeps flow flat and readable
 3. immutable record: values genuinely cross a boundary together
 4. stateful object: real identity, mutable state, or resource lifecycle
 5. separate file: distinct owner, lifecycle, or independently consumed result
-6. shared interface or registry: a second implementation actually runs today
+6. shared interface or port: a second in-process variant runs today, or a single external/remote/I/O boundary needs isolation to keep core domain logic pure and testable
 
-Every construct must map to a step in the path, a state owner, a boundary, or an evidence consumer; anything else is leftover from exploration. Challenge the finished code by trying to delete, inline, or merge layers in a scratch copy, and keep the smaller version whenever ownership, meaning, evidence, and readability hold. A pass-through layer can have callers and still be unearned.
+Challenge the finished code by trying to delete, inline, or merge layers in a scratch copy, and keep the smaller version whenever ownership, meaning, evidence, and single-pass human readability hold. Build one complete form first; add variants, flags, or compatibility branches only when a real caller needs them.
 
-Do not encode anticipated needs as flags, optional objects, config fields, persisted state, or compatibility branches. Build one complete form first. Add a variant when a real caller needs it.
-
-Quality words select between designs the path already needs; they do not justify extra machinery:
-
-| Word | Means only |
-|---|---|
-| correct | the result has the exact required meaning |
-| robust | failures actually observed at trust boundaries have owned handling |
-| scalable | work, memory, and I/O fit the real data sizes and runtime layout |
-| simple | no simpler construct satisfies the same path |
-| extensible | a real future variant can be added locally, without dormant branches now |
+Quality words select between designs the path already needs; they never justify extra machinery:
+- **correct:** result has the exact required meaning
+- **robust:** real trust-boundary failures have owned, typed handling
+- **scalable:** work, memory, and I/O fit real data sizes and runtime layout
+- **simple:** no simpler construct satisfies the same path and readability bar
+- **extensible:** a future variant can be added locally, without dormant branches now
 
 ## 4. Freeze the check before writing code
 
-Write down, before production code:
+Record before production code: the outcome the consumer should see (in the user's words), an independent oracle, a realistic **underbuild** and **overbuild**, and the exact command, working directory, and environment that will prove it.
 
-- the outcome the consumer should see, in the user's words;
-- an oracle derived independently of the implementation;
-- a realistic **underbuild**: a plausible version that silently drops a requirement;
-- a realistic **overbuild**: a version that gets the result through unrequested behavior or machinery;
-- the exact command, working directory, and environment that will prove it.
-
-Run the existing failing path first when possible so you have seen it fail. Derive test cases from how real producers and consumers vary, not from made-up examples. Compare what the consumer actually uses, not internal structure or formatting. The oracle can be wrong too: when evidence and code disagree, find which one is at fault before changing source. Run every new check at least once, and report which of its cases actually executed (for example, which assertions ran before a failure).
+Run the existing failing path first when possible. Derive cases from real producer/consumer variation and compare what the consumer actually uses. When evidence and code disagree, find which one is wrong before editing source. Run every new check and report which cases actually executed.
 
 ## 5. Implement one complete slice
 
-Change one executable file at a time, and get each version reviewed (step 6) before the next change. When several files must change together to stay coherent (an interface and its callers, say), treat that set as one unit and review it as one diff. Do not leave the tree in a half-changed state between reviews. Exercise the real entry point early, then confirm:
+Change one coherent unit at a time (one file, or the minimal set of files that must change together to stay coherent) and never leave the tree half-changed between reviews. Exercise the real entry point early, then confirm:
+- **required change:** expected result appears, and the underbuild would fail;
+- **existing behavior and consumer properties intact:** prior behavior, identity, meaning, state, and resource bounds hold;
+- **reachability and scope:** every kept construct runs and the overbuild is absent;
+- **deletion pass:** nothing can be deleted, inlined, or merged without losing a real distinction or readability.
 
-- **required change:** the expected result now appears, and the underbuild would fail;
-- **existing behavior preserved:** previously working behavior still works;
-- **consumer properties intact:** identity, meaning, state, and resource limits survive every step;
-- **reachability:** every construct you kept actually runs;
-- **scope:** the overbuild is absent;
-- **deletion pass:** nothing can be deleted, inlined, or merged without losing a real distinction.
-
-Run the repository's linter/typechecker (for example `ruff`, `pyright`, `eslint`, or `clippy`) and review the diff for net structural drift; any increase in optionals, `None`-checks, broad exception handlers, or private reach-throughs needs a traced justification or a restructure.
-
-Use scratch copies for "what if I remove this" experiments; never let them become part of the codebase.
+Run the repository's linters and typecheckers and inspect the diff for net structural drift (internal defensive guards/optionals, broad exception handlers, or private reach-throughs). Keep "what if I remove this" experiments in scratch copies outside the codebase.
 
 ## 6. Independent review
 
-The author never approves their own change. After each executable change (one file or one coherent unit), have a reviewer who did not write it check that exact version (cite the diff or `git hash-object`). Use a fresh non-author subagent (with the `independent-reviewer` or `code-reviewer` role brief) or, if your coding tool does not support subagents, a fresh session.
+The author never admits their own load-bearing change. Have a fresh non-author reviewer (using the `independent-reviewer` brief in a subagent or fresh session) review that exact version (cite diff or `git hash-object`).
 
-For a load-bearing scope or architecture decision, review in two stages:
+For major scope or architecture decisions, run the reviewer's **blind stage** first (pointing it at pre-change code via a disposable `git worktree` at `<base>` or `git show <base>:path`, withholding your plan, code, tests, and rationale, and verifying the list of files it opened), then share the diff and evidence for comparison.
 
-1. **Blind reconstruction.** Give the reviewer the raw request and corrections, governing docs, the unmodified producer and real consumer, and observed facts—*not* your plan, code, tests, or rationale. Point it at the pre-change code (`git show <base>:path`, or a separate read-only checkout / `git worktree` created before your edits). Tell it which paths it must not read, and ask it to list every file it opened. Nothing enforces this, so check the list. It returns its own path trace, requirement list, underbuild, and overbuild.
-2. **Comparison.** Then show it the full diff, tests, and evidence. It compares the two constructions and checks that consumer properties hold and nothing extra remains.
+`ADMIT` permits the next step only—it does not certify untested integration, scale, or scientific validity, and a later whole-system review can still `HOLD` for missed requirements. Reviewers verify; they do not originate scope, architecture, or the next slice. A `HOLD` becomes repair work only when it names the violated requirement and owner, a reachable consumer consequence, the root cause, the earliest owner-level repair, and a distinguishing counterexample; otherwise send it back to complete or investigate before editing. If the fix belongs outside the current unit, escalate to the user or coordinator instead of patching locally. If the reviewer prescribed exact replacement code, have a *different* fresh reviewer review the repair.
 
-The reviewer returns `ADMIT` or `HOLD` for that exact version. `ADMIT` permits the next step only. It does not certify untested integration, scale, or scientific validity, and a later whole-system review can still `HOLD` for missed requirements.
-
-Reviewers verify; they do not originate scope, architecture, or the next slice. A `HOLD` becomes repair work only once it names:
-
-- the violated requirement, with its owner;
-- a consequence the consumer can reach;
-- the cause;
-- the earliest place it can be fixed;
-- a counterexample that separates the fixed path from the broken one.
-
-A `HOLD` missing any of these is a hypothesis: send it back to the reviewer to complete, or investigate it yourself, before changing code. If the fix belongs outside the current file or unit, return it to the user (or whoever is coordinating the work) instead of patching locally. A repair the reviewer prescribed must be reviewed by a *different* fresh reviewer.
-
-After approval, run the exact approved version at the real consumer. Any later edit invalidates the approval.
-
-If the user or a reviewer points out a patch–undo cycle, stop editing. Go back to the raw requirement and the earliest step where the path diverged. Do not add a rule for the symptom or swing to the opposite extreme.
+After `ADMIT`, run the exact admitted version at the real consumer (any later edit invalidates admission). If a patch–undo cycle appears, stop editing and return to the raw requirement and earliest divergence.
 
 ## 7. Report
 
-Hand back:
-
-- the final approved and executed versions;
-- the commands you ran and their literal results;
-- the oracle and underbuild/overbuild outcomes;
-- evidence that prior behavior and consumer properties held;
-- deletion and inlining attempts;
-- side effects, failures, and anything skipped (`NOT RUN`);
-- deferred requirements and where they will be delivered;
-- the narrow claim this work supports, and its limits.
-
-Local completion is not global completion; say plainly what remains.
+Hand back: the final admitted and executed versions; exact commands run and literal results; oracle and underbuild/overbuild outcomes; evidence that prior behavior and consumer properties held; deletion and inlining attempts; side effects, failures, and `NOT RUN` paths; deferred requirements and where they belong; and the narrow claim this work supports plus its limits.

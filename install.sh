@@ -20,7 +20,7 @@ set -euo pipefail
 shopt -u patsub_replacement 2>/dev/null || true
 
 GUIDELINES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STAMP="$(date +%Y%m%d-%H%M%S)"
+STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 _CLEANUP_PATHS=()
 cleanup() {
   local _p
@@ -102,9 +102,9 @@ render_template() {  # <template> <target> <project> <ref> <pack_list> <pack_imp
   {
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in
-        "{{PACK_LIST}}")      [ -n "$pack_list" ] && printf '%s' "$pack_list" ;;
-        "{{PACK_IMPORTS}}")   [ -n "$pack_imports" ] && printf '%s' "$pack_imports" ;;
-        "{{PROCESS_IMPORT}}") [ -n "$proc_import" ] && printf '%s' "$proc_import" ;;
+        "{{PACK_LIST}}")      if [ -n "$pack_list" ]; then printf '%s' "$pack_list"; fi ;;
+        "{{PACK_IMPORTS}}")   if [ -n "$pack_imports" ]; then printf '%s' "$pack_imports"; fi ;;
+        "{{PROCESS_IMPORT}}") if [ -n "$proc_import" ]; then printf '%s' "$proc_import"; fi ;;
         *)
           line="${line//\{\{PROJECT\}\}/$project}"
           line="${line//\{\{GUIDELINES_REF\}\}/$ref}"
@@ -133,6 +133,7 @@ cmd_project() {
 
   local packs=() seen=" " has_general=0 has_llm=0 has_rl=0 p
   for p in "${raw_packs[@]+"${raw_packs[@]}"}"; do
+    case "$p" in ""|*/*|*..*) echo "invalid pack name: $p" >&2; exit 2 ;; esac
     [ -f "$GUIDELINES/packs/$p.md" ] || { echo "unknown pack: $p (see packs/)" >&2; exit 2; }
     case "$seen" in *" $p "*) continue ;; esac
     seen+="$p "; packs+=("$p")
@@ -161,17 +162,39 @@ cmd_project() {
     ref=".guidelines"
     local dst="$repo/.guidelines" stage="$repo/.guidelines.tmp.$$"
     _CLEANUP_PATHS+=("$stage")
-    mkdir -p "$stage/packs" "$stage/procedures/agents"
+    mkdir -p "$stage/packs"
     cp "$GUIDELINES/core.md" "$stage/core.md"
-    cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
     for p in "${packs[@]+"${packs[@]}"}"; do cp "$GUIDELINES/packs/$p.md" "$stage/packs/$p.md"; done
     if [ $use_process -eq 1 ]; then
       mkdir -p "$stage/process/roles"
       cp "$GUIDELINES/process/README.md" "$GUIDELINES/process/principles.md" "$GUIDELINES/process/templates.md" "$stage/process/"
       cp "$GUIDELINES"/process/roles/*.md "$stage/process/roles/"
+    else
+      mkdir -p "$stage/procedures/agents"
+      cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
     fi
-    rm -rf "$dst" && mv "$stage" "$dst"
+    local rev="unknown"
+    if rev="$(git -C "$GUIDELINES" rev-parse --short HEAD 2>/dev/null)"; then :; else rev="unknown"; fi
+    {
+      printf 'source=%s\n' "$rev"
+      printf 'process=%s\n' "$use_process"
+      printf 'packs=%s\n' "${packs[*]+"${packs[*]}"}"
+    } > "$stage/VERSION"
+    if [ -e "$dst" ]; then
+      local old="$repo/.guidelines.old.$$"
+      mv "$dst" "$old"
+      if mv "$stage" "$dst"; then
+        rm -rf "$old"
+      else
+        mv "$old" "$dst"
+        exit 1
+      fi
+    else
+      mv "$stage" "$dst"
+    fi
     echo "  copied selected guidelines into $dst"
+  elif [ -d "$repo/.guidelines" ]; then
+    echo "  note: existing $repo/.guidelines is not referenced in --link mode (remove it if unused)"
   fi
 
   local imports="" list="" proc_import="" agents_tmpl="$GUIDELINES/templates/AGENTS.md.tmpl"

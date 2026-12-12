@@ -71,10 +71,13 @@ reader, duplicating an existing decision, or boxing in planned work.
    re-runs) hits after any removed or moved check?
 5. **Planned work:** does it fit upcoming milestones and deferred capabilities
    without rework, without adding speculative hooks?
-6. **General terms:** is it expressed in the project's general domain terms
-   rather than its first concrete instance?
-7. **Reuse and simplicity:** does the codebase already do this? Is there a
-   simpler design that satisfies every requirement?
+6. **General terms and model:** are core entities, invariants, state
+   transitions, and error boundaries modeled in general domain terms rather than
+   the first concrete instance?
+7. **Reuse, seams, and simplicity:** does the codebase already do this? Are
+   external and I/O boundaries isolated cleanly behind narrow ports without
+   speculative in-process frameworks? Is there a simpler design that satisfies
+   every requirement?
 8. **Pre-mortem:** assume it failed two months later; list the likeliest
    causes.
 9. **Plain language:** can a newcomer or implementer understand it in one read,

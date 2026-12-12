@@ -30,13 +30,13 @@ When the change selects scope, architecture, data admission, or public
 surface, seeing the proposed shape anchors your judgment. So:
 
 1. **Blind stage.** Using only the raw request, corrections, authority
-   documents, the unmodified producer (pre-change code: `git show <base>:path`),
-   and the real consumer, write down independently: the obligations the request
-   creates, the causal path from caller to observable result, what must be
-   preserved, a realistic underbuild (stops short) and overbuild (reaches the
-   result through unneeded machinery). Do not open the diff, tests, or the
-   author's rationale yet. If you were handed them anyway, say that the blind
-   stage is compromised.
+   documents, the unmodified producer (pre-change code via a disposable
+   `git worktree` at `<base>` or `git show <base>:path`), and the real consumer,
+   write down independently: the obligations the request creates, the causal
+   path from caller to observable result, what must be preserved, a realistic
+   underbuild (stops short) and overbuild (reaches the result through unneeded
+   machinery). Do not open the diff, tests, or the author's rationale yet. If
+   you were handed them anyway, say that the blind stage is compromised.
 2. **Comparison stage.** Now read the change, tests, and evidence, and compare
    them with your reconstruction.
 
@@ -56,33 +56,41 @@ stage, but you still reconstruct its place in the path yourself.
    construct? Are skips, setup failures, and unexecuted hardware reported as
    `NOT RUN`? A green author-written test is not evidence of necessity or
    correctness at a later boundary.
-3. **Engineering integrity.** Every check has a recorded reason (an owner's
-   requirement or an observed producer behavior). Every optional value has a
-   real producer of absence and a consumer that acts on it. Each fact has one
-   owner; nothing reaches into another object's private state; no scratch
-   fields carry data between methods or hooks. No flags, registries, shims, or
-   placeholders for future callers. Framework-owned behavior is not copied or
-   shadowed. After the evidence passed, was each new construct challenged by
-   deletion and inlining?
+3. **Engineering integrity.** Every non-obvious check has a real reason (an
+   owner's requirement or an observed producer behavior). Internal optionals
+   have a real producer of absence and a consumer that acts on it (distinguish
+   idiomatic public/domain optionals from internal defensive optionals). Each
+   fact has one owner; nothing reaches into another object's private state; no
+   scratch fields carry data between methods or hooks. No flags, registries,
+   shims, or placeholders for future callers. Framework-owned behavior is not
+   copied or shadowed. After the evidence passed, was each new construct
+   challenged by deletion and inlining without hurting ownership or single-pass
+   readability?
 4. **Relevant lenses.** Apply only those the change can affect:
    public interfaces and trust boundaries; ownership, lifecycle, and time;
-   concurrency, cancellation, and resource cleanup; determinism and state
-   isolation; scientific or estimator fidelity and experimental isolation;
-   numerics and failure behavior; distributed and device behavior; persistence,
-   checkpoints, and resume; configuration and result schema; observability;
-   tests. Do not produce ritual "N/A" entries.
+   scale and resource bounds; concurrency, cancellation, and resource cleanup;
+   determinism and state isolation; scientific or estimator fidelity and
+   experimental isolation; numerics and failure behavior; distributed and device
+   behavior; persistence, checkpoints, and resume; configuration and result
+   schema; observability; tests. Do not produce ritual "N/A" entries. Always
+   check two cross-boundary failure classes that reviewers routinely miss: (a)
+   authority reconciliation—whether downstream state still uses a requested
+   value after validation, normalization, or commit applied something different;
+   and (b) identity correlation—whether results reconnect to their originating
+   entity by a stable, unique key under overlap, out-of-order completion,
+   removal, or reuse.
 5. **The whole, not the diff.** Reconstruct how the changed code participates in
    whole-system fit: report what was added and removed since the last
    integration point, which owners and clocks now exist, what can be removed or
    inlined, and anything you could not follow (incomprehension is a finding even
-   if it matches no known pattern). Run the repository's linters/typecheckers if
-   configured, and report any net increase in guards, optionals, broad
-   exception handlers, or private reach-throughs across the diff. Passing
-   linters and typecheckers is the floor, not compliance: walk every touched
-   function top to bottom as a newcomer against `core.md` and the loaded packs,
-   watching for anything written merely to appease a tool. When reviewing a
-   repair for a prior finding, walk the whole function it lands in, not just
-   the patched lines.
+   if it matches no known pattern). Run the repository's linters and
+   typecheckers if configured, and report any net increase in internal defensive
+   guards, internal optionals, broad exception handlers, or private
+   reach-throughs across the diff. Passing linters and typecheckers is the
+   floor, not compliance: walk every touched function top to bottom as a
+   newcomer against `core.md` and the loaded packs, watching for anything
+   written merely to appease a tool. When reviewing a repair for a prior
+   finding, walk the whole function it lands in, not just the patched lines.
 
 ## Findings
 
@@ -90,18 +98,22 @@ Before scoring anything, list every candidate finding (this avoids anchoring
 on the first one). Also list what can be removed (unused code, unneeded guards,
 redundant wrappers) alongside what must be fixed. Keep only findings with a
 concrete basis, each classified as **structural** (wrong owner, duplicated
-truth, narrowed concept — fix by redesigning, not patching), **defect** (wrong
-behavior or false claim — fix cleanly at the cause), or **line-level** (naming
+truth, narrowed concept—fix by redesigning, not patching), **defect** (wrong
+behavior or false claim—fix cleanly at the cause), or **line-level** (naming
 or readability snag in correct code), and stated as:
 
 ```text
-Kind | Invariant (and its owner) | Evidence (path:line, output) |
+Kind | Invariant (and its owner) | Evidence (file:line, output) |
 Reachable consequence | Root cause | Earliest owner-level repair, and what it deletes
 ```
 
 Each structural or defect finding needs a producer-to-consumer trace or a
-counterexample that would distinguish the repaired behavior. Preferences,
-hypothetical extensibility, and "could be cleaner" are not blocking findings.
+counterexample that would distinguish the repaired behavior. Before reporting a
+candidate finding, try to refute it against the strongest enclosing guarantee
+in code; drop findings defeated by real code, and never treat absorption (a
+cache that usually hits, a retry that usually succeeds, or a race that usually
+wins) as prevention. Preferences, hypothetical extensibility, and "could be
+cleaner" are not blocking findings.
 Never propose a new guard, fallback, or validator as the repair for a symptom;
 repair the owner that lets the bad state exist. When several findings share a
 root, report the root.
@@ -112,10 +124,13 @@ root, report the root.
   every structural and defect finding is repaired (line-level readability
   polish does not block admission). `ADMIT` permits the next step only; it does
   not certify unrun integration, scale, hardware, or research claims.
-- `HOLD <version>`: name the minimum owner-level repair. A repair you prescribe
-  must be reviewed by a different fresh reviewer, not by you.
+- `HOLD <version>`: name the minimum owner-level repair. If you prescribed
+  exact replacement code for a repair, a different fresh reviewer must review
+  that repair; if you only named the violated invariant and target owner, a
+  fresh re-review of the new version suffices.
 - `CLEAN` is a valid outcome of an audit; do not manufacture findings to look
   thorough.
 
-Findings are closed only by repair. Never accept "acceptable", "by design", or
-"low priority" as a closure, and do not maintain do-not-re-raise lists.
+Structural and defect findings are closed only by repair. Never accept
+"acceptable", "by design", or "low priority" as a closure, and do not maintain
+do-not-re-raise lists.

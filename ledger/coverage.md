@@ -33,7 +33,7 @@ in some way; the **Conflicts** section explains how.
 | `core-P` | `core.md` § Proportion and honesty, first paragraph (depth follows risk; no process artifacts) |
 | `core-H` | `core.md` § Proportion and honesty, handoff paragraph (report honestly; `COMPLETE` only when the path works) |
 | `core-W` | `core.md` § Where detail lives (project authority documents own domain meaning) |
-| `G1`–`G29` | `packs/general.md` |
+| `G1`–`G30` | `packs/general.md` |
 | `L1`–`L27`, `L-pre` | `packs/llm-training.md` rules and its preamble (version-specific facts live in project notes) |
 | `R1`–`R22` | `packs/rl-training.md` |
 | `E1`–`E19` | `packs/research-evidence.md` |

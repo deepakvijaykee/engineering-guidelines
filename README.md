@@ -28,7 +28,7 @@ guidelines rely on structural controls:
 | Path | What it is | How it is used |
 |---|---|---|
 | `core.md` | The ten core engineering rules, code quality bar, latitude, and proportionality (~2–3 pages) | Loaded in every adopting repository |
-| `packs/general.md` | Unified coding standard for any codebase (libraries, frameworks, harnesses, agents, simulations, training): guards, boundaries, state, types, lifecycles, determinism, tests, readability | Loaded in every code repository |
+| `packs/general.md` | Unified architecture and coding standard for any codebase (libraries, frameworks, harnesses, agents, simulations, training): domain modeling, deep modules, boundaries, errors, security, types, state, scale, lifecycles, concurrency, determinism, tests, readability | Loaded in every code repository |
 | `packs/llm-training.md` | Framework ownership, distributed, checkpoints, numerics, data, evaluation, metrics | Loaded where models are trained |
 | `packs/rl-training.md` | Behavior vs. scored policy, advantages and baselines, aggregation, KL, verifiers, replay | Loaded for RL on language models (with `general` and `llm-training`) |
 | `packs/research-evidence.md` | Preregistration, controls, comparisons, honest reporting | Loaded where experiments produce claims |
@@ -51,6 +51,8 @@ guidelines rely on structural controls:
 | **Debug & optimize** | `diagnose-bug`, `benchmark-check` | Hard or flaky bugs needing a tight red-capable repro loop, or vetting performance measurements |
 | **Verify, review & harden** | `verify-app`, `blast-radius`, `interrogate`, `harden-repo` | Script end-to-end app verification, prove blast-radius safety by running code, run adversarial review, or replace recurring mistakes and dead prose with structural checks |
 
+*(In `--process` repositories, `process/` replaces the heavyweight `engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and `independent-reviewer` loop with its strict multi-role split; the other nine skills complement both standard and `--process` repositories.)*
+
 ## Adopting it
 
 ```bash
@@ -68,20 +70,20 @@ guidelines rely on structural controls:
 ```
 
 `install.sh project` copies selected guidelines into `.guidelines/` by default
-(so sandboxed agents, remote servers, and CI can always read them; pass
-`--link` to reference this checkout by absolute path on a local workstation
-instead). It writes **`AGENTS.md`** as the single canonical project
-instructions file (read directly by Codex, Pi, OpenCode, Antigravity CLI,
-Cursor, and other harnesses) and a thin **`CLAUDE.md`** that imports
-`@AGENTS.md` plus the chosen guideline files. It never overwrites existing
-`AGENTS.md` or `CLAUDE.md` files; it writes `*.guidelines-template` next to
-them for merging. Fill in the project's mission, authority documents,
-environment, and stop conditions in `AGENTS.md`: these guidelines never own
-domain meaning.
+(stamping `.guidelines/VERSION` with source revision, mode, and packs so
+sandboxed agents, remote servers, and CI can always read them; pass `--link` to
+reference this checkout by absolute path on a local workstation instead). It
+writes **`AGENTS.md`** as the single canonical project instructions file (read
+directly by Codex, Pi, OpenCode, Antigravity CLI, Cursor, and other harnesses)
+and a thin **`CLAUDE.md`** that imports `@AGENTS.md` plus the chosen guideline
+files. It never overwrites existing `AGENTS.md` or `CLAUDE.md` files; it writes
+`*.guidelines-template` next to them for merging. Fill in the project's mission,
+architecture map, authority documents, compatibility contracts, environment,
+and stop conditions in `AGENTS.md`: these guidelines never own domain meaning.
 
 Pick packs by what the repository does:
-- any software repo (libraries, frameworks, complex harnesses, agent systems,
-  environments/world simulations, tooling): `general`
+- any software repository (libraries, frameworks, complex harnesses, agent
+  systems, environments/world simulations, tooling): `general`
 - model training: add `llm-training`
 - RL on language models: add `rl-training` (with `general` and `llm-training`)
 - experimental claims: add `research-evidence`

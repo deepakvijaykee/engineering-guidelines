@@ -7,7 +7,8 @@ short. Replace every TODO; delete sections that do not apply. -->
 ## Before any work
 
 Read these files completely and follow them; they are this repository's
-engineering rules:
+engineering rules (skip re-reading any file already imported into context, such
+as via `CLAUDE.md`):
 
 - `{{GUIDELINES_REF}}/core.md`
 {{PACK_LIST}}
@@ -21,29 +22,46 @@ of conflict rather than guessing.
 TODO: one paragraph. What this repository must produce, for whom, and what is
 explicitly out of scope.
 
+## Architecture and ownership map
+
+TODO: brief map of the main modules or layers, which module owns each mutable
+state or persisted store, and where external I/O or third-party boundaries sit.
+
 ## Authority
 
 One fact has one owner. These documents own domain meaning; code, tests, and
 plans never redefine it, and a conflict stops the affected work until it is
 resolved at the owner.
 
-- TODO: `docs/...` owns the method / science / product requirements.
-- TODO: `docs/...` owns data definitions and identities.
+- TODO: `docs/...` owns the product / science / method requirements.
+- TODO: `docs/...` owns data definitions, schemas, and identities.
 - `requirements.txt` / `pyproject.toml` owns declared dependencies.
+
+## Operating assumptions and compatibility contracts
+
+- **Trust boundary and operating assumptions:** TODO: state what inputs are
+  trusted vs. untrusted and what real workflow cases guards must cover.
+- **Public interfaces and persisted data:** TODO: declare any public API, wire
+  format, live database, or rolling-deploy compatibility contract (or state
+  explicitly if internal-only with regenerable artifacts).
 
 ## Review and static checks
 
-Every executable change is reviewed by an agent that did not write it before it
-is built upon (reviewer brief:
+Load-bearing changes (public interfaces, schemas, persistence, concurrency,
+security, agent boundaries, simulation cores, training loops, or multi-module
+slices) are reviewed by an agent that did not write them before they are built
+upon (reviewer brief:
 `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md`, run in a fresh
-subagent or fresh session). For load-bearing or multi-session work, use the
-`engineer-closed-loop-changes` and `orchestrate-closed-loop-work` skills.
+subagent or fresh session). Small, local, easily reversible edits need a clear
+oracle, a real run, and a deletion pass. For heavyweight or multi-session work,
+use the `engineer-closed-loop-changes` and `orchestrate-closed-loop-work`
+skills (when installed via `install.sh user`).
 
 ## Environment and commands
 
 - TODO: interpreter / environment / hardware notes.
-- TODO: test command, smoke run, and linter/typechecker (e.g., `ruff`,
-  `pyright`, `eslint`, `clippy`).
+- TODO: test command, smoke run, and linters and typecheckers (for example
+  `ruff`, `pyright`, `eslint`, `clippy`).
 
 ## Project-specific stop conditions
 

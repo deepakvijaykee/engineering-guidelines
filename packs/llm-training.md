@@ -22,7 +22,7 @@ belong).
   framework upcast.
 - **L2 Read and pin the installed stack.** Before relying on framework
   behavior, read the installed source and run the unmodified path; record
-  `path:line`. Pin the whole stack exactly, and keep contract tests for the
+  `file:line`. Pin the whole stack exactly, and keep contract tests for the
   signatures and behaviors you rely on. *Why:* load-bearing behavior lived in
   downstream libraries (checkpoint order, sampler, distributed checkpoint), and
   a framework utility silently dropped tail rows.
@@ -88,11 +88,10 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
   project's extra state; a crash in between leaves a directory that looks
   resumable and silently grafts fresh state onto a later policy.
 - **L12 Decode everything, then mutate.** Validate schema version, shapes,
-  world size, and every required field before touching live state. Write every
+  world size, and every required field before touching live state (using a safe
+  deserializer that cannot construct arbitrary objects, per G26). Write every
   field explicitly (nulls included); never infer meaning from a key's presence.
-  Unknown keys are errors. Decode external or persisted data with a
-  deserializer that cannot construct arbitrary objects; a schema check that runs
-  after arbitrary object construction admits nothing.
+  Unknown keys are errors.
 - **L13 A checkpoint carries its identity.** Weights plus model family, full
   resolved config, content fingerprints (tokenizer files and chat template,
   data, verifier version), world size, all RNG states, loader and sampler state,
@@ -123,7 +122,8 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
 - **L17 Join by stable identity.** Never by row position or a sort order that
   happens to coincide. An identifier claims only what its producer established;
   a content hash is not a full item identity. Union sharded result files rather
-  than picking one.
+  than picking one. (Frozen dataclasses holding PyTorch tensors need
+  `eq=False`.)
 - **L18 Held-out data is disjoint by construction, and checked.** Different seed
   or offset, verified overlap of zero. Curricula and samplers exclude held-out
   items from training, not just from evaluation.

@@ -5,7 +5,7 @@ description: Explain how something works, or what a proposed change looks like, 
 
 # Show Me
 
-Adapted from humanlayer/skills `show-me`.
+Adapted from `humanlayer/skills` `show-me`.
 
 Help the user understand the current topic visually. Skip the preamble, keep prose brief, and pick the smallest view that makes the key point. Usually one or two views are enough; do not use them all.
 
@@ -77,7 +77,7 @@ sequenceDiagram
     Server-->>UI: stream result
 ```
 
-A terminal shows Mermaid as source text. That's fine for small diagrams. For anything larger, or when the layout itself is the point, use the HTML route below.
+A terminal shows Mermaid as source text. That is fine for small diagrams. For anything larger, or when the layout itself is the point, use the HTML route below.
 
 ## HTML view (for dense or visual topics)
 

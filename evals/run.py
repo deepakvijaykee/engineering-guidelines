@@ -117,11 +117,20 @@ def _tmp_write(text, cwd):
     return path
 
 
+def _validate_cmd_template(cmd_tmpl, flag):
+    has_sys, has_prm = "{system_file}" in cmd_tmpl, "{prompt_file}" in cmd_tmpl
+    if has_sys != has_prm:
+        raise ValueError(f"{flag} must include both {{system_file}} and {{prompt_file}}, or neither (stdin mode)")
+
+
 def invoke(prompt, system, cmd_tmpl, model, cwd, timeout):
     tmp_paths = []
     try:
         if cmd_tmpl:
-            if "{system_file}" in cmd_tmpl or "{prompt_file}" in cmd_tmpl:
+            has_sys, has_prm = "{system_file}" in cmd_tmpl, "{prompt_file}" in cmd_tmpl
+            if has_sys != has_prm:
+                return False, "command template must include both {system_file} and {prompt_file}, or neither"
+            if has_sys and has_prm:
                 sf, pf = _tmp_write(system, cwd), _tmp_write(prompt, cwd)
                 tmp_paths = [sf, pf]
                 cmd = cmd_tmpl.replace("{system_file}", shlex.quote(sf)).replace("{prompt_file}", shlex.quote(pf))
@@ -149,25 +158,35 @@ def invoke(prompt, system, cmd_tmpl, model, cwd, timeout):
 
 def parse_grade(raw):
     dec = json.JSONDecoder()
+    match = None
     for m in re.finditer(r"\{", raw):
         try:
             obj, _ = dec.raw_decode(raw, m.start())
         except ValueError:
             continue
         if isinstance(obj, dict) and obj.get("verdict") in ("PASS", "FAIL"):
-            return obj["verdict"], str(obj.get("reason", ""))
-    return "ERROR", f"invalid grader output: {raw[:300]}"
+            match = (obj["verdict"], str(obj.get("reason", "")))
+    return match if match else ("ERROR", f"invalid grader output: {raw[:300]}")
 
 
-def run_one(sc, condition, args, cwd):
+def _effective_grader_cmd(args):
+    if args.grader_cmd:
+        return args.grader_cmd
+    return "" if args.grader_model else args.runner_cmd
+
+
+def run_one(sc, condition, repeat, args, cwd):
     extra = guideline_text(condition, sc["packs"])
     system = f"{PREAMBLE}\n\n{extra}" if extra else PREAMBLE
     ok, answer = invoke(f"{sc['situation']}\n\n{sc['question']}", system, args.runner_cmd, args.model, cwd, args.timeout)
     if not ok:
-        return {"scenario": sc["id"], "condition": condition, "verdict": "ERROR", "reason": f"subject: {answer}", "rules": sc["rules"], "answer": ""}
-    g_ok, g_out = invoke(GRADER_PROMPT.format(answer=answer, **sc), "", args.grader_cmd or args.runner_cmd, args.grader_model, cwd, args.timeout)
+        return {"scenario": sc["id"], "condition": condition, "repeat": repeat, "verdict": "ERROR",
+                "reason": f"subject: {answer}", "rules": sc["rules"], "answer": ""}
+    g_cmd = _effective_grader_cmd(args)
+    g_ok, g_out = invoke(GRADER_PROMPT.format(answer=answer, **sc), "", g_cmd, args.grader_model, cwd, args.timeout)
     verdict, reason = parse_grade(g_out) if g_ok else ("ERROR", f"grader: {g_out}")
-    return {"scenario": sc["id"], "condition": condition, "verdict": verdict, "reason": reason, "rules": sc["rules"], "answer": answer}
+    return {"scenario": sc["id"], "condition": condition, "repeat": repeat, "verdict": verdict,
+            "reason": reason, "rules": sc["rules"], "answer": answer}
 
 
 def main(argv=None):
@@ -183,18 +202,31 @@ def main(argv=None):
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--output-dir", default="")
     args = ap.parse_args(argv)
+    args.conditions = list(dict.fromkeys(args.conditions))
     if args.runner_cmd and args.model:
         ap.error("--model applies only to the default claude runner")
-    if (args.grader_cmd or args.runner_cmd) and args.grader_model:
+    if args.grader_cmd and args.grader_model:
         ap.error("--grader-model applies only to the default claude grader")
+    for flag, tmpl in (("--runner-cmd", args.runner_cmd), ("--grader-cmd", args.grader_cmd)):
+        if tmpl:
+            try:
+                _validate_cmd_template(tmpl, flag)
+            except ValueError as exc:
+                ap.error(str(exc))
     if min(args.repeats, args.jobs, args.timeout) < 1:
         ap.error("--repeats, --jobs, and --timeout must be >= 1")
-    if not args.runner_cmd and shutil.which("claude") is None:
-        ap.error("default 'claude' CLI not found on PATH; pass --runner-cmd (e.g. --runner-cmd 'codex exec --skip-git-repo-check -')")
+    grader_cmd = _effective_grader_cmd(args)
+    if (not args.runner_cmd or not grader_cmd) and shutil.which("claude") is None:
+        ap.error("default 'claude' CLI not found on PATH; pass --runner-cmd (and --grader-cmd if grading without claude)")
 
-    files = sorted(f for f in os.listdir(SCENARIOS) if f.endswith(".md"))
+    all_files = sorted(f for f in os.listdir(SCENARIOS) if f.endswith(".md"))
     if args.scenarios:
-        files = [f for f in files if any(f.startswith(p) for p in args.scenarios)]
+        unmatched = [p for p in args.scenarios if not any(f.startswith(p) for f in all_files)]
+        if unmatched:
+            ap.error(f"unmatched scenario prefix(es): {', '.join(unmatched)}")
+        files = [f for f in all_files if any(f.startswith(p) for p in args.scenarios)]
+    else:
+        files = all_files
     scenarios = [parse_scenario(os.path.join(SCENARIOS, f)) for f in files]
     if not scenarios:
         sys.exit("no scenarios selected")
@@ -203,7 +235,7 @@ def main(argv=None):
     outdir = args.output_dir or os.path.join(ROOT, "evals", "results", stamp)
     os.makedirs(outdir, exist_ok=True)
     subj = args.runner_cmd or f"claude ({args.model or 'default'})"
-    grad = args.grader_cmd or args.runner_cmd or f"claude ({args.grader_model or 'default'})"
+    grad = grader_cmd or f"claude ({args.grader_model or 'default'})"
     _write_atomic(
         os.path.join(outdir, "run_config.json"),
         json.dumps({"timestamp": stamp, "conditions": args.conditions, "scenarios": [s["id"] for s in scenarios],
@@ -212,17 +244,17 @@ def main(argv=None):
 
     results = []
     res_path = os.path.join(outdir, "results.jsonl")
-    jobs = [(sc, c) for sc in scenarios for c in args.conditions for _ in range(args.repeats)]
+    jobs = [(sc, c, rep) for sc in scenarios for c in args.conditions for rep in range(1, args.repeats + 1)]
     with tempfile.TemporaryDirectory(prefix="guidelines-eval-") as cwd, open(res_path, "w", encoding="utf-8") as fh:
         with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            for fut in cf.as_completed([pool.submit(run_one, sc, c, args, cwd) for sc, c in jobs]):
+            for fut in cf.as_completed([pool.submit(run_one, sc, c, rep, args, cwd) for sc, c, rep in jobs]):
                 r = fut.result()
                 results.append(r)
                 fh.write(json.dumps(r) + "\n")
                 fh.flush()
                 print(f"{r['verdict']:<6} {r['condition']:<18} {r['scenario']}", flush=True)
 
-    results.sort(key=lambda r: (r["scenario"], r["condition"]))
+    results.sort(key=lambda r: (r["scenario"], r["condition"], r["repeat"]))
     _write_atomic(res_path, "".join(json.dumps(r) + "\n" for r in results))
 
     table = {}

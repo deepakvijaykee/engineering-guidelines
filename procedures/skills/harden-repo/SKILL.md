@@ -7,7 +7,7 @@ description: Turn recurring coding mistakes and bloated agent-facing prose into 
 
 Inspired by ideas in `cursor/plugins` (MIT).
 
-Prevent recurring mistakes structurally and keep agent-facing prose short enough to be followed. Assume every contributor—human or AI—only reads the files it opens, copies the nearest example, and takes the shortest path that passes checks. Shape the repository so an edit that looks right from one file is right for the whole repo.
+Prevent recurring mistakes structurally and keep agent-facing prose short enough to be followed. Assume every contributor—human or AI—only reads the files it opens, copies the nearest example, and takes the shortest path that passes checks. Shape the repository so an edit that looks right from one file is right for the whole repository.
 
 ## 1. Mine recurring mistakes and inventory prose
 
@@ -39,11 +39,11 @@ If little or no questionable prose remains (for example, only concise unencodabl
 When large blocks of surviving prose still need justification:
 
 1. Pick 1–2 real representative tasks with objective automated checks or probes.
-2. Pre-register the prune bar before running anything (for example, keep the larger text only if its median beats the smaller set by a clear margin with zero probe regressions).
+2. Preregister the prune bar before running anything (for example, keep the larger text only if its median beats the smaller set by a clear margin with zero probe regressions).
 3. Run at least 3 fresh isolated replicates per condition on clean commits differing only in the text under test (full docs/skills vs. domain-only docs vs. minimal root instructions).
 4. Audit raw transcripts for files actually opened and for leaks (reading git history, sibling branches, or other runs).
 5. Grade blinded diffs and outputs only (strip branch names, SHAs, and agent notes) using automated probes plus a cross-vendor judge with counterbalanced ordering.
-6. Delete every doc, rule, or skill that misses the pre-registered bar, and convert recurring replicate failures into types, lints, or tests instead of new prose.
+6. Delete every doc, rule, or skill that misses the preregistered bar, and convert recurring replicate failures into types, lints, or tests instead of new prose.
 
 ## 4. Report
 

@@ -33,7 +33,7 @@ How a deepened module should be tested depends on its dependencies:
 - **Owned remote boundary** (your own service, queue, or internal API): inject a small interface (port) with a production transport adapter and an in-memory test adapter.
 - **True external system** (third-party API you do not control): inject a focused operation-specific interface and mock only at that boundary, grounded in real dependency behavior.
 
-One adapter usually means a hypothetical seam; wait for two. Never expose internal seams on the public interface just so tests can reach inside.
+Wait for two concrete callers before abstracting in-process domain variants; use a narrow port even for a single remote or third-party boundary when that keeps core domain logic pure and testable. Never expose internal seams on the public interface just so tests can reach inside.
 
 ## 4. Present candidates before proposing interfaces
 

@@ -6,8 +6,8 @@ longer-lived codebase. It defines who decides what, how milestones and slices
 are shaped, how work is verified and reviewed, and what reaches the owner.
 
 It holds for any coding agent (Codex, Claude Code, Pi, OpenCode, Antigravity
-CLI, or any fresh session) and any strong model. It names no project, tool, or
-model.
+CLI, Cursor, or any fresh session) and any strong model. It names no project,
+tool, or model.
 
 | File | What it is |
 |---|---|
@@ -23,22 +23,27 @@ model.
 `packs/llm-training.md`, `packs/rl-training.md`, `packs/research-evidence.md`)
 own the engineering and correctness rules.
 This folder does not replace or restate them; it adds role separation and
-milestone management on top, with three deliberate workflow choices:
+milestone management on top (replacing the standalone
+`engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and
+`independent-reviewer` loop while the other opt-in skills—`grill-design`,
+`deepen-architecture`, `diagnose-bug`, `benchmark-check`, `verify-app`,
+`blast-radius`, `interrogate`, `harden-repo`, `show-me`—complement both
+workflows), with three deliberate workflow choices:
 
-1. **Strict role split at every size:** the orchestrator designs, plans,
-   verifies, and decides, while separate implementers write code and fresh
-   reviewers judge it—trading coordination overhead for steady protection
-   against incremental decay.
+1. **Role split scaled to risk:** the orchestrator designs, plans, verifies,
+   and decides, while separate implementers write code and fresh reviewers judge
+   it—with an explicit fast path for small, bounded, reversible fixes so routine
+   work stays brisk while load-bearing milestones stay protected against decay.
 2. **Convergence on minor readability polish:** structural flaws and behavioral
    defects still close only by repair (`core.md` Rule 9). Minor line-level
    polish in correct code (naming, dense-but-true prose, local tidy-ups) may be
    closed with a written reason or placed in the deferred backlog with a
    concrete trigger instead of starting another review round.
-3. **Local working records:** briefs, decision records, the deferred backlog,
-   and owner summaries live in a local, untracked working folder named in
-   `AGENTS.md` (or wherever the project chooses), keeping process records out of
-   committed source files unless the project explicitly versions decision
-   records.
+3. **Durable architecture vs. local working scratch:** standing design documents
+   and one-way-door decision records live in version-controlled project docs
+   (for example `docs/`), while ephemeral session records (slice briefs,
+   deferred backlog, and owner status summaries) live in a local, untracked
+   working folder named in `AGENTS.md`.
 
 ## Adopting it
 
@@ -50,5 +55,5 @@ agent, launch a fresh subagent or fresh session with the matching file in
 
 ## Changing it
 
-Follow `principles.md` under *Owner's words, records, and keeping the process
-small* and `README.md` under *Changing the guidelines*.
+Follow `principles.md` under *What reaches the owner, records, and safety* and
+`README.md` under *Changing the guidelines*.

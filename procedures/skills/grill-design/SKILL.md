@@ -22,7 +22,7 @@ Never ask the user a factual question you can answer by reading the codebase, co
 
 ## Sharpen language and catch contradictions inline
 
-- When a term is overloaded or conflicts with existing code or repo docs (or a glossary, if the repo keeps one), call it out immediately and settle on one canonical name.
+- When a term is overloaded or conflicts with existing code or repository docs (or a glossary, if the repository keeps one), call it out immediately and settle on one canonical name.
 - Stress-test tricky domain relationships with concrete edge-case scenarios, and check assumptions against what the code actually does.
 - Follow the repository's own decision-record or ADR policy when one exists (for example, recording every one-way door); otherwise offer a brief decision record only when a choice meets all three criteria: **hard to reverse**, **surprising without context**, and **the result of a genuine trade-off** with real rejected alternatives.
 

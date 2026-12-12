@@ -30,7 +30,7 @@ def _extract_ids(rel, pattern):
 class RepoChecks(unittest.TestCase):
     def test_rules_scenarios_ledger_and_harness_neutrality(self):
         expected = {
-            "packs/general.md": (r"^- \*\*(G\d+)\b", {f"G{i}" for i in range(1, 30)}),
+            "packs/general.md": (r"^- \*\*(G\d+)\b", {f"G{i}" for i in range(1, 31)}),
             "packs/llm-training.md": (r"^- \*\*(L\d+)\b", {f"L{i}" for i in range(1, 28)}),
             "packs/rl-training.md": (r"^- \*\*(R\d+)\b", {f"R{i}" for i in range(1, 23)}),
             "packs/research-evidence.md": (r"^- \*\*(E\d+)\b", {f"E{i}" for i in range(1, 20)}),
@@ -74,20 +74,21 @@ class RepoChecks(unittest.TestCase):
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "evals", "scenarios", "*.md")))]
         )
         forbidden = [
-            r"structure_metrics", r"brainstorming-research-ideas", r"\bAgent tool\b", r"\bSkill tool\b",
-            r"\bTaskStop\b", r'isolation:\s*"worktree"', r"\bWebSearch\b", r"\bArtifact tool\b",
-            r"\bscratchpad directory\b", r"\bhelper AI\b", r"\.cursor/rules",
-            r"\b(behaviour|judgement|summarises|summarising|normalise|normalisation|centred|re-centred|neighbour|neighbours|relabelled|labelled|recognise|artefact|minimise|hypothesise|parallelise|visualisation|crystallise|maximise|optimise|cancelling)\b",
+            (r"structure_metrics", 0), (r"brainstorming-research-ideas", 0), (r"\bAgent tool\b", 0),
+            (r"\bSkill tool\b", 0), (r"\bTaskStop\b", 0), (r'isolation:\s*"worktree"', 0),
+            (r"\bWebSearch\b", 0), (r"\bArtifact tool\b", 0), (r"\bscratchpad directory\b", 0),
+            (r"\bhelper AI\b", 0), (r"\.cursor/rules", 0),
+            (r"\b(behaviour|judgement|summarises|summarising|normalise|normalisation|centred|re-centred|neighbour|neighbours|relabelled|labelled|recognise|artefact|minimise|hypothesise|parallelise|visualisation|crystallise|maximise|optimise|cancelling)\b", re.I),
         ]
         for rel in active:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 text = fh.read()
-            for pat in forbidden:
-                self.assertIsNone(re.search(pat, text), f"{rel} matched {pat}")
+            for pat, flags in forbidden:
+                self.assertIsNone(re.search(pat, text, flags), f"{rel} matched {pat}")
             if rel.startswith("procedures/skills/") and rel.endswith("/SKILL.md"):
                 skill_name = os.path.basename(os.path.dirname(rel))
                 self.assertRegex(text, rf"^---\nname: {re.escape(skill_name)}\ndescription: .+\n---\n\n# .+\n", rel)
-                self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/", text), f"{rel} cites pack internals")
+                self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
 
     def test_install_user_and_project_modes(self):
         with tempfile.TemporaryDirectory(prefix="eg-inst-") as tmp:
@@ -107,10 +108,10 @@ class RepoChecks(unittest.TestCase):
                 self.assertTrue(txt.startswith(f"---\nname: {role}\ndescription: \""))
                 self.assertIn("tools: Read, Grep, Glob, Bash", txt)
 
-            # Re-running user install backs up existing skills and agents cleanly.
+            # Back-to-back user reinstalls in the same second create distinct backups without collisions.
             subprocess.run([INSTALL, "user", "--all"], env=env, check=True, capture_output=True, text=True)
-            self.assertTrue(os.path.isdir(os.path.join(tmp, ".agents", "skill-backups")))
-            self.assertTrue(os.path.isdir(os.path.join(tmp, ".claude", "skill-backups")))
+            subprocess.run([INSTALL, "user", "--claude"], env=env, check=True, capture_output=True, text=True)
+            self.assertEqual(len(os.listdir(os.path.join(tmp, ".claude", "skill-backups"))), 2)
 
             repo = os.path.join(tmp, "repo")
             os.makedirs(repo)
@@ -124,12 +125,36 @@ class RepoChecks(unittest.TestCase):
             self.assertEqual(agents.count(".guidelines/packs/general.md"), 1)
             self.assertEqual(claude.count("@.guidelines/packs/general.md"), 1)
             self.assertIn("@.guidelines/process/principles.md", claude)
+            self.assertIn("docs/design.md", agents)
+            self.assertIn("docs/decisions/", agents)
+            self.assertFalse(os.path.exists(os.path.join(repo, ".guidelines/procedures/agents/independent-reviewer.md")))
+            with open(os.path.join(repo, ".guidelines/VERSION"), encoding="utf-8") as fh:
+                ver = fh.read()
+            self.assertIn("process=1\n", ver)
+            self.assertIn("packs=general llm-training\n", ver)
 
             # Refresh removes stale packs and process/ without overwriting existing AGENTS.md/CLAUDE.md.
             subprocess.run([INSTALL, "project", repo, "general"], check=True, capture_output=True, text=True)
             self.assertFalse(os.path.exists(os.path.join(repo, ".guidelines/packs/llm-training.md")))
             self.assertFalse(os.path.exists(os.path.join(repo, ".guidelines/process")))
+            self.assertTrue(os.path.isfile(os.path.join(repo, ".guidelines/procedures/agents/independent-reviewer.md")))
+            with open(os.path.join(repo, ".guidelines/VERSION"), encoding="utf-8") as fh:
+                ver2 = fh.read()
+            self.assertIn("process=0\n", ver2)
+            self.assertIn("packs=general\n", ver2)
             self.assertTrue(os.path.isfile(os.path.join(repo, "AGENTS.md.guidelines-template")))
+            with open(os.path.join(repo, "AGENTS.md.guidelines-template"), encoding="utf-8") as fh:
+                std_agents = fh.read()
+            self.assertIn("Architecture and ownership map", std_agents)
+            self.assertIn("Public interfaces and persisted data", std_agents)
+            self.assertTrue(os.path.isfile(os.path.join(repo, "CLAUDE.md.guidelines-template")))
+
+            # Zero-pack install succeeds cleanly with no leftover placeholders.
+            bare = os.path.join(tmp, "bare")
+            os.makedirs(bare)
+            subprocess.run([INSTALL, "project", bare], check=True, capture_output=True, text=True)
+            with open(os.path.join(bare, "CLAUDE.md"), encoding="utf-8") as fh:
+                self.assertNotIn("{{", fh.read())
 
             # Link mode references checkout directly without copying .guidelines/, and pack warnings name only missing packs.
             linked = os.path.join(tmp, "linked")
@@ -144,20 +169,29 @@ class RepoChecks(unittest.TestCase):
             self.assertIn(f"{ROOT}/core.md", linked_agents)
             self.assertNotIn("{{", linked_agents)
 
-            w2 = subprocess.run([INSTALL, "project", "--link", linked, "llm-training", "rl-training"],
+            w2 = subprocess.run([INSTALL, "project", "--link", "--process", linked, "llm-training", "rl-training"],
                                 check=True, capture_output=True, text=True)
-            self.assertIn("general", w2.stderr)
-            self.assertNotIn("llm-training", w2.stderr)
+            self.assertNotIn("general", w2.stderr)
 
             bad = subprocess.run([INSTALL, "project", "--copy", "--link", repo, "general"], capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
+            trav = subprocess.run([INSTALL, "project", repo, "../core"], capture_output=True, text=True)
+            self.assertNotEqual(trav.returncode, 0)
 
     def test_eval_runner_behavior(self):
         er = _load_runner()
         self.assertEqual(er.parse_grade('{"verdict": "PASS", "reason": "ok"}'), ("PASS", "ok"))
+        self.assertEqual(er.parse_grade('Example {"verdict": "PASS", "reason": "ex"} Final: {"verdict": "FAIL", "reason": "real"}'),
+                         ("FAIL", "real"))
         self.assertEqual(er.parse_grade('{"verdict": "MAYBE"}')[0], "ERROR")
         bad_cli = subprocess.run([sys.executable, RUNNER, "--runner-cmd", "cat", "--model", "x"], capture_output=True, text=True)
         self.assertNotEqual(bad_cli.returncode, 0)
+        partial_tmpl = subprocess.run([sys.executable, RUNNER, "--runner-cmd", "cat {prompt_file}", "-s", "01"],
+                                      capture_output=True, text=True)
+        self.assertNotEqual(partial_tmpl.returncode, 0)
+        bad_prefix = subprocess.run([sys.executable, RUNNER, "--runner-cmd", "cat", "-s", "01", "99"],
+                                    capture_output=True, text=True)
+        self.assertNotEqual(bad_prefix.returncode, 0)
         no_claude = subprocess.run(
             [sys.executable, RUNNER, "-s", "01"],
             env=dict(os.environ, PATH=""), capture_output=True, text=True,
@@ -168,22 +202,26 @@ class RepoChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="eg eval spaces-") as tmp:
             ok, out = er.invoke("Q", "S", "cat {system_file} {prompt_file}", "", tmp, 10)
             self.assertTrue(ok and "S" in out and "Q" in out)
+            bad_ok, _ = er.invoke("Q", "S", "cat {prompt_file}", "", tmp, 10)
+            self.assertFalse(bad_ok)
 
             marker = os.path.join(tmp, "graded")
             sc = er.parse_scenario(os.path.join(ROOT, "evals", "scenarios", "01-none-crash-in-new-consumer.md"))
             args = types.SimpleNamespace(
                 runner_cmd="exit 1", grader_cmd=f"touch '{marker}'", model="", grader_model="", timeout=10,
             )
-            self.assertEqual(er.run_one(sc, "none", args, tmp)["verdict"], "ERROR")
+            self.assertEqual(er.run_one(sc, "none", 1, args, tmp)["verdict"], "ERROR")
             self.assertFalse(os.path.exists(marker))
 
             outdir = os.path.join(tmp, "out")
-            rc = er.main(["-c", "distilled", "none", "-s", "01", "--runner-cmd", "printf 'Trace first.'",
+            rc = er.main(["-c", "distilled", "none", "distilled", "-s", "01", "--repeats", "2",
+                          "--runner-cmd", "printf 'Trace first.'",
                           "--grader-cmd", 'printf \'{"verdict": "PASS", "reason": "ok"}\'', "--output-dir", outdir])
             self.assertEqual(rc, 0)
             with open(os.path.join(outdir, "results.jsonl"), encoding="utf-8") as fh:
                 rows = [json.loads(line) for line in fh if line.strip()]
-            self.assertEqual([r["verdict"] for r in rows], ["PASS", "PASS"])
+            self.assertEqual([(r["condition"], r["repeat"], r["verdict"]) for r in rows],
+                             [("distilled", 1, "PASS"), ("distilled", 2, "PASS"), ("none", 1, "PASS"), ("none", 2, "PASS")])
             self.assertTrue(os.path.isfile(os.path.join(outdir, "run_config.json")))
             self.assertTrue(os.path.isfile(os.path.join(outdir, "summary.md")))
 

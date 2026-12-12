@@ -11,7 +11,7 @@ A gated debugging loop for hard bugs. Skip phases only when explicitly justified
 
 ## Phase 1: Build a tight, red-capable feedback loop
 
-Do not read code to build theories until you have one runnable command that reproduces the user's exact symptom. Spend disproportionate effort here. Try, roughly in order:
+For an elusive or flaky bug, do not speculate from reading code alone until you have one runnable command that reproduces the user's exact symptom. Spend disproportionate effort here. Try, roughly in order:
 
 1. Failing unit, integration, or end-to-end test at a seam that reaches the bug
 2. HTTP/RPC request script against a running local instance
@@ -24,13 +24,13 @@ Do not read code to build theories until you have one runnable command that repr
 9. Differential script comparing old vs. new version or two configs
 10. Scripted human-in-the-loop prompt (last resort when manual UI interaction is unavoidable)
 
-Tighten the loop until it is **fast** (seconds, not minutes), **sharp** (asserts the exact reported symptom, not "didn't crash"), and **deterministic** (pin seeds, clock, filesystem). For flaky or non-deterministic bugs, raise the reproduction rate first (loop 100x, parallelize, add load, narrow timing windows).
+Tighten the loop until it is **fast** (seconds, not minutes), **sharp** (asserts the exact reported symptom, not "didn't crash"), and **deterministic** (pin seeds, clock, filesystem). For flaky or nondeterministic bugs, raise the reproduction rate first (loop 100x, parallelize, add load, narrow timing windows).
 
 If you cannot build a red-capable loop, stop, report what you tried, and ask for environment access, a redacted trace/log, or permission to add temporary instrumentation. Never jump to Phase 3 without a red-capable command.
 
 ## Phase 2: Reproduce and minimize
 
-Run the loop and confirm it produces the exact symptom reported, not a nearby failure. Then shrink inputs, config, callers, and steps one cut at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes the loop pass).
+First confirm the failing target is actually running your current build or checkout—not a stale server left on the port or an older installed package. Run the loop and confirm it produces the exact symptom reported, not a nearby failure. Then shrink inputs, config, callers, and steps one cut at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes the loop pass).
 
 ## Phase 3: Form ranked falsifiable hypotheses
 
@@ -62,3 +62,4 @@ Before declaring done, verify:
 - The regression test passes (or the missing seam is documented).
 - Every `[DEBUG-...]` line and throwaway harness is removed.
 - The proven root cause is stated concisely in the handoff, commit, or PR summary.
+- If the root cause belongs to a recurring mistake class, pair with `harden-repo` to prevent the class structurally.
