@@ -21,6 +21,12 @@ shopt -u patsub_replacement 2>/dev/null || true
 
 GUIDELINES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+_CLEANUP_PATHS=()
+cleanup() {
+  local _p
+  for _p in "${_CLEANUP_PATHS[@]+"${_CLEANUP_PATHS[@]}"}"; do rm -rf "$_p"; done
+}
+trap cleanup EXIT
 
 backup_then_copy() {  # <src-dir> <dest-parent> <backup-root>
   local src="$1" parent="$2" backup="$3" name
@@ -50,13 +56,14 @@ install_claude_agent() {  # <src-md>
   dest="$HOME/.claude/agents/$name.md"
   tmp="$dest.tmp.$$"
   mkdir -p "$HOME/.claude/agents"
+  _CLEANUP_PATHS+=("$tmp")
+  printf -- '---\nname: %s\ndescription: "%s"\ntools: Read, Grep, Glob, Bash\n---\n\n' "$name" "$desc" > "$tmp"
+  cat "$src" >> "$tmp"
   if [ -e "$dest" ] || [ -L "$dest" ]; then
     mkdir -p "$HOME/.claude/skill-backups/$STAMP/agents"
     mv "$dest" "$HOME/.claude/skill-backups/$STAMP/agents/"
     echo "  backed up existing $dest"
   fi
-  printf -- '---\nname: %s\ndescription: "%s"\ntools: Read, Grep, Glob, Bash\n---\n\n' "$name" "$desc" > "$tmp"
-  cat "$src" >> "$tmp"
   mv "$tmp" "$dest"
   echo "  installed $dest"
 }
@@ -91,6 +98,7 @@ render_template() {  # <template> <target> <project> <ref> <pack_list> <pack_imp
   local tmpl="$1" out="$2" project="$3" ref="$4" pack_list="$5" pack_imports="$6" proc_import="$7" tmp line
   if [ -e "$out" ] || [ -L "$out" ]; then out="$out.guidelines-template"; fi
   tmp="$out.tmp.$$"
+  _CLEANUP_PATHS+=("$tmp")
   {
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in
@@ -134,10 +142,16 @@ cmd_project() {
   done
   if [ $use_process -eq 1 ] && [ $has_general -eq 0 ]; then
     packs=("general" "${packs[@]+"${packs[@]}"}")
+    has_general=1
     echo "  note: added 'general' pack (default code standard for --process)"
   fi
-  if [ $has_rl -eq 1 ] && [ $has_llm -eq 0 ]; then
-    echo "  warning: 'rl-training' expects 'llm-training' and 'general' (consider adding them)" >&2
+  if [ $has_rl -eq 1 ]; then
+    local missing=()
+    [ $has_general -eq 0 ] && missing+=("general")
+    [ $has_llm -eq 0 ] && missing+=("llm-training")
+    [ ${#missing[@]} -gt 0 ] && echo "  warning: 'rl-training' expects ${missing[*]} (consider adding)" >&2
+  elif [ $has_llm -eq 1 ] && [ $has_general -eq 0 ]; then
+    echo "  warning: 'llm-training' expects general (consider adding)" >&2
   fi
 
   repo="$(cd "$repo" && pwd)"
@@ -145,19 +159,18 @@ cmd_project() {
   project="$(basename "$repo")"
   if [ "$mode" = "copy" ]; then
     ref=".guidelines"
-    local dst="$repo/.guidelines"
-    _INSTALL_STAGE="$repo/.guidelines.tmp.$$"
-    trap 'rm -rf "${_INSTALL_STAGE:-}"' EXIT
-    mkdir -p "$_INSTALL_STAGE/packs" "$_INSTALL_STAGE/procedures/agents"
-    cp "$GUIDELINES/core.md" "$_INSTALL_STAGE/core.md"
-    cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$_INSTALL_STAGE/procedures/agents/independent-reviewer.md"
-    for p in "${packs[@]+"${packs[@]}"}"; do cp "$GUIDELINES/packs/$p.md" "$_INSTALL_STAGE/packs/$p.md"; done
+    local dst="$repo/.guidelines" stage="$repo/.guidelines.tmp.$$"
+    _CLEANUP_PATHS+=("$stage")
+    mkdir -p "$stage/packs" "$stage/procedures/agents"
+    cp "$GUIDELINES/core.md" "$stage/core.md"
+    cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
+    for p in "${packs[@]+"${packs[@]}"}"; do cp "$GUIDELINES/packs/$p.md" "$stage/packs/$p.md"; done
     if [ $use_process -eq 1 ]; then
-      mkdir -p "$_INSTALL_STAGE/process/roles"
-      cp "$GUIDELINES/process/README.md" "$GUIDELINES/process/principles.md" "$GUIDELINES/process/templates.md" "$_INSTALL_STAGE/process/"
-      cp "$GUIDELINES"/process/roles/*.md "$_INSTALL_STAGE/process/roles/"
+      mkdir -p "$stage/process/roles"
+      cp "$GUIDELINES/process/README.md" "$GUIDELINES/process/principles.md" "$GUIDELINES/process/templates.md" "$stage/process/"
+      cp "$GUIDELINES"/process/roles/*.md "$stage/process/roles/"
     fi
-    rm -rf "$dst" && mv "$_INSTALL_STAGE" "$dst" && _INSTALL_STAGE="" && trap - EXIT
+    rm -rf "$dst" && mv "$stage" "$dst"
     echo "  copied selected guidelines into $dst"
   fi
 

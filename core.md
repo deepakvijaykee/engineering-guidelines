@@ -67,9 +67,10 @@ additions must survive deletion, and review covers the total, not the diff.
 5. **One owner per fact.** Each mutable fact has one writer, one mutation path,
    and one place it is published. Each default, formula, schema, and decision is
    defined once; everything else links or derives. Model each concept once in
-   its general form at its owner rather than bolting on special cases for
-   individual callers. Consumers do not keep shadow copies or reach into another
-   object's private state.
+   general domain terms (never the first concrete adapter's), redesigning
+   cleanly when a new requirement arrives rather than bolting on special cases.
+   Consumers do not keep shadow copies or reach into another object's private
+   state.
 
 6. **Absence is not a mode.** An optional value is allowed only where a real
    producer emits absence and a named consumer must act differently. Construct
@@ -77,7 +78,8 @@ additions must survive deletion, and review covers the total, not the diff.
    typed plan that downstream code reads. A disabled feature is absent from the
    code path, not a `None`, `False`, or placeholder threaded through it.
 
-7. **Build the smallest complete slice, then try to delete it.** The unit of
+7. **Build the smallest complete slice, then try to delete it.** Remove dead
+   weight and obsolete paths first, then build on the simpler base. The unit of
    progress is one working path from a real caller to an observable result,
    never a file, layer, or internally coherent intermediate. Once the evidence
    passes, try removing or inlining each new construct while holding that
@@ -98,18 +100,24 @@ additions must survive deletion, and review covers the total, not the diff.
    points, return to reviewing each coherent change before building on it.
 
 9. **Close findings by repair, not by label.** A finding closes only when it is
-   repaired, or repaired by another change that removes its cause. "Acceptable",
-   "by design", and "low priority" close nothing. Skipping needs a traced
-   producer-to-consumer path showing the case is unreachable; deferring needs
+   repaired, or removed by an upstream change that eliminates its cause.
+   "Acceptable", "by design", and "low priority" close nothing; skipping needs a
+   traced producer-to-consumer path showing unreachability, and deferring needs
    the user's agreement and a named later change. Separate structural flaws
-   (wrong owner, duplicated truth — fix by redesigning, not patching),
-   behavioral defects (fix cleanly at the cause), and minor readability polish
-   (do not spin extra review rounds over wording or style alone). Diagnose root
-   causes before sweeping symptoms, or the symptoms regrow. Stop and return to
-   the trace when support code keeps growing while the target path is still
-   `NOT RUN` or stuck at the same failure, or when two guard-style fixes in a
-   row address the same failure; keep the current state (no automatic revert,
-   reinstall, or restart) so the failure stays visible.
+   (wrong owner, duplicated truth — redesign rather than patch), behavioral
+   defects (fix at the cause), and minor readability polish (do not spin extra
+   review rounds over wording or style alone).
+
+   Diagnose root causes before sweeping symptoms, and prevent recurring mistakes
+   at the highest level that works: architecture, then types, then a linter or
+   CI check whose error names the replacement, then a behavior test, and docs or
+   agent rules last (deleting any prose the check replaces). Stop and return to
+   the trace whenever support code keeps growing while the target path stays
+   `NOT RUN` or stuck on the same failure, or when two fixes in a row sharing
+   one assumption fail the same check—state the shared premise in one sentence
+   and test it directly with a probe before trying another fix. Keep the current
+   state (no automatic revert, reinstall, or restart) so the failure stays
+   visible.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design
@@ -120,9 +128,11 @@ additions must survive deletion, and review covers the total, not the diff.
 ## What good code looks like
 
 Write the code a strong principal engineer would write if they were building
-this from scratch and had to maintain it for years: correct, direct, readable in
-execution order, few moving parts, names that say what each value is. The rules
-above protect that; they do not replace judgment.
+this from scratch and had to maintain it for years: correct, safe, direct,
+readable in execution order, easy to delete, few moving parts, names that say
+what each value is. Prefer deleting over adding, boring over clever, and the
+standard library or native declarations over custom machinery. The rules above
+protect that; they do not replace judgment.
 
 Fluent code generation fails in two directions. Watch for both:
 
@@ -130,7 +140,9 @@ Fluent code generation fails in two directions. Watch for both:
   managers, and base classes with one implementation; compatibility shims;
   `try`/`except`, `None` checks, and fallbacks for cases no producer creates;
   comments that narrate the next line; tests that restate the implementation;
-  a special case that makes one failing test pass; extras beyond the request.
+  a special case that makes one failing test pass; extras beyond the request;
+  a fix plus a redundant wrapper or parallel path; tuning past an
+  already-correct answer.
 - **Too little:** refusing to validate genuinely external input; ignoring a
   failure mode that has actually been observed; copying a block instead of
   extracting it once a real second caller exists; a minimal patch where a
@@ -145,8 +157,10 @@ what your change made redundant, and add an abstraction when a real second use
 exists. Handle real failure modes where they enter the system, and loudly. Ask
 only when a load-bearing fact cannot be found in the code, the installed
 dependencies, the authority documents, or a quick probe, and the answer
-genuinely changes what gets built. These rules constrain what gets built and
-how it is shown to work; they are not a request for permission at each step.
+genuinely changes what gets built. Push back candidly when requested scope or a
+proposed approach does not earn its place: "no" with a clear reason is a valid
+engineering answer. These rules constrain what gets built and how it is shown
+to work; they are not a request for permission at each step.
 
 ## Proportion and honesty
 
@@ -175,8 +189,10 @@ path works end to end.
 - `packs/rl-training.md`: policy-gradient and reinforcement learning with
   verifiable rewards (RLVR) specifics.
 - `packs/research-evidence.md`: experiments, controls, preregistration, claims.
-- Workflows and reviewers: `procedures/` (closed-loop skills and portable
-  independent reviewer) and `process/` (optional strict owner-led multi-role
-  workflow and specialized design, code, and codebase reviewers).
+- Workflows and reviewers: `procedures/` (opt-in task skills for design,
+  closed-loop work, debugging, verification, review, benchmarking, and repo
+  hardening, plus the portable independent reviewer) and `process/` (optional
+  strict owner-led multi-role workflow and specialized design, code, and
+  codebase reviewers).
 - `ledger/lessons.md` records the failure behind each rule; read it before
   removing or weakening one.

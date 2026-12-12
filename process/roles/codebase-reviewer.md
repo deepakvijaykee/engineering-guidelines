@@ -14,8 +14,9 @@ orchestrator merging findings.
 2. The project's design document (the target you judge against).
 3. Your assigned area: every module, doc, and config in it. Use the file and
    decision list in your request (not git history) to tell new code from older
-   code, plus any prior structural-metric counts provided. To understand why a
-   part exists, read its decision record and the deferred backlog.
+   code, plus any prior static-check or guard-trend notes provided. To
+   understand why a part exists, read its decision record and the deferred
+   backlog.
 
 Codebases decay through individually reasonable changes that overlap, accumulate
 wrappers and parallel paths, special-case one instance in shared code, or leave

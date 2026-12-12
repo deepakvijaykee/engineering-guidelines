@@ -25,8 +25,8 @@ nothing.
 - Verify any comment claiming a line "must stay" at the final consumer or
   library implementation, not just the immediate caller.
 - Run the project's static checks/linters (for example `ruff`, `pyright`,
-  `eslint`, or `clippy`) and check the diff for any net increase in guards,
-  optionals, private reach-throughs, or broad exception handlers.
+  `eslint`, or `clippy`) and check touched modules for guard, optional, private
+  reach-through, or broad exception accumulation.
 - Report findings outside the slice in a separate **Outside the slice** list
   for the deferred backlog rather than folding them into the slice.
 
@@ -73,9 +73,9 @@ Before scoring, list all candidate findings to avoid anchoring. For every
 **line-level** reading snags as one concise line with no rewrite.
 
 Finish with:
-- **Ranked findings:** defects, then gaps, then structural findings, then
-  line-level findings (each with `file:line`, concrete failure, and simplest
-  fix).
+- **Ranked findings:** structural findings, then defects (including unmet brief
+  obligations), then line-level findings (each with `file:line`, concrete
+  failure, and simplest fix).
 - **What to remove:** unneeded code, guards, wrappers, or speculative hooks.
 - **Not raised:** dropped candidates with reasons.
 - **Outside the slice:** findings in untouched areas for the deferred backlog.

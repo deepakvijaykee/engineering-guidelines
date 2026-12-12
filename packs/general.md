@@ -1,23 +1,31 @@
 # General coding pack
 
 Coding craft for any repository that uses `core.md`. Each rule has a stable ID
-(cited by `ledger/lessons.md` and the scenario suite; newer rules keep their
-appended numbers in the section where they belong) and a one-line reason.
-Examples use Python, though the principles apply in any language. By default,
-rules assume active internal or research code unless `AGENTS.md` declares a
-public API or external-consumer compatibility contract (G26).
+(newer rules keep their appended numbers in the section where they belong;
+historical rules cite their originating failures in `ledger/lessons.md` and
+`evals/scenarios/`). Examples use Python, though the principles apply in any
+language. By default, rules assume active internal or research code unless
+`AGENTS.md` declares a public API or external-consumer compatibility contract
+(G26).
 
 ## Before changing code
 
-- **G1 Evidence matches the claim.** A quantity needs a measurement; "all
-  callers" or "the only writer" needs an enumeration; library behavior needs a
-  read of the installed source; a method claim needs a derivation; a design
-  shape needs a precedent in a mature framework. An old or external
-  implementation is evidence about behavior, not a template: separate the parts
-  that implement the specification from local scaffolding, and do not copy its
-  workarounds, debug branches, or compatibility patches. *Why:* a remembered
-  claim about a framework's extension contract nearly pinned a project to an
-  end-of-life version; only reading the wheel caught it.
+- **G1 Evidence matches the claim.**
+  - A quantity needs a measurement; "all callers" or "the only writer" needs an
+    enumeration; library behavior needs a read of the installed source; a method
+    claim needs a derivation; a design shape needs a precedent in a mature
+    framework. An old or external implementation is evidence about behavior, not
+    a template: separate the parts that implement the specification from local
+    scaffolding, and do not copy its workarounds, debug branches, or
+    compatibility patches.
+  - A performance claim needs a profiled limiting resource (never guessed from
+    code), repeated runs on realistic workloads with errors counted, and
+    confirmation the work actually ran inside the timed region; eliminate or
+    defer unnecessary work before micro-optimizing.
+  - *Why:* a remembered claim about a framework's extension contract nearly
+    pinned a project to an end-of-life version; only reading the wheel caught
+    it, and unvetted benchmarks routinely measure caches, errors, or skipped
+    work.
 - **G2 Make the report concrete, read the path, and check claims with real
   values.**
   - Before changing code, restate a vague report as an exact input,
@@ -53,16 +61,24 @@ public API or external-consumer compatibility contract (G26).
     no class-identity branches, no imports inside functions, and no normalize or
     sanitize layer; each hides a type or dependency problem that belongs at its
     owner (an optional dependency is imported at the single boundary that needs
-    it).
+    it). Reserve `try`/`except` for genuine runtime, I/O, or parser failures
+    (such as avoiding check-then-act file races) rather than using exceptions
+    as control flow for expected optional fields (`KeyError`, `AttributeError`).
   - *Why:* guards were the cheapest local move and metastasized.
-- **G5 Validate once, at entry, including combinations.** Validate
-  configuration and inputs at the boundary, including cross-field validity
-  regimes, then trust the types downstream. Reject knobs the selected variant
-  ignores and settings that silently defeat a mechanism (a frequency of 0, a
-  budget that floors to 0). A gate covers every path into the behavior it
-  protects, including cached fallbacks, diagnostic paths, and helpers that
-  recompute when given a missing input. *Why:* nine configurations that silently
-  disabled mechanisms shipped, while impossible-input guards piled up inside.
+- **G5 Validate once, at entry, including combinations.**
+  - Validate configuration and inputs at the boundary, including cross-field
+    validity regimes, then trust the types downstream. Reject knobs the selected
+    variant ignores and settings that silently defeat a mechanism (a frequency
+    of 0, a budget that floors to 0).
+  - Collect all validation problems at entry rather than stopping at the first,
+    and raise a hard requirement where the fact is known (naming what failed,
+    what is needed, and whose input or fix it is—caller or operator vs. code)
+    instead of returning `None` for callers to branch on.
+  - A gate covers every path into the behavior it protects, including cached
+    fallbacks, diagnostic paths, and helpers that recompute when given a missing
+    input.
+  - *Why:* nine configurations that silently disabled mechanisms shipped, while
+    impossible-input guards piled up inside.
 - **G6 Raise, don't assert.** Runtime checks use explicit exceptions, tested
   with assertions disabled (e.g., `python -O`). *Why:* asserts vanish in
   optimized runs.
@@ -78,67 +94,95 @@ public API or external-consumer compatibility contract (G26).
 
 ## State, types, and structure
 
-- **G8 Types carry domain meaning.** Use enums and dataclasses for routes,
-  phases, and modes, not cooperating booleans, sentinels, or truthiness on
-  non-bools. (Frozen dataclasses holding tensors need `eq=False`.) Same-shaped
-  values that cross a boundary together travel as one named record, so a
-  transposed argument cannot pass silently. When merging records, merge per key
-  and never let a missing marker (`None`, NaN, "unknown", an empty container)
-  overwrite a real value. *Why:* one audit counted about 455 truthiness sites as
-  "the surface of one disease".
-- **G9 Data flows through arguments and returns.** No scratch fields written by
-  one method or hook and read by another; a per-step context object with a
-  one-step lifetime if needed. Getters never write. Each clock (optimizer step,
-  generation count, sampler cursor, policy or data version, replay age) is a
-  separate named value with one owner, advanced only when its event executes; no
-  code infers one clock from another or from callback order. *Why:*
-  stash-on-self channels desynchronized under prefetch and resume.
+- **G8 Types carry domain meaning.**
+  - Use enums and dataclasses for routes, phases, and modes—not cooperating
+    booleans, sentinels, or truthiness on non-bools. (Frozen dataclasses holding
+    tensors need `eq=False`.)
+  - Same-shaped values crossing a boundary together travel as one named record,
+    constructed by name rather than positional arguments or parallel sequences
+    synced by `zip`. Return one consistent shape (never `result | error_str`
+    discriminated by `isinstance`).
+  - When merging records, merge per key and never let a missing marker (`None`,
+    NaN, "unknown", an empty container) overwrite a real value.
+  - *Why:* one audit counted about 455 truthiness sites as "the surface of one
+    disease".
+- **G9 Data flows through arguments and returns.**
+  - No scratch fields written by one method or hook and read by another (use a
+    per-step context object with a one-step lifetime if needed). Return results
+    rather than mutating caller arguments in place, and never mutate in getters.
+  - Shrink mutable state scope (`returns > locals > fields > module state >
+    globals`) so a newcomer can trace where a value comes from and what can
+    change it in under 30 seconds.
+  - Each clock (optimizer step, generation count, sampler cursor, policy or data
+    version, replay age) is a separate named value with one owner, advanced only
+    when its event executes; never infer one clock from another or from callback
+    order.
+  - *Why:* stash-on-self channels desynchronized under prefetch and resume.
 - **G10 One composition root.** Build the object graph once, in dependency
-  order. Required collaborators are required constructor parameters; no setter
-  injection, back-references, or reaching into other objects' private fields.
-  *Why:* a post-construction wiring sequence and 50+ cross-object private
-  accesses produced 42 "is the trainer present?" checks.
-- **G11 Declare once, derive everywhere.** Defaults, allowed knobs per variant,
-  and algorithm properties live on the owning config or class; CLIs and docs
-  derive from it. One definition per formula, objective, and record type; never
-  reuse a field with a new meaning. A problem the repository already solves is
-  solved with the existing shape; a second pattern for the same problem needs a
-  stated reason. *Why:* parallel default tables and two sources of truth for one
-  property drifted.
+  order. Required collaborators are required constructor parameters; keep
+  constructors free of I/O and hidden side effects; no setter injection,
+  back-references, or reaching into other objects' private fields. *Why:* a
+  post-construction wiring sequence and 50+ cross-object private accesses
+  produced 42 "is the trainer present?" checks.
+- **G11 Declare once, derive everywhere.**
+  - Defaults, allowed knobs per variant, and algorithm properties live on the
+    owning config or class; CLIs and docs derive from it. Keep one definition
+    per formula, objective, and record type, and never reuse a field with a new
+    meaning. Keep machine-specific values (paths, ports, environment names) out
+    of code.
+  - Solve a problem the repository already solves with its existing shape; a
+    second pattern for the same problem needs a stated reason.
+  - *Why:* parallel default tables and two sources of truth for one property
+    drifted.
 - **G12 Variants are sum types.** Give each variant its own config or type so
   irrelevant knobs are unrepresentable, instead of a flat product guarded by
   "must equal default". Prefer named presets over independent boolean flags.
   *Why:* eight toggles made 256 mostly untested modes.
-- **G13 Abstractions pass the deletion test.** If deleting a module makes
-  complexity vanish, it was a pass-through; if complexity reappears in every
-  caller, it earns its place. One adapter is a hypothetical seam; wait for the
-  second. Compose shared mechanics rather than inheriting and then bypassing the
-  parent. For a new mechanism, sketch a materially different second design
-  before committing.
+- **G13 Abstractions pass the deletion test.**
+  - Prefer deep modules—substantial behavior behind a small interface where
+    callers and tests cross the same seam; never expose internal seams on the
+    public interface just so tests can reach inside.
+  - If deleting a module makes complexity vanish, it was a pass-through; if
+    complexity reappears in every caller, it earns its place. One adapter is a
+    hypothetical seam; wait for the second. Compose shared mechanics rather than
+    inheriting and then bypassing the parent, and sketch a materially different
+    second design before committing to a new mechanism.
+  - Prefer the standard library, declared schemas and dependencies, parsed
+    structures, and explicit `close()` over hand-rolled side doors (startup
+    import probes, string surgery on structured data, fake context managers, or
+    decoding a library's internal error tags to recover your own choice).
 - **G14 Name the ceiling of a minimal choice.** A deliberately minimal
   implementation states the scale or assumption it holds under, and enforces it
   when crossing would fail silently.
 - **G15 No unrequested backward-compatibility shims.** In internal or research
   code, migrate every call site in the same change and regenerate persisted
-  artifacts. Keep a compatibility branch only for a declared public interface
-  or deprecation policy (G26), a named long-running experiment in flight, or
+  artifacts. For a wide mechanical refactor that touches too many call sites to
+  land in one cut, sequence it as expand–contract (add the new form, migrate
+  callers in green batches, then delete the old form once zero callers remain).
+  Keep a lasting compatibility branch only for a declared public interface or
+  deprecation policy (G26), a named long-running experiment in flight, or
   third-party version differences in a repository that cannot pin its stack—and
   cite that reason at the site.
 - **G16 Fingerprint content, not pointers.** Identity hashes cover the bytes
   that determine behavior (full resolved config, tokenizer files and template,
   data), never a path or a curated field list.
 - **G25 Dependencies point from consumer to owner.** The module import graph is
-  acyclic, and library code never imports entry-point scripts. Orchestration,
-  I/O, and operational logging live in the outer layer; the inner library has
-  no operational side effects. Fix a cycle by correcting ownership, not by
-  hiding it behind local or lazy imports, type-only imports, string
-  annotations, or a mediating registry.
-- **G27 Own lifecycles, concurrency, and cleanup.** Every resource with a
-  lifecycle (processes, connections, locks, temp files, worker pools, sandboxes)
-  has one owner, bounded waits and queues, explicit cancellation, and guaranteed
-  cleanup on error or interruption. Publish files atomically, distinguish
-  transient failures from input or contract errors, and verify pre-state or
-  idempotency before retrying side effects.
+  acyclic, core modules never import concrete adapters, and library code never
+  imports entry-point scripts. Orchestration, I/O, and operational logging live
+  in the outer layer; the inner library has no operational side effects. Fix a
+  cycle by correcting ownership, not by hiding it behind local or lazy imports,
+  type-only imports, string annotations, or a mediating registry.
+- **G27 Own lifecycles, concurrency, and cleanup.**
+  - When concurrent actors might write the same file, key, or object, eliminate
+    the sharing first (give each actor its own output and merge where read);
+    serialize structurally with locks or a single writer only when one shared
+    target is a real invariant.
+  - Every resource with a lifecycle (processes, connections, locks, temp files,
+    worker pools, sandboxes) has one owner, bounded waits and queues, explicit
+    cancellation, and guaranteed cleanup on error or interruption.
+  - Publish files atomically, distinguish transient failures from input or
+    contract errors, and verify pre-state or idempotency before retrying side
+    effects.
 - **G28 Own nondeterminism and isolate state across runs.** Own and inject
   randomness and time rather than relying on globals or wall-clock time; keep
   runs and concurrent workers isolated so mutable state never leaks across
@@ -150,13 +194,23 @@ public API or external-consumer compatibility contract (G26).
 
 - **G17 Every test names the mutation that fails it.** A test whose failure
   cannot be provoked is decoration; a golden captured after the change proves
-  only itself.
-- **G18 Inject faults deterministically at the exact line.** Use a stub that
-  trips on call K or an override at the check boundary, not extreme
-  hyperparameters or a step-one stand-in.
+  only itself. Use the strongest independent oracle available—derived (computed
+  from definition), relational (order invariance, round-trip/reset), or
+  characterizing (defining properties)—and test small finite input domains
+  exhaustively rather than sampling.
+- **G18 Mock only at true boundaries and inject faults deterministically.** Mock
+  external systems, I/O, time, or randomness—never internal collaborators you
+  own—and ground boundary mocks in recorded responses, contract tests, or
+  dependency source/types so they cannot drift from real behavior. Inject faults
+  deterministically at the exact check boundary with a stub that trips on call
+  K, not extreme hyperparameters or a step-one stand-in.
 - **G19 Real shapes and behavior, not source text.**
   - Exercise the real shapes the contract allows (duplicate and non-contiguous
     ids, ragged lengths).
+  - Test behavior through the public interface so tests survive internal
+    refactors; when you merge or deepen shallow modules, replace obsolete
+    internal tests with behavior tests at the new interface instead of layering
+    both.
   - Make entry-point scripts thin `main(argv)` wrappers over importable
     functions so behavior can be tested directly; never assert on source
     strings.
@@ -184,20 +238,32 @@ public API or external-consumer compatibility contract (G26).
   with no context.**
   - Lead with canonical names (one name per concept across code, configuration,
     metrics, and documents) and control flow that reads in execution order; a
-    comment is not a repair for indirect code.
+    comment is not a repair for indirect code. Dense is not concise: unpack and
+    compute once, drop unused selections or computations, avoid boolean
+    arithmetic, nested comprehensions doing a loop's job, and chained inline
+    conditionals, and never game style or size caps with one-call bundles or
+    split half-functions.
   - Turn prose contracts like "must be called on all ranks" or "must run after
     X" into structure (one call site, a type) or a check.
-  - Comments state the invariant or cite the owning spec — no review history,
-    dates, or finding labels. A stale comment is a defect.
+  - Comments stand alone—state the actual reason or invariant right at the line
+    (never pointing only to a doc section, rule number, or session that can move
+    or vanish), with no review history, dates, or finding labels. A stale
+    comment is a defect.
   - For non-obvious mathematics, connect the governing equation to the code in a
     local comment (symbols, shapes, signs, units, and update direction) so it
     reads without an external link.
-  - Text written for people or models states facts and purpose in plain words
-    rather than rigid templates, stays synchronized with the code it describes,
-    and is verified where its reader actually sees it.
+  - Text written for people or models (CLI output, status messages, docs,
+    prompts) states what happened, where, and what comes next in plain words,
+    stays synchronized with the code it describes, and is verified where its
+    reader actually sees it.
 - **G23 Persist results incrementally, next to their configuration.** An
   interrupted run keeps its completed work and the settings that produced it.
 - **G24 Keep secrets out of repositories and transcripts.** Keep environment
   files outside the repo, never read secret files (such as `.env`) into agent
   context (check variable names only and let the program load them), and rotate
   anything that leaks.
+- **G29 Automate non-trivial repetitive work with a small script.** For bulk
+  edits, migrations, or repeated checks across many files, do the first unit by
+  hand to uncover real edge cases, then write the smallest deterministic,
+  rerunnable script or check to apply or verify the rest (never a framework)
+  rather than grinding manually.

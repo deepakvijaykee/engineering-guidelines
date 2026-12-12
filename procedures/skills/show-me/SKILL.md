@@ -3,6 +3,8 @@ name: show-me
 description: Explain how something works, or what a proposed change looks like, visually. Uses the smallest fitting view (pseudocode, call tree, file tree, component tree, diff sketch, Mermaid diagram, or one focused HTML page). Use when the user asks to visualize, diagram, sketch, or "show me how/what" something works or changes. Not for requests that just want output ("show me the logs/diff/file"). For charts of data, use a data-visualization skill.
 ---
 
+# Show Me
+
 Adapted from humanlayer/skills `show-me`.
 
 Help the user understand the current topic visually. Skip the preamble, keep prose brief, and pick the smallest view that makes the key point. Usually one or two views are enough; don't use them all.

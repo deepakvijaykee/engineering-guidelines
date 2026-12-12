@@ -44,7 +44,7 @@ Must use       — existing modules, contracts, or helpers to reuse.
 Verification   — pre-written expectations from the concept and the real inputs they run on.
 Must not touch — files, formats, or owner decisions out of scope (older lint hits in
                  modules scheduled for a later milestone are listed, not fixed here).
-Report         — function traces, lint/metrics output, verification results against
+Report         — function traces, lint/static-check output, verification results against
                  expectations, autonomous decisions, and what was deliberately not built
                  and why.
 ```

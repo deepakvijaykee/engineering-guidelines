@@ -77,7 +77,12 @@ stage, but you still reconstruct its place in the path yourself.
    inlined, and anything you could not follow (incomprehension is a finding even
    if it matches no known pattern). Run the repository's linters/typecheckers if
    configured, and report any net increase in guards, optionals, broad
-   exception handlers, or private reach-throughs across the diff.
+   exception handlers, or private reach-throughs across the diff. Passing
+   linters and typecheckers is the floor, not compliance: walk every touched
+   function top to bottom as a newcomer against `core.md` and the loaded packs,
+   watching for anything written merely to appease a tool. When reviewing a
+   repair for a prior finding, walk the whole function it lands in, not just
+   the patched lines.
 
 ## Findings
 

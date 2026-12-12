@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +30,7 @@ def _extract_ids(rel, pattern):
 class RepoChecks(unittest.TestCase):
     def test_rules_scenarios_ledger_and_harness_neutrality(self):
         expected = {
-            "packs/general.md": (r"^- \*\*(G\d+)\b", {f"G{i}" for i in range(1, 29)}),
+            "packs/general.md": (r"^- \*\*(G\d+)\b", {f"G{i}" for i in range(1, 30)}),
             "packs/llm-training.md": (r"^- \*\*(L\d+)\b", {f"L{i}" for i in range(1, 28)}),
             "packs/rl-training.md": (r"^- \*\*(R\d+)\b", {f"R{i}" for i in range(1, 23)}),
             "packs/research-evidence.md": (r"^- \*\*(E\d+)\b", {f"E{i}" for i in range(1, 20)}),
@@ -72,28 +73,43 @@ class RepoChecks(unittest.TestCase):
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "templates", "*")))]
         )
         forbidden = [
-            r"structure_metrics", r"brainstorming-research-ideas", r"\bAgent tool\b", r"\bTaskStop\b",
-            r'isolation:\s*"worktree"', r"\bWebSearch\b", r"\bArtifact tool\b", r"\bscratchpad directory\b",
-            r"\bhelper AI\b",
-            r"\b(behaviour|judgement|summarises|normalise|normalisation|centred|re-centred|neighbour|relabelled|labelled|recognise|artefact)\b",
+            r"structure_metrics", r"brainstorming-research-ideas", r"\bAgent tool\b", r"\bSkill tool\b",
+            r"\bTaskStop\b", r'isolation:\s*"worktree"', r"\bWebSearch\b", r"\bArtifact tool\b",
+            r"\bscratchpad directory\b", r"\bhelper AI\b", r"\.cursor/rules",
+            r"\b(behaviour|judgement|summarises|summarising|normalise|normalisation|centred|re-centred|neighbour|relabelled|labelled|recognise|artefact|minimise|hypothesise|parallelise|visualisation|crystallise|maximise|optimise|cancelling)\b",
         ]
         for rel in active:
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 text = fh.read()
             for pat in forbidden:
                 self.assertIsNone(re.search(pat, text), f"{rel} matched {pat}")
+            if rel.startswith("procedures/skills/") and rel.endswith("/SKILL.md"):
+                skill_name = os.path.basename(os.path.dirname(rel))
+                self.assertRegex(text, rf"^---\nname: {re.escape(skill_name)}\ndescription: .+\n---\n\n# .+\n", rel)
+                self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/", text), f"{rel} cites pack internals")
 
     def test_install_user_and_project_modes(self):
         with tempfile.TemporaryDirectory(prefix="eg-inst-") as tmp:
             env = dict(os.environ, HOME=tmp)
             subprocess.run([INSTALL, "user", "--all"], env=env, check=True, capture_output=True, text=True)
+            skills = sorted(
+                d for d in os.listdir(os.path.join(ROOT, "procedures", "skills"))
+                if os.path.isdir(os.path.join(ROOT, "procedures", "skills", d))
+            )
+            self.assertEqual(len(skills), 11)
             for base in (".agents/skills", ".claude/skills", ".codex/skills"):
-                self.assertTrue(os.path.isfile(os.path.join(tmp, base, "show-me", "SKILL.md")))
+                for skill in skills:
+                    self.assertTrue(os.path.isfile(os.path.join(tmp, base, skill, "SKILL.md")), f"{base}/{skill}")
             for role in ("independent-reviewer", "design-reviewer", "code-reviewer", "codebase-reviewer"):
                 with open(os.path.join(tmp, ".claude/agents", f"{role}.md"), encoding="utf-8") as fh:
                     txt = fh.read()
                 self.assertTrue(txt.startswith(f"---\nname: {role}\ndescription: \""))
                 self.assertIn("tools: Read, Grep, Glob, Bash", txt)
+
+            # Re-running user install backs up existing skills and agents cleanly.
+            subprocess.run([INSTALL, "user", "--all"], env=env, check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.isdir(os.path.join(tmp, ".agents", "skill-backups")))
+            self.assertTrue(os.path.isdir(os.path.join(tmp, ".claude", "skill-backups")))
 
             repo = os.path.join(tmp, "repo")
             os.makedirs(repo)
@@ -114,6 +130,24 @@ class RepoChecks(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(repo, ".guidelines/process")))
             self.assertTrue(os.path.isfile(os.path.join(repo, "AGENTS.md.guidelines-template")))
 
+            # Link mode references checkout directly without copying .guidelines/, and pack warnings name only missing packs.
+            linked = os.path.join(tmp, "linked")
+            os.makedirs(linked)
+            w1 = subprocess.run([INSTALL, "project", "--link", linked, "general", "rl-training"],
+                                check=True, capture_output=True, text=True)
+            self.assertFalse(os.path.exists(os.path.join(linked, ".guidelines")))
+            self.assertIn("llm-training", w1.stderr)
+            self.assertNotIn("general", w1.stderr)
+            with open(os.path.join(linked, "AGENTS.md"), encoding="utf-8") as fh:
+                linked_agents = fh.read()
+            self.assertIn(f"{ROOT}/core.md", linked_agents)
+            self.assertNotIn("{{", linked_agents)
+
+            w2 = subprocess.run([INSTALL, "project", "--link", linked, "llm-training", "rl-training"],
+                                check=True, capture_output=True, text=True)
+            self.assertIn("general", w2.stderr)
+            self.assertNotIn("llm-training", w2.stderr)
+
             bad = subprocess.run([INSTALL, "project", "--copy", "--link", repo, "general"], capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
 
@@ -130,7 +164,9 @@ class RepoChecks(unittest.TestCase):
 
             marker = os.path.join(tmp, "graded")
             sc = er.parse_scenario(os.path.join(ROOT, "evals", "scenarios", "01-none-crash-in-new-consumer.md"))
-            args = type("A", (), {"runner_cmd": "exit 1", "grader_cmd": f"touch '{marker}'", "model": "", "grader_model": "", "timeout": 10})()
+            args = types.SimpleNamespace(
+                runner_cmd="exit 1", grader_cmd=f"touch '{marker}'", model="", grader_model="", timeout=10,
+            )
             self.assertEqual(er.run_one(sc, "none", args, tmp)["verdict"], "ERROR")
             self.assertFalse(os.path.exists(marker))
 
@@ -143,6 +179,13 @@ class RepoChecks(unittest.TestCase):
             self.assertEqual([r["verdict"] for r in rows], ["PASS", "PASS"])
             self.assertTrue(os.path.isfile(os.path.join(outdir, "run_config.json")))
             self.assertTrue(os.path.isfile(os.path.join(outdir, "summary.md")))
+
+            errdir = os.path.join(tmp, "err-out")
+            err_rc = er.main(["-c", "none", "-s", "01", "--runner-cmd", "exit 1",
+                              "--grader-cmd", 'printf \'{"verdict": "PASS", "reason": "ok"}\'', "--output-dir", errdir])
+            self.assertEqual(err_rc, 1)
+            with open(os.path.join(errdir, "summary.md"), encoding="utf-8") as fh:
+                self.assertIn("0/1 (1 err)", fh.read())
 
 
 if __name__ == "__main__":

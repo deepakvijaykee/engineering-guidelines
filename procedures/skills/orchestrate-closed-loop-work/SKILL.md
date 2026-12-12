@@ -105,7 +105,7 @@ Check that against the sources, then issue a separate write grant bound to that 
 
 **Before integrating a worker's result**, reapply the user's corrections and the facts that govern that step. A conclusion that contradicts them is rejected even if the worker says `DONE` or a reviewer said `ADMIT`.
 
-**Time pressure bounds the next action, never the evidence.** Give one concise status: done, still running, open issue. Don't spawn redundant agents or demand a verdict before the required checks finish. Interrupting a worker requires explicitly stopping or cancelling it with your tool's task control, confirming it has terminated, and then inspecting its targets for changes. Sending it a message isn't evidence that it stopped.
+**Time pressure bounds the next action, never the evidence.** Give one concise status: done, still running, open issue. Don't spawn redundant agents or demand a verdict before the required checks finish. Interrupting a worker requires explicitly stopping or canceling it with your tool's task control, confirming it has terminated, and then inspecting its targets for changes. Sending it a message isn't evidence that it stopped.
 
 A handoff goes stale after a relevant user correction, hold, authorization change, pre-state drift, or unexplained side effect. When that happens, stop the affected workers, inspect state, and issue a new continuity record before resuming.
 
@@ -145,7 +145,7 @@ When the same failure recurs:
 1. Pause dependent work and stop active workers.
 2. Study the raw failures, not a summary shaped by a draft fix.
 3. Separate the stable mechanism from incidental symptoms.
-4. Update the existing owner of that process, such as the relevant skill, `AGENTS.md`, or protocol doc; create a new one only with the user's approval. If that owner needs permission to change, stop and ask for permission (`HOLD_PERMISSION`) rather than continuing without the fix.
+4. Fix recurring coding mistakes at the highest structural level that works (architecture, types, linter/CI check, or behavior test; pair with `harden-repo` when auditing a repo's rules) before adding prose. For process rules, update the existing owner (such as the relevant skill, `AGENTS.md`, or protocol doc); create a new one only with the user's approval. If that owner needs permission to change, stop and ask for permission (`HOLD_PERMISSION`) rather than continuing without the fix.
 5. Forward-test the change: give fresh subagents the raw decision point, without the diagnosis or intended answer. The change passes only if they now choose a different, correct action at the historical failure point; restating the rule doesn't count.
 6. Try removing or shrinking the change and its neighboring rules, and keep only what's needed.
 7. Get an independent review of the exact new version.

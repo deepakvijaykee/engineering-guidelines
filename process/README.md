@@ -43,7 +43,7 @@ milestone management on top, with three deliberate workflow choices:
 ## Adopting it
 
 Run `./install.sh project --process <repo-dir> [packs...]` to generate an
-`AGENTS.md` (plus a one-line `CLAUDE.md` pointer) wired to `core.md`, your
+`AGENTS.md` (plus a thin `CLAUDE.md` pointer) wired to `core.md`, your
 chosen packs, and `process/principles.md`. To run a reviewer role in any coding
 agent, launch a fresh subagent or fresh session with the matching file in
 `process/roles/` and the review request.

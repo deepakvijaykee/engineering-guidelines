@@ -249,8 +249,8 @@ Check both your own work and every reviewer finding for:
 - **Defensive scaffolding and silent gap-filling:** guards, defaults, or
   fallbacks for states no producer creates (`core.md` Rules 4 and 6); quietly
   guessing instead of reading, probing, or asking.
-- **Carrying old code or parallel copies:** keeping legacy paths in pre-release
-  or research code without a cited live dependency (`packs/general.md` G15), or
+- **Carrying old code or parallel copies:** keeping legacy paths in internal or
+  research code without a cited live contract (`packs/general.md` G15), or
   leaving old files beside replacements instead of replacing in place.
 - **Hard-coded vs. prematurely exposed policy:** express a design choice
   between reasonable behaviors as one named policy with a default beside what

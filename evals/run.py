@@ -60,7 +60,9 @@ def parse_scenario(path):
     title = re.search(r"^# (.+)$", text, re.M)
     if not title:
         raise ValueError(f"{path}: missing title")
-    field = lambda name: (m.group(1).strip() if (m := re.search(rf"^{name}:\s*(.+)$", text, re.M)) else "")
+    def field(name):
+        m = re.search(rf"^{name}:\s*(.+)$", text, re.M)
+        return m.group(1).strip() if m else ""
 
     def section(name):
         m = re.search(rf"^## {name}\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -222,22 +224,33 @@ def main(argv=None):
 
     table = {}
     for r in results:
-        cell = table.setdefault(r["scenario"], {}).setdefault(r["condition"], [0, 0])
-        cell[0] += r["verdict"] == "PASS"
+        cell = table.setdefault(r["scenario"], {}).setdefault(r["condition"], [0, 0, 0])
+        if r["verdict"] == "PASS":
+            cell[0] += 1
+        elif r["verdict"] == "ERROR":
+            cell[2] += 1
         cell[1] += 1
-    fmt = lambda cell: f"{cell[0]}/{cell[1]}" if cell else "-"
+
+    def fmt(cell):
+        if not cell:
+            return "-"
+        passed, total, errs = cell
+        return f"{passed}/{total} ({errs} err)" if errs else f"{passed}/{total}"
+
     lines = [f"Subject: `{subj}` | Grader: `{grad}` | Repeats: {args.repeats}", "",
              "| scenario | " + " | ".join(args.conditions) + " |",
              "|---|" + "---|" * len(args.conditions)]
     for sid in sorted(table):
         lines.append(f"| {sid} | " + " | ".join(fmt(table[sid].get(c)) for c in args.conditions) + " |")
-    totals = {c: [sum(r["verdict"] == "PASS" for r in results if r["condition"] == c),
-                  sum(r["condition"] == c for r in results)] for c in args.conditions}
+    totals = {c: [sum(1 for r in results if r["condition"] == c and r["verdict"] == "PASS"),
+                  sum(1 for r in results if r["condition"] == c),
+                  sum(1 for r in results if r["condition"] == c and r["verdict"] == "ERROR")]
+              for c in args.conditions}
     lines.append("| **pass** | " + " | ".join(fmt(totals[c]) for c in args.conditions) + " |")
     summary = "\n".join(lines) + "\n"
     _write_atomic(os.path.join(outdir, "summary.md"), summary)
     print("\n" + summary + f"\nResults: {outdir}")
-    return 0
+    return 1 if any(r["verdict"] == "ERROR" for r in results) else 0
 
 
 if __name__ == "__main__":
