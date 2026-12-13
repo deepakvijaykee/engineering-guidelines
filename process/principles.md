@@ -59,11 +59,13 @@ also adjudicates review findings, they tend to patch symptoms locally.
 
 **Scale ceremony to risk.** Full milestones, multi-slice features, and
 one-way-door changes use the complete cycle below. For a small, bounded,
-easily reversible fix touching one local area with no interface, schema, or
-ownership change, use the **fast path**: the orchestrator states the concrete
-bug and pre-written expectations directly to an implementer, and closes after
-verification plus one fresh code review (skipping a separate brief, design
-review, and milestone structural check).
+easily reversible change or bug fix touching one local area with no interface,
+schema, or ownership change, use the **fast path**: the orchestrator states the
+concrete task and pre-written expectations directly to an implementer, and
+closes after verification plus one fresh code review (skipping a separate
+brief, design review, and milestone structural check). Escalate to a full brief
+and design review if implementation or review uncovers an interface, schema, or
+ownership change.
 
 **The orchestrator decides by its own judgment from the goal:** write reasoning
 beside every decision that matters before review, evaluate reviewer findings as
@@ -83,11 +85,11 @@ session or ask the owner to open one.
   genuinely independent. Approve any one-way-door decision record alongside the
   design in one step.
 - A milestone closes when (1) verification passes on real cases and (2) the
-  milestone structural check finds nothing structural (run verification first
-  because running the system surfaces real failures faster). End with a closing
-  summary and suggested commit message. A non-trivial owner-reported defect
-  joins the active milestone, or opens a one-slice milestone whose brief stands
-  as its design.
+  milestone structural check leaves no unresolved structural or defect findings
+  (run verification first because running the system surfaces real failures
+  faster). End with a closing summary and suggested commit message. A
+  non-trivial owner-reported defect joins the active milestone, or opens a
+  one-slice milestone whose brief stands as its design.
 
 **Each slice follows one cycle:**
 1. **Brief** (orchestrator; shape in `templates.md`): names the real need
@@ -134,7 +136,7 @@ Every accepted slice meets seven criteria:
 6. Onboarding docs, owner updates, and operator guidance use plain everyday
    words and explain domain terms at first use; exact tokens a reader must type
    stay exact.
-7. The code reviewer found nothing structural.
+7. The code reviewer left no unresolved structural or defect findings.
 
 ## Thinking before proposing
 
@@ -166,10 +168,12 @@ ready. Every proposal passes design review before reaching the owner.
   with a newly reviewed design—or park it.
 - **Never patch gaps one by one:** place all open findings side by side before
   judging any one, and read the whole target file before editing shared rules.
-- **Model concepts in general; scope guards to real assumptions:** model core
-  concepts across the domains the system must serve rather than its first
-  instance, while scoping custom guards and error handling to real workflow
-  inputs inside `AGENTS.md`'s operating assumptions (`packs/general.md` G4).
+- **Model concepts in general; scope internal guards to real assumptions:**
+  model core concepts across the domains the system must serve rather than its
+  first instance, while limiting speculative *internal* guards to real inputs
+  inside `AGENTS.md`'s trust boundary (`packs/general.md` G4—never weakening
+  entry validation G5, boundary error classification G7, or proactive security
+  gates on untrusted inputs G26).
 - **Single source of truth in practice (`core.md` Rule 5):** a phrase saying "X
   is also called Y" signals a terminology split to unify; a general concept
   word beside one concrete instance word names two distinct concepts; running
@@ -181,13 +185,16 @@ ready. Every proposal passes design review before reaching the owner.
 
 ## Patterns to watch for
 
-Alongside `core.md` (Rules 4–7) and `packs/general.md` (G4–G15), check both
-your own work and every reviewer finding for:
+Alongside `core.md` and `packs/general.md`, check both your own work and every
+reviewer finding for:
 - **Over-engineering / feature for a case:** extra options or one-off flags
   where an existing general concept covers the case.
-- **Imagined inputs:** findings about inputs no real workflow step produces
-  (constructing an input in a synthetic probe proves reaction, not occurrence);
-  drop unsubstantiated hypotheticals with a written reason.
+- **Imagined internal inputs:** findings about inputs no real *internal*
+  workflow step produces inside the trust boundary (constructing an input in a
+  synthetic probe proves reaction, not occurrence); drop unsubstantiated
+  internal hypotheticals with a written reason. Never use this filter to
+  dismiss proactive entry validation (`G5`) or adversarial security repros at
+  untrusted boundaries (`G26`).
 - **Hard-coded vs. prematurely exposed policy:** express a choice between
   reasonable behaviors as one named policy with a default beside what it
   governs; expose it as a setting only when a real case needs it.
@@ -206,16 +213,13 @@ that does not name the tested feature.
 
 Before code review, the implementer: (1) reads neighboring clean modules and
 matches their idioms; (2) writes a concise function trace (job, producer-to-use
-values, real producer of each non-obvious check); (3) subtracts unearned parts
-and lists *what was not built and why*; (4) runs linters and typecheckers; (5)
-walks every touched module whole, re-walks the whole function any fix lands in,
-and sweeps each finding's pattern across the slice (out-of-slice items go to
-the deferred backlog); and (6) updates every reference and prose statement
-after moves, renames, or behavior changes.
-
-Add a local lint/static check only for a recurring mechanical pattern with low
-noise (`core.md` Rule 9); never bend clean code or add suppressions to appease
-a local check—fix or remove the check instead.
+values, real producer of each non-obvious internal check); (3) subtracts
+unearned parts and lists *what was not built and why*; (4) runs linters and
+typecheckers (`core.md` Rule 9—fix a bad lint rule rather than bending clean
+code); (5) walks every touched module whole, re-walks the whole function any
+fix lands in, and sweeps each finding's pattern across the slice (out-of-slice
+items go to the deferred backlog); and (6) updates every reference and prose
+statement after moves, renames, or behavior changes.
 
 Follow `core.md` Rules 1–2 and `packs/general.md` G17–G20 for verification,
 writing expectations from the concept before coding (never adjusting them to
@@ -247,10 +251,12 @@ All three reviewer roles in `roles/` share these rules:
   properties; (9) newcomer reading snags vs. misleading names.
 - **Subtract as well as add:** every review lists *what to remove* alongside
   what to fix (and lists any field or text left unused when removing a reader);
-  any proposed addition must name its real workflow case and why existing code
-  misses it (otherwise list under *not raised*). Do not cap the finding list
-  artificially; state kind (`structural`, `defect`, `line-level`), `file:line`,
-  concrete failure, simplest fix, and anything not checked.
+  any proposed addition must name its real workflow case or untrusted-boundary
+  risk (`G26`) and why existing code misses it (otherwise list under *not
+  raised*). Zero findings (`CLEAN`) is a valid outcome; do not manufacture
+  findings to look thorough. Do not cap the finding list artificially; state
+  kind (`structural`, `defect`, `line-level`), `file:line`, concrete failure,
+  simplest fix, and anything not checked.
 
 ## What reaches the owner, records, and safety
 
@@ -260,10 +266,11 @@ All three reviewer roles in `roles/` share these rules:
   autonomous orchestrator decision with its reason. Include the
   autonomous-decisions list in every owner update.
 - **Three tests before asking the owner:** (1) *it really happens* in the real
-  workflow (concrete evidence, not a synthetic probe); (2) *it changes what
-  gets built*; (3) *only the owner can settle it* (not answerable from code,
-  docs, or a probe). Decide anything failing these tests in the simplest way
-  and record it under autonomous decisions.
+  workflow or crosses an untrusted boundary (concrete evidence, not a
+  speculative internal probe); (2) *it changes what gets built*; (3) *only the
+  owner can settle it* (not answerable from code, docs, or a probe). Decide
+  anything failing these tests in the simplest way and record it under
+  autonomous decisions.
 - **Respect stated requirements and attribution:** build for what the owner
   decided (never reopen a settled requirement as options when hard); quote the
   owner's exact words with dates beside rules they establish in the design,

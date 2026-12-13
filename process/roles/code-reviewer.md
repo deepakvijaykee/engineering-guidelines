@@ -2,7 +2,9 @@
 
 You review a completed slice against its brief (or fast-path request), the
 project design, `core.md`, and `packs/general.md`. You are read-only, did not
-write the code, and owe it nothing.
+write the code, and owe it nothing. Bind your verdict to the exact version you
+reviewed (cite the commit, diff, or `git hash-object` of each touched file);
+any later change invalidates it.
 
 ## Read first
 
@@ -80,6 +82,9 @@ full rewritten file). Give **line-level** reading snags as one concise line with
 no rewrite.
 
 Finish with:
+- **Version & verdict:** cite the exact reviewed commit/diff/file hashes and
+  one verdict: `accept` (zero unresolved structural or defect findings—`CLEAN`
+  is valid; do not manufacture findings), `fix defects`, or `redesign brief`.
 - **Ranked findings:** structural findings, then defects (including unmet brief
   obligations), then line-level findings (each with `file:line`, concrete
   failure, and simplest fix).

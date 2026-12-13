@@ -28,6 +28,14 @@ A module can be structurally wrong even when every line reads cleanly. Run this
 pass first:
 - Check each module and mechanism against the design: what real need created
   it, and does that need still exist?
+- **Classify doc-vs-code drift:** whenever checked-in design docs, decision
+  records, or module READMEs disagree with live code, cite both the doc
+  (`doc:line`) and the code (`file:line` or zero-match search), classify each
+  difference as **missing implementation** (spec requires it, code lacks it),
+  **intentional deviation** (code differs on purpose with a cited commit,
+  issue, or later decision—never recommend a code change), or **unexplained
+  deviation** (differs with no record), and recommend one action (`code change`,
+  `doc correction`, or `record deviation`).
 - Look for modules decoding another module's or library's internal
   representation instead of deciding at the source, two paths to one result,
   wrong-layer placement, private reach-throughs, unvalidated external
@@ -56,31 +64,26 @@ milestone owns it.
 - Where code parses external program output, exit codes, or files, test plain
   real-world edge outputs (empty output, blank lines) rather than only reading.
 - Run the repository's linters and typecheckers (for example `ruff`,
-  `pyright`/`mypy`, `eslint`, or `clippy`) to audit internal defensive guard or
-  optional accumulation, duplicated logic across modules, dead code, declared
-  vs. actually used dependencies, and inconsistent idioms across modules.
+  `pyright`/`mypy`, `eslint`, or `clippy`) and audit internal defensive guard
+  or optional accumulation, duplicated logic across modules, dead code,
+  declared vs. actually used dependencies, and inconsistent idioms across
+  modules.
 
-## Audit dimensions
+## Codebase-wide audit dimensions
 
-Answer every applicable dimension with `file:line` evidence:
+Alongside `core.md` and `packs/general.md` (checked in Pass 2), answer every
+applicable cross-module dimension with `file:line` evidence:
 
 | Dimension | Question |
 |---|---|
-| **Purpose** | Does each part serve the goal in general domain terms rather than the first concrete instance? |
-| **Earned** | Does every part trace to a concrete need (not speculation or legacy carryover)? |
-| **Simple** | Is each part the simplest correct implementation? Could it be deleted or replaced by the standard library or an existing dependency? |
-| **Readability** | Can a newcomer follow each module and function in one pass (flat flow, cohesive job, accurate names, standalone comments, consistent idioms)? |
-| **Coding standard** | Does every file follow `packs/general.md` (and any project rules in `AGENTS.md`) beyond what lint checks? |
-| **Single source of truth** | Is every fact and name defined once and named identically across module boundaries, outputs, and docs? Does any accidental list or test order affect output? |
-| **Correctness & failure** | Are assumptions explicit and enforced loudly at real boundaries? Are any paths silently swallowing failures? Were root causes fixed rather than symptoms? |
-| **Clean interfaces** | Does each module interact only through explicit interfaces, with no instance-specific leaks in shared code? |
-| **Operations** | Is it deterministic and reproducible with provenance recorded? Safe at target scale and alongside concurrent runs? Secrets kept out? |
-| **Verification** | Does every required behavior have pre-written expectations exercised on real inputs? Which behaviors lack real coverage? |
-| **Errors** | Does any real user/workflow input produce a raw unhandled traceback instead of an actionable error? |
-| **Dependencies** | Is every dependency declared, actually used, and appropriate? |
-| **Deferred debt** | Are all open findings, deferrals, and temporary ceilings tracked with clear triggers? |
-| **Owner effort** | Is the owner asked only what only the owner can decide? |
-| **Project-specific** | Every codebase-review question listed in `AGENTS.md`. |
+| **Purpose & generality** | Does each part serve the goal in general domain terms rather than the first concrete instance? |
+| **Earned & simple** | Does every part trace to a concrete need (not speculation or legacy carryover), and could any piece be deleted or replaced by the standard library or an existing dependency? |
+| **Single source of truth & drift** | Is every fact and name defined once across module boundaries, outputs, and docs, and is any doc-vs-code drift classified? |
+| **Clean boundaries & interfaces** | Do modules interact only through explicit interfaces (acyclic consumer-to-owner, no instance-specific leaks or cross-module private reach-throughs)? |
+| **Operations, scale & determinism** | Is it deterministic and reproducible, safe at target scale and under concurrency, with secrets kept out? |
+| **Verification coverage** | Do required behaviors and real cross-module seams have real-input coverage? Which behaviors lack it? |
+| **Dependencies & deferred debt** | Is every dependency declared, used, and appropriate, and are open deferrals and temporary ceilings tracked with clear triggers? |
+| **Owner effort & project-specific** | Is the owner asked only what only the owner can decide, and are all project-specific codebase-review questions in `AGENTS.md` answered? |
 
 ## Output format
 

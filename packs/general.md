@@ -26,21 +26,23 @@ before changing schemas or external behavior.
     was a pass-through; if complexity reappears in every caller, it earns its
     place. Wait for a second concrete caller before abstracting *in-process*
     domain variants or adding extension points; **do** introduce a narrow
-    interface (port) even for a *single* external, remote, or I/O boundary
-    (database, third-party API, clock, sandbox) when that keeps core domain
-    logic pure, testable, and decoupled from vendor SDKs.
+    interface (port) even for a *single* remote or third-party boundary (remote
+    service, third-party API, clock, sandbox) when that keeps core domain logic
+    pure, testable, and decoupled from vendor SDKs. Keep local-substitutable
+    I/O (files, embedded or local databases) behind an internal boundary tested
+    directly rather than faked behind an abstract repository.
   - Share code when callers share one concept or definition that must change
     together; keep similar-looking code separate when callers evolve
     independently, and split a shared helper back apart once it starts growing
     caller-specific mode flags. Compose shared mechanics rather than inheriting
     and bypassing a parent.
   - Prefer the standard library, declared schemas and dependencies, parsed
-    structures, and explicit `close()` over hand-rolled side doors (startup
-    import probes, string surgery on structured data, fake context managers, or
-    decoding a library's internal error tags to recover your own choice). Do not
-    add a third-party dependency for a small standard-library job, and do not
-    hand-roll hard security, parsing, or time-zone primitives when a vetted
-    library exists.
+    structures, and real lifecycle cleanup (G27) over hand-rolled side doors
+    (startup import probes, string surgery on structured data, no-op lifecycle
+    wrappers, or decoding a library's internal error tags to recover your own
+    choice). Do not add a third-party dependency for a small standard-library
+    job, and do not hand-roll hard security, parsing, or time-zone primitives
+    when a vetted library exists.
 - **G25 Dependencies point from consumer to owner.** The module import graph is
   acyclic, core modules never import concrete adapters, and library code never
   imports entry-point scripts. Orchestration, I/O, and structured operational
@@ -187,8 +189,12 @@ before changing schemas or external behavior.
     structured parameters (bound query parameters, argument arrays), never
     interpolated into shell commands, queries, or templates. Decode external or
     persisted data with a safe deserializer that cannot construct arbitrary
-    objects, validating schema version and rejecting unknown keys before
-    mutating live state.
+    objects and validate schema version before mutating live state: reject
+    unknown keys on owned configs, commands, and strict checkpoints (where
+    typos silently alter behavior), and explicitly project only declared fields
+    into a typed boundary record on third-party responses and forward-compatible
+    `N`/`N-1` wire or persisted schemas (G15)—never passing raw unvalidated
+    mappings into live state.
   - Sort every rule by what someone loses if it is ignored: money, another
     user's data, irreversible external actions, or unbounded spend must be
     enforced in code (a prompt sentence or convention is a request, not a

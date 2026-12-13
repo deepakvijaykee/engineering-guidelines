@@ -3,8 +3,9 @@
 Each entry records an observed failure from a past project, its root
 mechanism, and the rules that now prevent it. Read the entry before removing or
 weakening a rule: if the failure it prevents is still possible, the rule stays.
-New rules are added only here first, from an observed failure, together with a
-scenario in `evals/scenarios/` that would have caught it.
+New rules are added only here first, from an observed failure or a recurring
+cross-system craft gap, together with a scenario in `evals/scenarios/` that
+would have caught it.
 
 Evidence paths are relative to this repository. `analysis/` holds the evidence
 reports; `sources/` holds frozen copies of the original documents.
@@ -83,3 +84,8 @@ reports; `sources/` holds frozen copies of the original documents.
 | 52 | Library modules developed cyclic imports and script back-dependencies masked by inline/lazy imports and mediating registries, obscuring ownership and causing import-order surprises. | C | G25 (acyclic consumer-to-owner dependencies, outer I/O layer) | `ledger/coverage.md` Gap 1; `sources/psychometric-rl/docs/DESIGN.md` §1; `sources/irtenhancedcispo/.claude/hooks/discipline_sweep.py` |
 | 53 | A mechanism that iterated policy parameters and read devices directly worked on one GPU but hard-failed under sharded distributed training. | F | L27 (only the framework adapter knows parameter placement) | `ledger/coverage.md` Gap 6; `sources/irtenhancedcispo/docs/redesign/ANTIPATTERN_CATALOGUE.md` B4; `sources/psychometric-rl/docs/DESIGN.md` §8 |
 | 54 | Research effort was spent re-deriving or re-implementing method ideas without first checking prior literature and released implementations. | K | E19 (check novelty before investing) | `ledger/coverage.md` Gap 17; `sources/reinforce-plus-self-hints/docs/operating-guidelines.md` G9 |
+| 55 | Trust boundaries enforced only in prompts, caller-supplied tenant IDs, interpolated commands/queries, or unsafe deserialization allowed untrusted inputs to cross security and schema boundaries. | A, E | G26 (narrow public interfaces, code-enforced security boundaries, safe deserialization) | Foundational baseline; `evals/scenarios/27-plugin-prompt-trust-boundary.md` |
+| 56 | Concurrent writers corrupted shared files, unowned subprocesses/temp files leaked on interruption, and half-applied multi-step mutations left corrupted state on error. | C, A | G27 (separate before locking, owned lifecycles/cleanup, validate-before-mutate, atomic publish, idempotency) | Foundational baseline; `evals/scenarios/28-parallel-workers-shared-report.md` |
+| 57 | Global RNG/wall-clock calls, shared mutable state across runs, and observer side effects caused nondeterministic tests and cross-run contamination. | C | G28 (injected RNG/time, isolated per-run state, pure observers) | Foundational baseline; `evals/scenarios/29-global-random-and-shared-cache.md` |
+| 58 | Bulk migrations across dozens of files were either edited manually (introducing missed sites) or over-engineered into speculative reusable frameworks. | B | G29 (manual first unit, then smallest deterministic rerunnable script) | Foundational baseline; `evals/scenarios/30-manual-bulk-migration-vs-script.md` |
+| 59 | Multi-step workflows built around scattered boolean flags and derived caches drifted into illegal states and conflicting sources of truth. | C, D, E | G30 (model domain records, invariants, explicit state machines, and source-of-truth separation first) | Foundational baseline; `evals/scenarios/31-state-machine-and-derived-cache.md` |

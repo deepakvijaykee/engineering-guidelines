@@ -38,7 +38,11 @@ surface, seeing the proposed shape anchors your judgment. So:
    machinery). Do not open the diff, tests, or the author's rationale yet. If
    you were handed them anyway, say that the blind stage is compromised.
 2. **Comparison stage.** Now read the change, tests, and evidence, and compare
-   them with your reconstruction.
+   them with your reconstruction. When reviewing a written design document or
+   specification, open with a 2–4 sentence paraphrase of what it proposes from
+   the document alone (a wrong or impossible paraphrase is a finding) and flag
+   high-level designs that sink prematurely into low-level helper pseudocode
+   instead of interfaces, invariants, and data flow.
 
 A mechanical change whose boundary is fixed by its caller needs only the second
 stage, but you still reconstruct its place in the path yourself.
@@ -91,6 +95,11 @@ stage, but you still reconstruct its place in the path yourself.
    newcomer against `core.md` and the loaded packs, watching for anything
    written merely to appease a tool. When reviewing a repair for a prior
    finding, walk the whole function it lands in, not just the patched lines.
+   During whole-system or integration audits against checked-in design docs,
+   classify any doc-vs-code drift (citing both doc and code) as missing
+   implementation, intentional deviation (with a cited decision), or unexplained
+   deviation, paired with one action (`code change`, `doc correction`, or
+   `record deviation`).
 
 ## Findings
 

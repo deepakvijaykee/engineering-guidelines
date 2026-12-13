@@ -45,7 +45,7 @@ class RepoChecks(unittest.TestCase):
         er = _load_runner()
         pack_for = {"G": "general", "L": "llm-training", "R": "rl-training", "E": "research-evidence"}
         scenarios = sorted(glob.glob(os.path.join(ROOT, "evals", "scenarios", "*.md")))
-        self.assertEqual(len(scenarios), 30)
+        self.assertEqual(len(scenarios), 32)
         for path in scenarios:
             sc = er.parse_scenario(path)
             for cond in er.CONDITIONS:
@@ -152,7 +152,10 @@ class RepoChecks(unittest.TestCase):
             # Zero-pack install succeeds cleanly with no leftover placeholders.
             bare = os.path.join(tmp, "bare")
             os.makedirs(bare)
+            os.symlink(os.path.join(tmp, "missing-target"), os.path.join(bare, ".guidelines"))
             subprocess.run([INSTALL, "project", bare], check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.isdir(os.path.join(bare, ".guidelines")))
+            self.assertFalse(os.path.islink(os.path.join(bare, ".guidelines")))
             with open(os.path.join(bare, "CLAUDE.md"), encoding="utf-8") as fh:
                 self.assertNotIn("{{", fh.read())
 

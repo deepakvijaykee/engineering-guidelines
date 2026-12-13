@@ -41,8 +41,10 @@ Ephemeral session records live under `TODO: .work/` (gitignored):
 
 ## Operating assumptions, compatibility, and one-way doors
 
-- **Operating assumptions (guard scope):** TODO: state the trusted environment
-  and real workflow inputs; outside these, do not add speculative guards.
+- **Trust boundary and operating assumptions:** TODO: state what inputs are
+  trusted vs. untrusted (proactive entry validation and security enforcement
+  always apply at untrusted boundaries per G5/G26; do not add speculative
+  internal guards for trusted callers).
 - **Public interfaces and persisted data:** TODO: declare any public API, wire
   format, live database, or rolling-deploy compatibility contract (or state
   explicitly if internal-only with regenerable artifacts).

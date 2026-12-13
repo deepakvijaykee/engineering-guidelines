@@ -180,7 +180,7 @@ cmd_project() {
       printf 'process=%s\n' "$use_process"
       printf 'packs=%s\n' "${packs[*]+"${packs[*]}"}"
     } > "$stage/VERSION"
-    if [ -e "$dst" ]; then
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
       local old="$repo/.guidelines.old.$$"
       mv "$dst" "$old"
       if mv "$stage" "$dst"; then

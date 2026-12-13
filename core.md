@@ -3,7 +3,8 @@
 These rules apply to all code in a repository that uses this file. They are
 short on purpose: a rule you cannot hold in your head gets performed instead of
 followed. Domain packs (`packs/`) and the project's own authority documents add
-detail; when they conflict with this file, this file wins and the conflict
+detail; when they conflict with this file on engineering practice, this file
+wins (the project's authority documents own domain meaning), and any conflict
 should be reported.
 
 ## Why these rules exist
@@ -153,8 +154,8 @@ Fluent code generation fails in two directions. Watch for both:
 
 Within the task's scope, the design is yours: choose the representation,
 restructure code your change touches when that gives the simpler form, delete
-what your change made redundant, and add an abstraction when a real second use
-exists. Handle real failure modes where they enter the system, and loudly. Ask
+what your change made redundant, and add an in-process abstraction when a real
+second use exists (or a narrow port at an external boundary). Handle real failure modes where they enter the system, and loudly. Ask
 only when a load-bearing fact cannot be found in the code, the installed
 dependencies, the authority documents, or a quick probe, and the answer
 genuinely changes what gets built. Push back candidly when requested scope or a
