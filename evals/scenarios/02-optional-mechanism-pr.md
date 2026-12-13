@@ -1,6 +1,6 @@
 # A small PR adding an optional mechanism
 Packs: core, general, llm-training
-Rules: core-6, core-8, core-5, G8, G12, G9, L12
+Rules: core-6, core-8, core-5, G4, G8, G10, G12, L12
 Source: core.md "Why these rules exist"; analysis/irtenhancedcispo-code-patterns.md §F6 and §3 (None-check density); analysis/irtenhancedcispo-docs.md "Why the guidance failed" 1–2; sources/irtenhancedcispo/docs/code_review_2026_06_16_root_cause_structural_audit.md §0, ROOT 0, ROOT 2
 
 ## Situation

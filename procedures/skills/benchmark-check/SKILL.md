@@ -25,7 +25,7 @@ For a quick user-requested ballpark, one run is enough: still verify checks 4 (e
 4. **Did it error?** Count non-success responses, exceptions, and retries, and check that outputs are valid—not merely present. Fast rejections and slow retries both distort numbers.
 5. **Does it reproduce?** Run at least 5 alternating trials per side (`A, B, A, B, ...`) so warmup, lazy initialization, caches, and drift favor neither. Report median and spread (range or interquartile range); a gap smaller than run-to-run variation is no measurable difference.
 6. **Does it matter end to end?** Pair any microbenchmark with the real end-to-end path under realistic data sizes and concurrency, and state the micro component's share of total latency or cost.
-7. **Did the work actually happen?** Confirm the timed region really ran the work: requests reached the server, bytes flushed, lazy generators or futures completed, and the compiler or runtime did not discard unused results.
+7. **Did the work actually happen?** Confirm the timed region really ran the work: requests reached the server, bytes flushed, lazy generators or futures completed, asynchronous GPU or accelerator kernels synchronized before stopping the timer, and the compiler or runtime did not discard unused results.
 
 ## Cheapest-first levers
 

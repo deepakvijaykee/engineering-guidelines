@@ -24,8 +24,8 @@ Status: proposed | accepted | withdrawn | superseded by NNN
 ## Consequences   — benefits, trade-offs, what it closes, opens, and defers
 ## Holistic check — serves the goal? settles or reopens known issues? models the general
                     concept beyond the first instance? fits planned work and external tools?
-                    named policies and extension points? simplest version fixing one root
-                    cause without imagined machinery?
+                    named local defaults beside what they govern? simplest version fixing one root
+                    cause without speculative hooks or imagined machinery?
 ## Pre-mortem     — assume it failed two months later: likeliest causes and preventions
 ## Impact map     — every reader/caller affected and what each must change
 ## Review         — design reviewer findings and how each was resolved
@@ -59,7 +59,10 @@ Report         — function traces, linter and typechecker output, verification 
    with reasoning.
 4. **Autonomous decisions:** what the orchestrator decided on its own, and why.
 5. **What changes for you:** user-visible behavior, outputs, or stale artifacts.
-6. **Waiting on you:** the decision needed, or at milestone close, the suggested
+6. **Out-of-slice defects or structural debt (if any):** real defects or
+   structural issues uncovered outside the slice, with proposed milestone or
+   deferral for owner approval.
+7. **Waiting on you:** the decision needed, or at milestone close, the suggested
    commit message.
 
 Include a small diagram where it clarifies structure, explain any code name
@@ -74,5 +77,8 @@ One living local summary, updated at every step:
 3. **Updates:** links to owner updates, newest first.
 4. **Autonomous decisions:** recent decisions made by the orchestrator and why.
 5. **What changes for you:** noticeable behavior changes.
-6. **Your decisions:** recorded owner decisions with exact quotes and dates.
-7. **The plan:** milestones in order with current status.
+6. **Out-of-slice defects or structural debt:** real defects or structural
+   issues discovered outside active slices awaiting owner direction or assigned
+   to a named milestone.
+7. **Your decisions:** recorded owner decisions with exact quotes and dates.
+8. **The plan:** milestones in order with current status.

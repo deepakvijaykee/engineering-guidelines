@@ -85,4 +85,4 @@ For UI layouts, state comparisons, architecture overviews, or anything too dense
 
 Deliver it in whichever way the session supports, in this order:
 1. If the session provides a built-in artifact or HTML preview tool, publish the page with it and share the link.
-2. Otherwise write `show-me-<topic>.html` to a scratch or temporary directory (or the current directory if needed), then open it: `open` on macOS, `xdg-open` on Linux, `start "" file.html` on Windows. If opening fails (e.g., a headless or terminal-only session), share the path.
+2. Otherwise write `show-me-<topic>.html` to a scratch or temporary directory outside the repository, then open it: `open` on macOS, `xdg-open` on Linux, `start "" file.html` on Windows. If opening fails (e.g., a headless or terminal-only session), share the path.

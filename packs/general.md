@@ -1,12 +1,10 @@
 # General coding pack
 
-Coding and architecture craft for any repository that uses `core.md`. Each rule
-has a stable ID (newer rules keep their appended numbers in the section where
-they belong; historical rules cite their originating failures in
-`ledger/lessons.md` and `evals/scenarios/`). Examples use Python, though the
-principles apply in any language. Check `AGENTS.md` for the repository's
-public-interface, persisted-data, and operating-assumption contracts (G15, G26)
-before changing schemas or external behavior.
+Coding and architecture craft for any repository that uses `core.md`. Rule IDs
+are stable across revisions. Examples use Python, though the principles apply
+in any language. Check `AGENTS.md` for public-interface, persisted-data, and
+operating-assumption contracts (G15, G26) before changing schemas or external
+behavior.
 
 ## Architecture and design
 
@@ -18,39 +16,36 @@ before changing schemas or external behavior.
   - Separate authoritative source-of-truth state from derived views, caches, or
     projections; never let a derived view become an implicit source of truth.
 - **G13 Design deep modules and earn every abstraction.**
-  - Prefer deep modules—substantial behavior behind a small, hard-to-misuse
-    interface where callers and tests cross the same seam; never expose internal
-    seams on the public interface just so tests can reach inside. Sketch a
-    materially different second design before committing to a new mechanism.
+  - Put substantial behavior behind a small, hard-to-misuse interface where
+    callers and tests cross the same seam; never expose internal seams just for
+    tests. Sketch a materially different second design before committing to a
+    new mechanism.
   - Apply the deletion test: if removing a module makes complexity vanish, it
-    was a pass-through; if complexity reappears in every caller, it earns its
-    place. Wait for a second concrete caller before abstracting *in-process*
-    domain variants or adding extension points; **do** introduce a narrow
-    interface (port) even for a *single* remote or third-party boundary (remote
-    service, third-party API, clock, sandbox) when that keeps core domain logic
-    pure, testable, and decoupled from vendor SDKs. Keep local-substitutable
-    I/O (files, embedded or local databases) behind an internal boundary tested
-    directly rather than faked behind an abstract repository.
-  - Share code when callers share one concept or definition that must change
-    together; keep similar-looking code separate when callers evolve
-    independently, and split a shared helper back apart once it starts growing
-    caller-specific mode flags. Compose shared mechanics rather than inheriting
-    and bypassing a parent.
-  - Prefer the standard library, declared schemas and dependencies, parsed
-    structures, and real lifecycle cleanup (G27) over hand-rolled side doors
-    (startup import probes, string surgery on structured data, no-op lifecycle
-    wrappers, or decoding a library's internal error tags to recover your own
-    choice). Do not add a third-party dependency for a small standard-library
-    job, and do not hand-roll hard security, parsing, or time-zone primitives
-    when a vetted library exists.
+    was a pass-through; if complexity reappears in callers, it earns its place.
+    Wait for a second concrete caller before abstracting *in-process* domain
+    variants or adding extension points; **do** put a narrow interface (port)
+    in front of a *single* remote or third-party boundary (remote service,
+    external API, clock, sandbox) when that keeps core logic pure and testable.
+    Test local-substitutable I/O (files, embedded or local databases) directly
+    behind an internal boundary rather than behind a fake repository.
+  - Share code when callers share one concept that must change together; keep
+    independently evolving code separate, and split a shared helper back apart
+    if it starts growing caller-specific mode flags. Prefer composition over
+    inheritance.
+  - Prefer the standard library, declared schemas, parsed structures, and real
+    lifecycle cleanup (G27) over hand-rolled side doors (startup import probes,
+    string surgery on structured data, no-op wrappers, or decoding a library's
+    internal error tags). Do not add a third-party dependency for a small
+    standard-library job, do not hand-roll security, parsing, or time-zone
+    primitives when a vetted library exists, and pin dependencies with
+    lockfiles for reproducible builds.
 - **G25 Dependencies point from consumer to owner.** The module import graph is
   acyclic, core modules never import concrete adapters, and library code never
-  imports entry-point scripts. Orchestration, I/O, and structured operational
-  logging (with correlation IDs at service or job boundaries, rather than
-  scattered prints in inner logic) live in the outer layer; the inner library
-  has no operational side effects. Fix a cycle by correcting ownership, not by
-  hiding it behind local or lazy imports, type-only imports, string annotations,
-  or a mediating registry.
+  imports entry-point scripts. Orchestration and I/O live in the outer layer;
+  the inner library has no operational side effects. Fix a cycle by correcting
+  ownership, not by hiding it behind local or lazy imports, type-only imports,
+  string annotations, or a mediating registry (lazy imports at CLI subcommands
+  or optional-dependency boundaries are fine).
 - **G10 One composition root.** Build the object graph once, in dependency
   order. Required collaborators are required constructor parameters; keep
   constructors free of I/O and hidden side effects; no setter injection,
@@ -112,9 +107,10 @@ before changing schemas or external behavior.
   - Before handing off a behavioral claim, check it with real values: plug the
     actual constants into formulas at their edges, enumerate every input kind a
     predicate can receive (for example, a Python `bool`, a numeric flag, and a
-    single-element array differ), and walk the state's lifecycle and gating
-    from every entry point. A label such as "runs once per step" is a claim to
-    walk, not a fact.
+    single-element array differ), and walk each value's and resource's full
+    lifecycle from every entry point—including every failure or shutdown path a
+    new option or boundary introduces. A label such as "runs once per step" is a
+    claim to walk, not a fact.
   - *Why:* plans drafted before exploration act on problems that do not exist,
     and unchecked labels often disagree with real execution.
 - **G3 Reason wide, edit narrow.** Build the real import and call graph for
@@ -125,28 +121,25 @@ before changing schemas or external behavior.
 ## Boundaries, errors, and security
 
 - **G4 The guard test.**
-  - Ask of every check, yours or a reviewer's: (1) can the invalid state be made
-    unrepresentable instead? (2) can any real producer emit this input? (3) does
-    the check turn a silent failure into a loud one, or just restyle an
-    already-loud one? (4) do mature frameworks do this? (5) does it delete more
-    than it adds?
-  - Act on the answer: restructure the state away (best); document the contract
-    and write no internal guard; write no check for producer-impossible
-    internal states; or check once at the boundary and fail loudly. This test
-    curbs speculative internal guards—it never overrides entry validation (G5),
-    boundary error classification (G7), or proactive security gates on
-    untrusted inputs (G26). Outside security boundaries, a rare case inside the
-    real workflow only needs to fail loudly, and an imagined internal input
-    gets no guard until a real run produces it.
-  - Stable typed inputs get no defensive type-sniffing (`hasattr`, `getattr`, or
-    `isinstance` guessing to compensate for untyped inputs), no imports inside
-    functions, and no normalize or sanitize layer; each hides a type or
-    dependency problem that belongs at its owner (exhaustive dispatch over a
-    declared closed sum type per G12 is expected, and an optional dependency is
-    imported at the single boundary that needs it). Reserve `try`/`except` for
-    genuine runtime, I/O, or parser failures (such as avoiding check-then-act
-    file races) rather than using exceptions as control flow for expected
-    optional fields (`KeyError`, `AttributeError`).
+  - Ask of every branch, optional default, and error handler, yours or a
+    reviewer's: (1) can the invalid state be made unrepresentable instead?
+    (2) can any real caller or producer emit this case? (3) does it turn a
+    silent failure into a loud one, or just restyle an already-loud one? (4) do
+    mature frameworks do this? (5) does it delete more than it adds?
+  - Act on the answer: restructure the ownership or state away (best); keep no
+    check for states earlier code or real callers already rule out; or check
+    once at the boundary and fail loudly. This test curbs speculative internal
+    checks—never entry validation (G5), boundary error handling (G7), or
+    security gates on untrusted inputs (G26). Outside security boundaries, a
+    rare real-workflow case only needs to fail loudly, and an imagined internal
+    input gets no guard until observed.
+  - Stable typed inputs get no defensive type-sniffing (`hasattr`, `getattr`,
+    or `isinstance` guessing) and no normalize/sanitize layer (exhaustive
+    dispatch over a closed sum type per G12 is expected). Reserve error handlers
+    for real runtime, I/O, or parser failures (such as avoiding check-then-act
+    file races)—never for expected optional fields or normal success paths (roll
+    back partial work on failure rather than catching expected cleanup errors on
+    every exit).
   - *Why:* guards were the cheapest local move and metastasized.
 - **G5 Validate once, at entry, including combinations.**
   - Validate configuration and inputs at the boundary, including cross-field
@@ -162,21 +155,23 @@ before changing schemas or external behavior.
     input.
   - *Why:* nine configurations that silently disabled mechanisms shipped, while
     impossible-input guards piled up inside.
-- **G6 Raise, don't assert.** Runtime checks use explicit exceptions, tested
-  with assertions disabled (e.g., `python -O`). *Why:* asserts vanish in
-  optimized runs.
+- **G6 Raise, don't assert.** Runtime contract checks use explicit exceptions,
+  never `assert` (which vanishes under `python -O`; verify runtime checks under
+  `python -O` with `unittest` or a non-`assert` check script rather than an
+  `assert`-based `pytest` suite).
 - **G7 Fail loud, classify errors, and preserve context.**
   - Separate expected caller or boundary failures (invalid input, not found,
     conflict, transient timeout or rate limit, cancellation) from programmer
     invariant violations, and translate raw database or third-party SDK errors
     at the boundary so callers can handle or retry predictably without coupling
     to internal libraries.
-  - Never substitute a default value for a failed external call (an external
-    service outage returning 0 looks like a real zero result), and never swallow
-    errors in a broad handler that only logs and continues.
+  - Never substitute a default value for a failed external call (an outage
+    returning 0 looks like a real zero result), and never swallow errors in a
+    broad handler that only logs and continues.
   - When re-raising across a boundary, chain the original cause and include the
     failing operation and identifying key (without leaking secrets). Retries
-    apply only to classified transient failures and always have a bound and a
+    apply only to classified transient failures, using exponential backoff with
+    jitter (honoring `Retry-After` when present), a hard bound, and an explicit
     terminal state.
 - **G26 Keep public interfaces narrow and enforce security boundaries in code.**
   - Separate the documented public surface from private internals, and pass
@@ -187,14 +182,17 @@ before changing schemas or external behavior.
   - Treat external inputs, persisted payloads, and extension outputs as
     untrusted data, never trusted instructions. Pass untrusted values as
     structured parameters (bound query parameters, argument arrays), never
-    interpolated into shell commands, queries, or templates. Decode external or
-    persisted data with a safe deserializer that cannot construct arbitrary
-    objects and validate schema version before mutating live state: reject
-    unknown keys on owned configs, commands, and strict checkpoints (where
-    typos silently alter behavior), and explicitly project only declared fields
-    into a typed boundary record on third-party responses and forward-compatible
-    `N`/`N-1` wire or persisted schemas (G15)—never passing raw unvalidated
-    mappings into live state.
+    interpolated into shell commands, queries, or templates. Canonicalize
+    untrusted file paths (resolving symlinks) and verify containment inside an
+    allowed root before reading, writing, or extracting, and validate untrusted
+    URLs before making outbound requests.
+  - Decode external or persisted data with a safe deserializer that cannot
+    construct arbitrary objects and validate schema version before mutating
+    live state: reject unknown keys on owned configs, commands, and strict
+    checkpoints (where typos silently alter behavior), and explicitly project
+    only declared fields into a typed boundary record on third-party responses
+    and forward-compatible `N`/`N-1` schemas (G15)—never passing raw
+    unvalidated mappings into live state.
   - Sort every rule by what someone loses if it is ignored: money, another
     user's data, irreversible external actions, or unbounded spend must be
     enforced in code (a prompt sentence or convention is a request, not a
@@ -204,12 +202,13 @@ before changing schemas or external behavior.
 
 - **G8 Types carry domain meaning.**
   - Use enums and dataclasses for routes, phases, and modes—not cooperating
-    booleans, sentinels, or truthiness on non-bools.
+    booleans, sentinels, or truthiness on non-bools. Encode units in names or
+    types (such as `_ms`, `_bytes`) and specify UTF-8 explicitly at text/byte
+    boundaries.
   - Same-shaped values crossing a boundary together travel as one named record,
     constructed by name rather than positional arguments, parallel sequences
-    synced by `zip`, or untyped `dict[str, Any]` / `**kwargs` bags passed across
-    layers. Return one consistent shape (never `result | error_str`
-    discriminated by `isinstance`).
+    synced by `zip`, or untyped `dict[str, Any]` / `**kwargs` bags. Return one
+    consistent shape (never `result | error_str` discriminated by `isinstance`).
   - When merging records, merge per key and never let a missing marker (`None`,
     NaN, "unknown", an empty container) overwrite a real value.
   - *Why:* one audit counted about 455 truthiness sites masking missing and
@@ -218,6 +217,8 @@ before changing schemas or external behavior.
   - No scratch fields written by one method or hook and read by another (use a
     per-step context object with a one-step lifetime if needed). Return results
     rather than mutating caller arguments in place, and never mutate in getters.
+  - After validation, normalization, or commit adjusts a value, downstream
+    state uses the applied value rather than the original requested one.
   - Shrink mutable state scope (`returns > locals > fields > module state >
     globals`) so a newcomer can trace where a value comes from and what can
     change it in under 30 seconds.
@@ -229,10 +230,11 @@ before changing schemas or external behavior.
 - **G14 Name the ceiling of a minimal choice and bound growth.** A deliberately
   minimal implementation states the scale or assumption it holds under, and
   enforces it when crossing would fail silently. Bound in-memory caches,
-  histories, and buffers (or stream large inputs instead of loading them whole),
-  and avoid per-item I/O, queries, or full scans inside loops (`N+1` or
-  accidental quadratic work) that pass on small tests and collapse at real
-  scale.
+  histories, buffers, and autonomous or agent loops (hard step, iteration,
+  recursion, and spend caps with an explicit terminal status); stream large
+  inputs instead of loading them whole; and avoid per-item I/O, queries, or
+  full scans inside loops (`N+1` or accidental quadratic work) that pass on
+  small tests and collapse at real scale.
 - **G16 Fingerprint content, not pointers.** Identity hashes cover the bytes
   that determine behavior (full resolved config, input data, schema, and model
   or dependency artifacts), never a path or a curated field list.
@@ -241,20 +243,26 @@ before changing schemas or external behavior.
     the sharing first (give each actor its own output and merge where read);
     serialize structurally with locks or a single writer only when one shared
     target is a real invariant.
+  - Reconnect overlapping or out-of-order completions to their originating item
+    by a stable unique key—never by arrival order, slot index, or a mutable
+    shared variable.
   - Every resource with a lifecycle (processes, connections, locks, temp files,
-    worker pools, sandboxes) has one owner, bounded waits and queues, propagated
-    deadlines and explicit cancellation, and guaranteed cleanup on error or
-    interruption. Do not block an async event loop with synchronous I/O or heavy
-    CPU work, and acquire multiple locks in one fixed order.
+    worker pools, sandboxes) has one owner that creates, tracks, and cleans it
+    up in one scope—preferring the language's built-in scoped cleanup over
+    manual teardown helpers—with explicit timeouts on every network, IPC, and
+    subprocess call, bounded waits and queues, propagated deadlines and
+    cancellation, and guaranteed cleanup on errors and termination signals. Do
+    not block an async event loop with synchronous I/O or heavy CPU work, and
+    acquire multiple locks in one fixed order.
   - Validate and prepare before mutating so a mid-operation failure leaves prior
-    state intact rather than half-applied. Publish files atomically, use
-    transactional boundaries or idempotency keys across database and external
-    side effects, and verify pre-state or idempotency before retrying side
-    effects.
+    state intact. Publish files atomically, use transactional boundaries or
+    idempotency keys across database and external side effects, and verify
+    pre-state or idempotency before retrying side effects.
 - **G28 Own nondeterminism and isolate state across runs.**
   - Own and inject randomness and time rather than calling global RNGs or
-    wall-clock time, and break ties deterministically rather than by incidental
-    iteration order.
+    wall-clock time; use a monotonic clock for elapsed durations, timeouts, and
+    rate limits, and UTC wall-clock time for persisted or external timestamps.
+    Break ties deterministically rather than by incidental iteration order.
   - Isolate mutable state per run and per concurrent worker so nothing leaks
     across resets or tasks, and keep core domain logic separate from UI,
     rendering, or observers (which never mutate state or consume RNG).
@@ -262,7 +270,9 @@ before changing schemas or external behavior.
 ## Tests
 
 - **G17 Every test names the mutation that fails it.** A test whose failure
-  cannot be provoked is decoration; a golden captured after the change proves
+  cannot be provoked is decoration; do not add unrequested internal unit tests
+  that merely echo the implementation (when one fails later, it obscures whether
+  the code or the test is wrong). A golden captured after the change proves
   only itself, and a fallback branch inside a test (`try new way, else old way`)
   passes precisely when the behavior is missing. Use the strongest independent
   oracle available—derived (computed from definition), relational (order
@@ -274,14 +284,15 @@ before changing schemas or external behavior.
   own—and ground boundary mocks in recorded responses, contract tests, or
   dependency source/types so they cannot drift from real behavior. Inject faults
   deterministically at the exact check boundary with a stub that trips on call
-  K, not extreme hyperparameters or a step-one stand-in.
+  K, not contrived extreme inputs or a trivial one-iteration stand-in.
 - **G19 Real shapes and behavior, not source text.**
   - Exercise the real shapes the contract allows (duplicate and non-contiguous
     ids, ragged lengths).
-  - Test behavior through the public interface so tests survive internal
-    refactors; when you merge or deepen shallow modules, replace obsolete
-    internal tests with behavior tests at the new interface instead of layering
-    both.
+  - Before refactoring existing code, establish a passing behavior check at the
+    outer interface if none exists yet. Test behavior through the public
+    interface so tests survive internal refactors; when you merge or deepen
+    shallow modules, replace obsolete internal tests with behavior tests at the
+    new interface instead of layering both.
   - Check what every test harness fakes: if every suite mocks the same side of
     a boundary—or tests only an extracted helper without proving the real
     caller or wiring invokes it—bugs across that seam stay invisible.
@@ -321,9 +332,11 @@ before changing schemas or external behavior.
     business logic, and I/O into one sprawling function. A comment is not a
     repair for indirect code.
   - Dense is not concise: unpack and compute once, drop unused selections or
-    computations, avoid boolean arithmetic, nested comprehensions doing a loop's
-    job, and chained inline conditionals, and never game style or size caps with
-    one-call bundles or split half-functions.
+    computations, avoid arithmetic tricks on booleans in place of explicit
+    conditionals (counting boolean masks or predicates with `sum` is fine),
+    avoid nested comprehensions doing a loop's job and chained inline
+    conditionals, and never game style or size caps with one-call bundles or
+    split half-functions.
   - Turn prose contracts like "must hold lock X" or "must run after Y" into
     structure (one call site, a type) or a check.
   - Comments stand alone—state the actual reason or invariant right at the line
@@ -348,3 +361,13 @@ before changing schemas or external behavior.
   edits, migrations, or repeated checks across many files, do the first unit by
   hand to uncover real edge cases. Then write the smallest deterministic,
   rerunnable script or check to apply or verify the rest—never a framework.
+- **G31 Make failures and degradation observable.**
+  - Emit structured operational logs or counters (with correlation IDs at
+    service or job boundaries, not scattered prints in inner logic) for every
+    declared fallback, retry, timeout, truncation, or dropped item, and clear
+    stale diagnostic or health status on failure instead of re-publishing the
+    last good value.
+  - Redact secrets and personal data in operational logs, error messages, and
+    traces.
+  - For CLIs and pipelines, keep diagnostics on `stderr`, keep machine-readable
+    output on `stdout`, and return meaningful non-zero exit codes on failure.

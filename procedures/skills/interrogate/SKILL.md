@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: Run an adversarial review where one or more fresh non-author reviewers try to break a change or design without modifying the main checkout, keeping only findings proven by executing real commands. Complementary to independent-reviewer and blast-radius. Use when asked to interrogate, stress-test, challenge, or adversarially review a diff or design.
+description: Run an adversarial review where one or more fresh non-author reviewers try to break a change or design without modifying the main checkout, keeping only findings proven by executing real commands. Complementary to non-author architectural review and blast-radius. Use when asked to interrogate, stress-test, challenge, or adversarially review a diff or design.
 ---
 
 # Interrogate
@@ -9,7 +9,7 @@ Inspired by ideas in `cursor/plugins` (MIT).
 
 Try to break a change or design rather than confirm it. A finding survives only when executing a real command proves it. Report verified findings; do not edit production code during this review.
 
-This skill complements `independent-reviewer` (which audits ownership, architecture, and completeness for `ADMIT`/`HOLD`) and `blast-radius` (which traces downstream impact and proves the key safety fact); `interrogate` focuses strictly on falsifying behavior with runnable reproductions.
+This skill complements non-author architectural review (such as a repository's `independent-reviewer` brief, which audits ownership, architecture, and completeness for `ADMIT`/`HOLD`) and `blast-radius` (which traces downstream impact and proves the key safety fact); `interrogate` focuses strictly on falsifying behavior with runnable reproductions.
 
 ## 1. Frame scope and intent
 

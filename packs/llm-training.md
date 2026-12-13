@@ -98,8 +98,9 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
   every clock that affects continuation, and every stateful buffer (replay
   queues, EMAs, curricula). Resume compares the config with default-deny: a
   field is resume-compatible only if listed as such. Refuse to extend a decaying
-  schedule. *Why:* 1 of 99 state-shaping fields was diffed on resume; a replay
-  queue lived only in memory.
+  schedule (changing total steps alters the decay curve compared to an
+  uninterrupted run). *Why:* 1 of 99 state-shaping fields was diffed on resume;
+  a replay queue lived only in memory.
 - **L14 Resume is correct only if the next batch matches.** The first batch after
   resume equals the uninterrupted run's; stateful samplers restore state rather
   than replaying draws. If exact resume only holds at some boundaries, save only
@@ -114,14 +115,15 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
 - **L16 Non-finite is fatal.** Non-finite loss, gradients, or parameters raise
   with step, rank, operation, and shape; optimizer-skipped (AMP) steps raise or
   are counted, and step and scheduler accounting advances only on executed
-  updates. Transactional sub-fits snapshot exactly their mutation surface and
-  roll back before any broadcast or save.
+  updates. Any stateful inner fit or auxiliary update snapshots its exact
+  mutation surface and rolls back before any broadcast or save.
 
 ## Data and evaluation
 
 - **L17 Join by stable identity.** Never by row position or a sort order that
   happens to coincide. An identifier claims only what its producer established;
-  a content hash is not a full item identity. Union sharded result files rather
+  a content hash is not a full item identity (duplicate text across rows or
+  runs shares a hash). Union sharded result files rather
   than picking one. (Frozen dataclasses holding PyTorch tensors need
   `eq=False`.)
 - **L18 Held-out data is disjoint by construction, and checked.** Different seed
@@ -131,7 +133,9 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
   supervised targets, and multi-turn continuation; supervised targets are the
   suffix of the full templated conversation with the prompt-prefix identity
   checked. Truncation fails closed unless explicitly enabled; label shift is
-  checked by count.
+  checked by count; verify `pad_token_id != eos_token_id` (or mask padding by
+  attention mask rather than token ID) so real EOS tokens are never masked out;
+  and isolate attention masks and position IDs across packed sequences.
 - **L20 Evaluation is an idempotent consumer.** It loads a complete published
   checkpoint, uses its own seeded RNG and a fixed cohort shared across arms,
   writes a machine-readable record, and never mutates training state, clocks,

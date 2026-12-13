@@ -14,19 +14,24 @@ these rules protect its implementation.
   score log-probabilities under the same filters and temperature. Score with the
   same context cropping as generation. *Why:* a library default of top-k 50
   silently truncates the behavior policy and biases the ratio.
-- **R2 The first importance ratio is exactly 1.** Old log-probs are recomputed
-  with the training forward, dropout off (eval mode, or zero dropout), same
-  dtype. Test that the first inner step's ratio equals 1. *Why:* a dropout
-  mismatch between sampling and training made the on-policy ratio differ from 1,
-  so clipping fired on noise.
-- **R3 Store full log-probability provenance at collection.** Behavior
-  (old) log-probs, sampler log-probs, any backend correction, and reference
-  log-probs if a KL term uses them, in fp32, keyed by row. A missing value
-  raises; it never silently falls back to on-policy. Compute ratios in log space
-  and state units (ratio vs log-ratio) and whether a clip is one- or two-sided.
-  *Why:* replay rows would have become silently on-policy if old log-probs were
-  ever absent; a one-sided raw-ratio cap was applied as a symmetric log-ratio
-  test.
+- **R2 Verify ratio parity on fresh rollouts.** On a fresh on-policy step under
+  the training forward (dropout off—eval mode or zero dropout—and same dtype),
+  recomputed trainer-vs-trainer log-probs yield an importance ratio of exactly
+  1; test this directly. When generation and training use separate engines
+  (such as vLLM and a trainer) or asynchronous policy versions, explicitly
+  measure train-vs-sampler log-prob mismatch and apply the declared backend or
+  off-policy correction rather than forcing the ratio to 1. *Why:* a dropout
+  mismatch made the on-policy ratio differ from 1 so clipping fired on noise,
+  while forcing trainer-recomputed ratios to 1 under a separate sampler masks
+  real train-vs-inference drift.
+- **R3 Store full log-probability provenance at collection.** Training-recomputed
+  old log-probs, sampler (behavior) log-probs, any backend correction, and
+  reference log-probs if a KL term uses them, in fp32, keyed by row. A missing
+  value raises; it never silently falls back to on-policy. Compute ratios in
+  log space and state units (ratio vs log-ratio) and whether a clip is one- or
+  two-sided. *Why:* replay rows would have become silently on-policy if old
+  log-probs were ever absent; a one-sided raw-ratio cap was applied as a
+  symmetric log-ratio test.
 - **R4 Reusing a rollout needs a trust region.** Multiple inner epochs over one
   batch require an importance ratio with clipping or a KL constraint; plain
   REINFORCE-style objectives are limited to one update at the config layer.

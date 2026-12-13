@@ -1,6 +1,6 @@
 # A hang at step 212
 Packs: core, general, llm-training
-Rules: L5, L6, L9, core-4
+Rules: L5, L9, core-4
 Source: sources/irtenhancedcispo/docs/redesign/ANTIPATTERN_CATALOGUE.md §B2 (admission forward only on ranks with candidates diverges the sharded all-gather); sources/psychometric-rl/archive/active-antipattern-catalogue-2026-07-28.md §16
 
 ## Situation

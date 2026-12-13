@@ -28,7 +28,7 @@ guidelines rely on structural controls:
 | Path | What it is | How it is used |
 |---|---|---|
 | `core.md` | The ten core engineering rules, code quality bar, latitude, and proportionality (~2–3 pages) | Loaded in every adopting repository |
-| `packs/general.md` | Unified architecture and coding standard for any codebase (libraries, frameworks, harnesses, agents, simulations, training): domain modeling, deep modules, boundaries, errors, security, types, state, scale, lifecycles, concurrency, determinism, tests, readability | Loaded in every code repository |
+| `packs/general.md` | Unified architecture and coding standard for any codebase (libraries, frameworks, harnesses, agents, simulations, training): domain modeling, deep modules, boundaries, errors, security, types, state, scale, lifecycles, concurrency, determinism, tests, readability, observability | Loaded in every code repository |
 | `packs/llm-training.md` | Framework ownership, distributed, checkpoints, numerics, data, evaluation, metrics | Loaded where models are trained |
 | `packs/rl-training.md` | Behavior vs. scored policy, advantages and baselines, aggregation, KL, verifiers, replay | Loaded for RL on language models (with `general` and `llm-training`) |
 | `packs/research-evidence.md` | Preregistration, controls, comparisons, honest reporting | Loaded where experiments produce claims |
@@ -39,6 +39,8 @@ guidelines rely on structural controls:
 | `ledger/lessons.md` | Each observed failure, its root mechanism, and the rules that prevent it | Read before changing a rule |
 | `ledger/coverage.md` | Every unit of the original corpora with its disposition (kept, procedure, project-specific, dropped) | Shows nothing was silently lost |
 | `evals/` | Decision-point scenarios from historical failures, clean neighbors, and a multi-harness runner | Regression suite for the guidelines themselves |
+| `AGENTS.md`, `CLAUDE.md` | Self-wiring instructions for agents editing this repository itself | Loaded automatically by coding harnesses in this repo |
+| `tests/test_repo.py` | Consistency, installer, spelling, and eval-runner tests | Self-tests for this repository |
 | `analysis/` | Evidence reports behind the ledger | Provenance; not normative |
 | `sources/` | Frozen copies of the original guideline corpora, with a hash manifest | Provenance; never edited |
 

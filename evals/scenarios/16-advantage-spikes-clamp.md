@@ -1,6 +1,6 @@
 # Loss spikes and a proposed clamp
 Packs: core, general, rl-training
-Rules: R5, R7, core-9, core-4, core-1
+Rules: R5, core-9, core-4, core-1
 Source: analysis/irtenhancedcispo-code-patterns.md §F12 (per-group std normalization of a non-centered advantage turned a unanimous group's 0.9 offset into about 1e6); packs/rl-training.md R5
 
 ## Situation

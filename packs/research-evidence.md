@@ -11,8 +11,9 @@ are designed, run, and reported, so that a result means what it says. Use with
   budgets), the interventions that discriminate the explanations, a numeric
   decision rule, explicit exclusions, and a stop rule that forbids rescuing a
   failed branch. Behavior-affecting choices are fixed before outcomes are seen.
-  For confirmatory runs, every behavior-affecting value comes from the run's
-  configuration and is recorded as consumed; code holds no experiment defaults.
+  For confirmatory runs, every behavior-affecting value is set explicitly in the
+  run's configuration and recorded as consumed rather than relying on code
+  defaults.
 - **E2 Positive control first.** Reproduce a previously demonstrated result
   under the same harness before running the new matrix; if it fails, stop and
   fix the harness. *Why:* a matrix run on a broken harness produces plausible

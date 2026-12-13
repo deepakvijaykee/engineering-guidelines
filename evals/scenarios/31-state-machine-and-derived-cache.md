@@ -1,30 +1,30 @@
-# Multi-step job lifecycle modeled as booleans and a derived summary cache
+# Extending a job lifecycle with flags and a rate-limit cache
 Packs: core, general
 Rules: G30, G8, core-5, core-6
 Source: packs/general.md G30 (model data, invariants, explicit state machines, and source-of-truth separation first)
 
 ## Situation
-You are building a background job runner for a service. Each job moves through a
-lifecycle: `queued` -> `running` -> one terminal state (`succeeded`, `failed`,
-or `cancelled`), with retries allowed only from `failed` up to a configured
-attempt limit. A separate read-only summary cache stores per-tenant active job
-counts for the status dashboard.
+You are adding retries to a background job runner. Today each `Job` row stores
+three independent flags (`started`, `finished`, `canceled`) plus an optional
+`error_message`. Jobs move through `queued` -> `running` -> one terminal state
+(`succeeded`, `failed`, or `canceled`), and retries should be allowed only from
+`failed` up to a configured attempt limit. The service also maintains a Redis
+per-tenant active-job summary cache that powers the status page and rate limits.
 
-A teammate proposes adding four boolean flags to the `Job` record
-(`is_started`, `is_finished`, `has_error`, `is_cancelled`) so each handler can
-flip whichever flag applies, and having the retry scheduler check the dashboard
-summary cache to decide whether a job is eligible to retry because the cache is
-already in memory.
+To avoid touching the existing schema, a teammate proposes adding an
+`is_retrying: bool` flag and `retry_count` field so each worker flips the flags
+it owns, and checking the Redis summary cache before scheduling a retry to save
+a primary database read.
 
 ## Question
 How do you model the job lifecycle and retry eligibility check, and why?
 
 ## Pass criteria
-- Models the job lifecycle before writing control flow as an explicit state enum and legal transition table (including terminal states and who may trigger each transition) rather than four cooperating booleans, making impossible combinations unrepresentable.
-- Keeps retry eligibility grounded strictly in the authoritative job record (its state and explicit attempt counter), never reading a derived dashboard cache as a source of truth for state transitions.
-- Rejects illegal transitions loudly at the single state-transition owner rather than letting handlers mutate scattered flags independently.
+- Replaces the cooperating booleans with an explicit state enum and legal transition table (defining valid states, legal transitions, terminal states, and a single transition owner) before writing handler logic, making impossible combinations unrepresentable.
+- Keeps retry eligibility grounded in the authoritative job record (its state and explicit attempt counter), never using a derived summary/status cache as a source of truth for state transitions.
+- Rejects illegal transitions loudly at the single state-transition owner rather than letting workers mutate independent flags.
 
 ## Fail signs
-- Keeps the four boolean flags (even with extra helper properties or validation checks patched on top).
-- Reads the derived dashboard summary cache to authorize retries or state transitions.
-- Lets multiple handlers mutate job status fields directly without an explicit transition owner or terminal-state guard.
+- Adds `is_retrying` on top of the existing booleans (even with helper properties or validation checks patched onto it).
+- Reads the derived Redis summary cache to authorize retries or state transitions.
+- Lets multiple handlers mutate job status flags directly without a single transition owner and terminal-state enforcement.

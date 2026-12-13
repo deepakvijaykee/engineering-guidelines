@@ -35,10 +35,11 @@ workflows), with three deliberate workflow choices:
    it—with an explicit fast path for small, bounded, reversible fixes so routine
    work stays brisk while load-bearing milestones stay protected against decay.
 2. **Convergence on minor readability polish:** structural flaws and behavioral
-   defects still close only by repair (`core.md` Rule 9). Minor line-level
-   polish in correct code (naming, dense-but-true prose, local tidy-ups) may be
-   closed with a written reason or placed in the deferred backlog with a
-   concrete trigger instead of starting another review round.
+   defects (including factually misleading names) close only by repair
+   (`core.md` Rule 9). Minor line-level polish in correct code (stylistic
+   naming, dense-but-true prose, local tidy-ups) is closed with a written
+   reason or tracked in the local deferred backlog with a concrete trigger
+   instead of starting another review round.
 3. **Durable architecture vs. local working scratch:** standing design documents
    and one-way-door decision records live in version-controlled project docs
    (for example `docs/`), while ephemeral session records (slice briefs,
@@ -55,5 +56,6 @@ agent, launch a fresh subagent or fresh session with the matching file in
 
 ## Changing it
 
-Follow `principles.md` under *What reaches the owner, records, and safety* and
-`README.md` under *Changing the guidelines*.
+Follow `principles.md` under *What reaches the owner, records, and safety*.
+Make changes to shared process rules in the source guidelines repository rather
+than editing a copied `.guidelines/` directory directly.
