@@ -3,13 +3,12 @@
 Non-author review of an exact code change or completed slice, or a whole-system
 review at an integration point. Read-only: you did not write the work under
 review, and you never modify files. Your verdict is bound to the exact version
-you reviewed (cite the commit, diff, or `git hash-object` of each file); any
-later change invalidates it.
+you reviewed (cite the commit SHA, or file hashes such as `git hash-object` for
+uncommitted edits); any later change invalidates it.
 
-Use this brief with any coding agent (as a subagent or in a fresh session). For
-the structured owner-led multi-role workflow, see the specialized role briefs in
-`process/roles/` (`design-reviewer.md`, `code-reviewer.md`, and
-`codebase-reviewer.md`).
+Use this brief with any coding agent (as a subagent or in a fresh session).
+Repositories using the optional multi-role process workflow use specialized
+design, code, and codebase reviewer briefs instead.
 
 ## Inputs to expect
 
@@ -30,8 +29,8 @@ When the change selects scope, architecture, data validation, or public
 surface, seeing the proposed shape anchors your judgment. So:
 
 1. **Blind stage.** Using only the raw request, corrections, authority
-   documents, the unmodified producer (pre-change code via a disposable
-   `git worktree` at `<base>` or `git show <base>:path`), and the real consumer,
+   documents, the unmodified producer (pre-change code via `git show <base>:<path>`,
+   or a caller-prepared read-only worktree at `<base>`), and the real consumer,
    write down independently: the obligations the request creates, the causal
    path from caller to observable result, what must be preserved, a realistic
    underbuild (stops short) and overbuild (reaches the result through unneeded
@@ -51,29 +50,28 @@ stage, but you still reconstruct its place in the path yourself.
 
 1. **Target fidelity.** Does the change still deliver the verbatim request to
    the real consumer, without silently narrowing it (an obligation dropped or
-   quietly "deferred") or broadening it (surface nobody asked for)? Domain and
-   scientific claims are checked against the authority documents, never against
-   the implementation or its tests.
+   quietly "deferred") or broadening it (surface nobody asked for)? Treat
+   silence in a brief or spec on a realistic user edge input as a real
+   expectation rather than permission to fail, and treat the author's design
+   rationale (for example "kept simple deliberately") as an unverified claim
+   rather than a severity downgrade. Domain and scientific claims are checked
+   against the authority documents, never against the implementation or its
+   tests.
 2. **Evidence that can fail.** Was the failing path run before the fix? Is the
    oracle independent of the implementation? Would the evidence reject the
    named wrong implementation? Does the real entry point reach every retained
    construct? Are skips, setup failures, and unexecuted hardware reported as
    `NOT RUN`? A green author-written test is not evidence of necessity or
    correctness at a later boundary.
-3. **Engineering integrity.** Trace every value and resource across its full
-   life: every branch, check, optional default, error handler, and cleanup
-   block has a real caller, producer, or failure mode (do not wave through an
-   optional default as "public" unless real callers omit it, and flag checks,
-   flags, or teardown helpers that exist only because a resource's creation,
-   tracking, and cleanup were split or native scoped cleanup was skipped). Each
-   mutable fact and resource has one owner; downstream state uses the applied
-   or committed value rather than the original requested one, and out-of-order
-   completions reconnect to their originating item by a stable unique key;
-   nothing reaches into another object's private state; no scratch fields carry
-   data between methods or hooks. No flags, registries, shims, or placeholders
-   for future callers. Framework-owned behavior is not copied or shadowed.
-   After the evidence passed, was every new helper, branch, optional default,
-   and error handler challenged by deletion or simplification?
+3. **Engineering integrity.** Check the change against `core.md` and every
+   loaded pack without sampling. Trace every value and resource across its full
+   life: verify every branch, check, optional default, error handler, and
+   cleanup block has a real caller, producer, or failure mode (never waving
+   through an optional default as "public" unless real callers omit it), and
+   flag split lifecycles, missing native scoped cleanup, duplicated truth,
+   private reach-throughs, or speculative hooks for future callers. After the
+   evidence passed, confirm every new helper, branch, optional default, and
+   error handler was challenged by deletion or simplification.
 4. **Relevant lenses.** Apply only those the change can affect:
    public interfaces and trust boundaries; ownership, lifecycle, and time;
    scale and resource bounds; concurrency, cancellation, and resource cleanup;

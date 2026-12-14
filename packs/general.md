@@ -32,10 +32,9 @@ behavior.
     independently evolving code separate, and split a shared helper back apart
     if it starts growing caller-specific mode flags. Prefer composition over
     inheritance.
-  - Prefer the standard library, declared schemas, parsed structures, and real
-    lifecycle cleanup (G27) over hand-rolled side doors (startup import probes,
-    string surgery on structured data, no-op wrappers, or decoding a library's
-    internal error tags). Do not add a third-party dependency for a small
+  - Prefer the standard library, declared schemas, parsed structures, and
+    native scoped cleanup (G27) over hand-rolled wrappers or string surgery on
+    structured data. Do not add a third-party dependency for a small
     standard-library job, do not hand-roll security, parsing, or time-zone
     primitives when a vetted library exists, and pin dependencies with
     lockfiles for reproducible builds.
@@ -137,28 +136,27 @@ behavior.
     or `isinstance` guessing) and no normalize/sanitize layer (exhaustive
     dispatch over a closed sum type per G12 is expected). Reserve error handlers
     for real runtime, I/O, or parser failures (such as avoiding check-then-act
-    file races)—never for expected optional fields or normal success paths (roll
-    back partial work on failure rather than catching expected cleanup errors on
-    every exit).
+    file races)—never for expected optional fields or normal control flow.
   - *Why:* guards were the cheapest local move and metastasized.
 - **G5 Validate once, at entry, including combinations.**
   - Validate configuration and inputs at the boundary, including cross-field
     validity regimes, then trust the types downstream. Reject knobs the selected
     variant ignores and settings that silently defeat a mechanism (a frequency
     of 0, a budget that floors to 0).
-  - Collect all validation problems at entry rather than stopping at the first,
-    and raise a hard requirement where the fact is known (naming what failed,
-    what is needed, and whose input or fix it is—caller or operator vs. code)
-    instead of returning `None` for callers to branch on.
+  - Collect independent validation problems at entry rather than stopping at the
+    first, and raise a hard requirement where the fact is known (naming what
+    failed, what is needed, and whose input or fix it is—caller or operator vs.
+    code) instead of returning `None` for callers to branch on.
   - A gate covers every path into the behavior it protects, including cached
     fallbacks, diagnostic paths, and helpers that recompute when given a missing
     input.
   - *Why:* nine configurations that silently disabled mechanisms shipped, while
     impossible-input guards piled up inside.
-- **G6 Raise, don't assert.** Runtime contract checks use explicit exceptions,
-  never `assert` (which vanishes under `python -O`; verify runtime checks under
-  `python -O` with `unittest` or a non-`assert` check script rather than an
-  `assert`-based `pytest` suite).
+- **G6 Raise, don't assert.** Runtime contract checks use explicit exceptions
+  or typed errors, never debug-only assertions that compiler or runtime flags
+  can strip (such as Python `assert` under `-O` or C `NDEBUG`). Enforce this
+  statically with a lint rule (such as `ruff` `S101`) and verify runtime error
+  paths directly.
 - **G7 Fail loud, classify errors, and preserve context.**
   - Separate expected caller or boundary failures (invalid input, not found,
     conflict, transient timeout or rate limit, cancellation) from programmer
@@ -177,15 +175,18 @@ behavior.
   - Separate the documented public surface from private internals, and pass
     extensions, callers, or external tools only the narrow interface and data
     they need. Bind caller or tenant identity from the verified session or
-    runtime context in code; never trust an untrusted caller or model to supply
-    its own identity (such as `user_id` or `workspace_id`) as an input.
+    runtime context in code, never trust an untrusted caller or model to supply
+    its own identity (such as `user_id` or `workspace_id`) as an input, and
+    enforce authorization against that bound identity on every protected
+    resource or action.
   - Treat external inputs, persisted payloads, and extension outputs as
     untrusted data, never trusted instructions. Pass untrusted values as
     structured parameters (bound query parameters, argument arrays), never
     interpolated into shell commands, queries, or templates. Canonicalize
     untrusted file paths (resolving symlinks) and verify containment inside an
     allowed root before reading, writing, or extracting, and validate untrusted
-    URLs before making outbound requests.
+    URLs (scheme, resolved destination, and redirects) before making outbound
+    requests.
   - Decode external or persisted data with a safe deserializer that cannot
     construct arbitrary objects and validate schema version before mutating
     live state: reject unknown keys on owned configs, commands, and strict
@@ -204,7 +205,9 @@ behavior.
   - Use enums and dataclasses for routes, phases, and modes—not cooperating
     booleans, sentinels, or truthiness on non-bools. Encode units in names or
     types (such as `_ms`, `_bytes`) and specify UTF-8 explicitly at text/byte
-    boundaries.
+    boundaries; use exact integer or decimal types (never binary floats) for
+    money and discrete quantities, and reject non-finite (`NaN`/`Inf`) values at
+    numeric boundaries.
   - Same-shaped values crossing a boundary together travel as one named record,
     constructed by name rather than positional arguments, parallel sequences
     synced by `zip`, or untyped `dict[str, Any]` / `**kwargs` bags. Return one
@@ -280,11 +283,13 @@ behavior.
   inputs), or characterizing (defining properties)—and test small finite input
   domains exhaustively rather than sampling.
 - **G18 Mock only at true boundaries and inject faults deterministically.** Mock
-  external systems, I/O, time, or randomness—never internal collaborators you
-  own—and ground boundary mocks in recorded responses, contract tests, or
-  dependency source/types so they cannot drift from real behavior. Inject faults
-  deterministically at the exact check boundary with a stub that trips on call
-  K, not contrived extreme inputs or a trivial one-iteration stand-in.
+  remote or third-party boundaries, fault injection, time, or randomness—never
+  internal collaborators you own (test local files and embedded or local
+  databases directly per G13)—and ground boundary mocks in recorded responses,
+  contract tests, or dependency source/types so they cannot drift from real
+  behavior. Inject faults deterministically at the exact check boundary with a
+  stub that trips on call K, not contrived extreme inputs or a trivial
+  one-iteration stand-in.
 - **G19 Real shapes and behavior, not source text.**
   - Exercise the real shapes the contract allows (duplicate and non-contiguous
     ids, ragged lengths).
@@ -313,16 +318,16 @@ behavior.
 
 ## Readability, integration, and operations
 
-- **G21 Integrate atomically and re-read.** A change is done when re-read
-  present in every file it touches. Sweep by reading, not token search: a stale
-  sentence often contains no searchable token. When review finds N issues,
-  define the neighbor search by the principle each one violates, not its
-  syntax: sweep every variant within the touched modules or slice—enumerating
-  variants, tracing each candidate at its call sites with no blanket "this
-  variant is fine" exclusion, and repeating until a pass finds nothing new—and
-  record out-of-scope instances separately rather than silently widening the
-  change (G3). *Why:* an audit that swept by shape and exempted "a single clean
-  optional" located about 455 sites and documented 26.
+- **G21 Integrate atomically and re-read.** A change is done only after
+  re-reading every file it touches in full. Sweep by reading, not token search:
+  a stale sentence often contains no searchable token. When review finds N
+  issues, define the neighbor search by the principle each one violates, not
+  its syntax: sweep every variant within the touched modules or slice—
+  enumerating variants, tracing each candidate at its call sites with no
+  blanket "this variant is fine" exclusion, and repeating until a pass finds
+  nothing new—and record out-of-scope instances separately rather than silently
+  widening the change (G3). *Why:* an audit that swept by shape and exempted
+  "a single clean optional" located about 455 sites and documented 26.
 - **G22 Write code for humans to read in one pass.**
   - Lead with canonical names (one name per concept across code, configuration,
     metrics, and documents) and flat, linear control flow: prefer early returns

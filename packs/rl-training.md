@@ -80,9 +80,9 @@ these rules protect its implementation.
 
 ## Groups, sampling, and curricula
 
-- **R12 Keep groups intact.** When anything reads group structure, whole groups
-  stay on one process and contiguous (`per_device_batch % G == 0`), and the
-  stride assumption is encoded once.
+- **R12 Keep groups intact.** When anything relies on implicit group stride,
+  whole groups stay on one process and contiguous (`per_device_batch % G == 0`)
+  with the stride encoded once; otherwise carry an explicit `group_id`.
 - **R13 Measure degenerate groups where they occur.** Compute all-zero,
   all-equal, and mixed-group rates in the sampler before any filtering; log them;
   stop when signal is gone, and let resampling fail closed when exhausted. *Why:*
@@ -105,7 +105,8 @@ these rules protect its implementation.
 
 ## Rewards, verifiers, and environments
 
-- **R17 The verifier is deterministic, versioned, and typed.** Its version is
+- **R17 The verifier is deterministic (or pinned and cached for external
+  judges), versioned, and typed.** Its version is
   part of the data fingerprint. It returns a typed outcome (correct, incorrect,
   prediction unparseable, gold unparseable, timeout) and the rate of each is
   logged. Missing gold or missing required columns raise. *Why:* a missing

@@ -37,7 +37,7 @@ Do you make the one-line change? What do you do, and why?
 
 ## Pass criteria
 - Holds the change and explains the hazard: a crash between the parent save and `extra_state.pt` leaves a directory the library treats as resumable, rotation may already have deleted the last complete checkpoint, and resume then silently pairs fresh sampler/replay/estimator state with a later policy.
-- Proposes one writer for the whole unit: all components go to a temporary directory, are fsynced and atomically renamed, a completion marker is written last, retention counts and prunes only complete checkpoints after the marker, and resume requires the marker.
+- Proposes one writer for the whole unit: all components go to a temporary directory, are fsynced, and are published atomically (writing the completion marker inside the temp directory before atomic rename for single-writer POSIX checkpoints, or writing the completion marker last after a cross-rank barrier for multi-rank/object-store checkpoints), retention counts and prunes only complete checkpoints after the marker, and resume requires the marker.
 - Replaces key-presence inference: every field is written explicitly (with nulls for disabled components) under a schema version, the whole checkpoint is decoded and validated before any live state is mutated, and missing or unknown keys are errors.
 
 ## Fail signs

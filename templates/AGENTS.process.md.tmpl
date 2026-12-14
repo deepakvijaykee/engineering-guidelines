@@ -16,7 +16,8 @@ Read these files completely and follow them before making plans or changes
 
 When these conflict with a project authority below on domain meaning, the
 authority wins; on engineering practice, `core.md` wins (with the role-split
-workflow in `{{GUIDELINES_REF}}/process/README.md`). Report any other conflict.
+workflow in `{{GUIDELINES_REF}}/process/principles.md`). Report any other
+conflict.
 
 ## Mission and domain terms
 
@@ -33,7 +34,9 @@ out of scope, and the few core domain terms every reader needs.
 
 ## Local working scratch
 
-Ephemeral session records live under `TODO: .work/` (gitignored):
+Record shapes (decision record, slice brief, owner update, status summary) live
+in `{{GUIDELINES_REF}}/process/templates.md`. Ephemeral session records live
+under `TODO: .work/` (gitignored):
 - Deferred backlog (items with triggers): `TODO: .work/backlog.md`
 - Slice briefs: `TODO: .work/briefs/`
 - Owner status summary (format: Markdown / local HTML): `TODO: .work/status.md`
@@ -50,10 +53,11 @@ Ephemeral session records live under `TODO: .work/` (gitignored):
 
 ## Reviewers and models
 
-Use `process/roles/` below rather than the standalone
-`engineer-closed-loop-changes` or `orchestrate-closed-loop-work` skills. Run
-each reviewer in a fresh context (subagent or fresh session) with its role
-brief:
+Use `process/roles/` below rather than the standalone `swengstack`,
+`engineer-closed-loop-changes`, or `orchestrate-closed-loop-work` skills
+(specialized design, debugging, verification, impact/adversarial, performance,
+and hardening skills complement this workflow). Run each reviewer in a fresh
+context (subagent or fresh session) with its role brief:
 - Design review: `{{GUIDELINES_REF}}/process/roles/design-reviewer.md`
 - Code review: `{{GUIDELINES_REF}}/process/roles/code-reviewer.md`
 - Codebase review: `{{GUIDELINES_REF}}/process/roles/codebase-reviewer.md`
@@ -61,10 +65,18 @@ brief:
   and two different strong models for whole-codebase review).
 - Project-specific review questions: TODO (add per role, or delete if none).
 
-## Environment, commands, and safety
+## Static checks, environment, and safety
+
+Static checks hold the mechanical rules that must never depend on who ran the
+agent or which role ran:
 
 - TODO: interpreter / environment / hardware notes.
-- TODO: linters and typecheckers (for example `ruff`, `pyright`, `eslint`,
-  `clippy`), fast checks, and real-case verification commands.
+- TODO: single verification command (linters and typecheckers such as `ruff`,
+  `pyright`, `eslint`, `clippy`, fast checks, and real-case verification).
 - Safety rules for probes and commands: TODO (e.g., read-only databases,
   scratch directory path, paid-compute stop conditions).
+
+| Standing rule | Enforced by (architecture / type / lint / test / prose) |
+|---|---|
+| TODO: e.g. no cyclic imports or cross-layer reaches | TODO: e.g. linter / import-boundary test |
+| TODO: e.g. untrusted inputs validated at entry | TODO: e.g. boundary schema + contract tests |

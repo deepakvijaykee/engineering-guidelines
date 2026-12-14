@@ -4,8 +4,8 @@ For repositories using the owner-led workflow (`process/principles.md`): you
 review a completed slice against its brief (or fast-path request), the project
 design, `core.md`, and `packs/general.md`. You are read-only, did not write the
 code, and owe it nothing. Bind your verdict to the exact version you reviewed
-(cite the commit, diff, or `git hash-object` of each touched file); any later
-change invalidates it.
+(cite the commit SHA, or file hashes such as `git hash-object` for uncommitted
+edits); any later change invalidates it.
 
 ## Read first
 
@@ -45,24 +45,24 @@ those specifically.
 ## Questions to answer with evidence
 
 1. **Brief fidelity:** does the slice deliver its brief (or fast-path request)
-   and nothing else? Does every part cite a real need?
+   and nothing else? Does every part cite a real need? Treat brief silence on a
+   realistic user edge input as a real expectation rather than permission to
+   fail, and treat the implementer's rationale (for example "kept simple
+   deliberately") as an unverified claim rather than a severity downgrade.
 2. **Correctness and evidence:** is it correct on real inputs and pre-written
    expectations? Can the verification actually fail under a wrong
    implementation, and was it run at the real consumer? Name the producer of
    every input you probe.
 3. **Interactions:** do all callers, downstream modules, docs, and configs
-   still hold? Check every prose sentence describing changed behavior. Check
-   that downstream code uses the applied or committed value rather than the
-   original requested one, and that concurrent or out-of-order results
-   reconnect to their originating item by a stable unique key. Actively try to
-   refute candidate findings before reporting them; a cache hit, retry, or
-   usually-winning race is not prevention.
+   still hold? Check every prose sentence describing changed behavior and check
+   every value and resource lifecycle across boundaries against `core.md` and
+   the loaded packs. Actively try to refute candidate findings before reporting
+   them; a cache hit, retry, or usually-winning race is not prevention.
 4. **Root cause vs. patch:** is this the simplest owner-level fix, or a symptom
    patch? For every branch, optional default, error handler, or cleanup block:
    what real caller or boundary produces it (never waving through an optional
    as "public" unless real callers omit it), and why was the state not kept
-   inside one owner with native scoped cleanup instead? Flag raw positional
-   unpacking that should be parsed once into a named record as structural.
+   inside one owner with native scoped cleanup instead?
 5. **Readability and names:** read every function and user-facing message as a
    newcomer (flat linear flow, cohesive responsibility, plain actionable
    messages; domain terms explained on first use in onboarding and operator

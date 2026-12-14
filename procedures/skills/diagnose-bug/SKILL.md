@@ -44,7 +44,7 @@ Drop any hypothesis without a concrete prediction. When the user is present, sha
 
 Map every probe to a Phase 3 prediction and change one variable at a time:
 
-- Prefer a debugger or REPL inspection over logging.
+- Prefer a non-interactive inspection script, targeted probe, or debugger over scattershot logging.
 - When adding temporary logs, place them only at boundaries that separate hypotheses, and prefix every debug line with a unique tag (for example `[DEBUG-a4f2]`) so cleanup is one search.
 - For performance regressions, profile and bisect rather than logging (pair with `benchmark-check`).
 
@@ -59,7 +59,8 @@ If no clean seam exists to test the real failure chain, report that architectura
 Before declaring done, verify:
 
 - The original un-minimized Phase 1 repro passes.
-- The regression test passes (or the missing seam is documented).
-- Every `[DEBUG-...]` line and throwaway harness is removed.
+- The regression test and the repository's full verification suite (lint, typecheck, tests) pass fresh after the final edit.
+- Every `[DEBUG-...]` line, throwaway harness, and unneeded guard or wrapper added during debugging is removed (post-green deletion and branch check).
+- If the fix touches load-bearing surfaces (public interfaces, schemas, persistence, concurrency, security, agent boundaries, simulation cores, training loops, research results, or multi-module slices), run a fresh read-only non-author review on the exact version before handoff.
 - The proven root cause is stated concisely in the handoff, commit, or PR summary.
 - If the root cause belongs to a recurring mistake class, pair with `harden-repo` to prevent the class structurally.

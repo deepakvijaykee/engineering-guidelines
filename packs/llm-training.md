@@ -9,23 +9,24 @@ belong).
 
 ## Framework ownership
 
-- **L1 The framework owns its training step.** Batching, current-policy
-  probabilities, loss aggregation and normalization, backward, optimizer and
-  scheduler mutation, distributed reduction, and framework checkpointing stay
-  with the framework. Project code supplies values at one adapter module with as
-  few private overrides as possible. Never copy framework methods or re-derive
-  its loss normalizer; add auxiliary terms inside its reduction. If mirroring is
-  unavoidable, guard it with a numerical parity test against the framework's
-  own output. *Why:* six private overrides (two already drifting), a verbatim
-  copy of a dataloader method, a hand-re-implemented normalizer mis-scaled under
-  gradient accumulation twice, and a manual logsumexp stayed in bf16 while the
-  framework upcast.
+- **L1 The framework owns its training step.** When using a training framework,
+  batching, current-policy probabilities, loss aggregation and normalization,
+  backward, optimizer and scheduler mutation, distributed reduction, and
+  framework checkpointing stay with the framework. Project code supplies values
+  at one adapter module with as few private overrides as possible. Never copy
+  framework methods or re-derive its loss normalizer; add auxiliary terms inside
+  its reduction. If mirroring is unavoidable, guard it with a numerical parity
+  test against the framework's own output. *Why:* six private overrides (two
+  already drifting), a verbatim copy of a dataloader method, a
+  hand-re-implemented normalizer mis-scaled under gradient accumulation twice,
+  and a manual logsumexp stayed in bf16 while the framework upcast.
 - **L2 Read and pin the installed stack.** Before relying on framework
   behavior, read the installed source and run the unmodified path; record
-  `file:line`. Pin the whole stack exactly, and keep contract tests for the
-  signatures and behaviors you rely on. *Why:* load-bearing behavior lived in
-  downstream libraries (checkpoint order, sampler, distributed checkpoint), and
-  a framework utility silently dropped tail rows.
+  `file:line` in project or review notes. Pin the whole stack exactly, and keep
+  contract tests for the signatures and behaviors you rely on. *Why:*
+  load-bearing behavior lived in downstream libraries (checkpoint order,
+  sampler, distributed checkpoint), and a framework utility silently dropped
+  tail rows.
 - **L3 Set semantic defaults explicitly and log what resolved.** Every
   hyperparameter whose framework default changes meaning (reward scaling, loss
   type, clip bounds, KL coefficient, loss-mask knobs) is set explicitly; log the
@@ -82,11 +83,14 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
 
 - **L11 One checkpoint writer and registry.** Each component registers its
   `state_dict`/`load_state_dict` and scope (replicated or per-rank); one writer
-  saves everything to a temporary directory, fsyncs, renames atomically, and
-  writes a completion marker last, before any rotation of old checkpoints.
-  *Why:* the framework wrote its state and rotated old checkpoints before the
-  project's extra state; a crash in between leaves a directory that looks
-  resumable and silently grafts fresh state onto a later policy.
+  saves everything to a temporary directory, fsyncs, and publishes atomically—
+  for single-writer POSIX checkpoints, write the completion marker inside the
+  temp directory before atomic rename; for multi-rank or object-store
+  checkpoints, write the completion marker last after a cross-rank barrier—
+  before any rotation of old checkpoints, with readers and retention requiring
+  the marker. *Why:* the framework wrote its state and rotated old checkpoints
+  before the project's extra state; a crash in between leaves a directory that
+  looks resumable and silently grafts fresh state onto a later policy.
 - **L12 Decode everything, then mutate.** Validate schema version, shapes,
   world size, and every required field before touching live state (using a safe
   deserializer that cannot construct arbitrary objects, per G26). Write every
@@ -123,9 +127,7 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
 - **L17 Join by stable identity.** Never by row position or a sort order that
   happens to coincide. An identifier claims only what its producer established;
   a content hash is not a full item identity (duplicate text across rows or
-  runs shares a hash). Union sharded result files rather
-  than picking one. (Frozen dataclasses holding PyTorch tensors need
-  `eq=False`.)
+  runs shares a hash). Union sharded result files rather than picking one.
 - **L18 Held-out data is disjoint by construction, and checked.** Different seed
   or offset, verified overlap of zero. Curricula and samplers exclude held-out
   items from training, not just from evaluation.

@@ -45,25 +45,40 @@ resolved at the owner.
   format, live database, or rolling-deploy compatibility contract (or state
   explicitly if internal-only with regenerable artifacts).
 
-## Review and static checks
+## Workflow routing and review
 
-Load-bearing changes (public interfaces, schemas, persistence, concurrency,
-security, agent boundaries, simulation cores, training loops, or multi-module
-slices) are reviewed by an agent that did not write them before they are built
-upon (reviewer brief:
-`{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md`, run in a fresh
-subagent or fresh session). Small, local, easily reversible edits need a clear
-oracle, a real run, and a deletion pass. For heavyweight or multi-session work,
-use the `engineer-closed-loop-changes` and `orchestrate-closed-loop-work`
-skills (when installed via `install.sh user`).
+- **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
+  multi-step changes), invoke the `swengstack` skill if installed so the right
+  workflow and verification gates run (otherwise follow `core.md`'s shape-first,
+  post-green deletion and branch audit, fresh full verification, and non-author
+  review steps directly). Small, obvious, local, reversible edits go straight
+  through: trace the path, make the change, run the static checks below, do a
+  quick deletion/branch pass, and report literal output.
+- **Non-author review:** load-bearing changes (see `core.md` Rule 3) are
+  reviewed by an agent that did not write them before they are built upon
+  (reviewer brief:
+  `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md`, run in a
+  fresh subagent or fresh session).
 
-## Environment and commands
+## Static checks and environment
+
+Static checks hold the mechanical rules that must never depend on who ran the
+agent or which skill fired. Run this command fresh before claiming work is done:
 
 - TODO: interpreter / environment / hardware notes.
-- TODO: test command, smoke run, and linters and typecheckers (for example
-  `ruff`, `pyright`, `eslint`, `clippy`).
+- TODO: single verification command (linters, typecheckers, and tests—for
+  example `ruff`, `pyright`, `eslint`, `clippy`, and unit/integration suites).
 
-## Project-specific stop conditions
+| Standing rule | Enforced by (architecture / type / lint / test / prose) |
+|---|---|
+| TODO: e.g. no cyclic imports or cross-layer reaches | TODO: e.g. linter / import-boundary test |
+| TODO: e.g. untrusted inputs validated at entry | TODO: e.g. boundary schema + contract tests |
 
-- TODO: e.g., "never change the frozen evaluation protocol", "ask before using
-  paid compute".
+## Stop conditions and safety
+
+- Keep secrets out of repositories and transcripts; delete only files you
+  created yourself after verifying the resolved path (never run unquoted or
+  broad wildcard deletes); and never stage, commit, or push without explicit
+  user direction.
+- TODO: project-specific stop conditions (e.g., "never change the frozen
+  evaluation protocol", "ask before using paid compute").

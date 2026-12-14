@@ -23,6 +23,11 @@ guidelines rely on structural controls:
 - nothing is built for a future caller;
 - review and static checks cover the whole, not just the diff.
 
+They work as a **three-layer stack**:
+1. **Static checks (repository-owned):** linters, typecheckers, tests, and CI declared in `AGENTS.md` (with a `Rule -> Enforced by` table) hold every mechanical rule regardless of who ran the agent or which skill fired.
+2. **Standing invariants (`AGENTS.md` → `core.md` + `packs/`):** `AGENTS.md` is loaded automatically by coding harnesses and directs every session and subagent to read `core.md` and the chosen `packs/`, holding judgment and domain rules that cannot be linted.
+3. **Active workflow (`swengstack` → focused skills):** one entry skill routes non-trivial tasks by risk to the right workflow and enforces four gates (shape before code, post-green deletion/branch audit, fresh verification evidence, and independent review/rigorous feedback reception).
+
 ## Layout
 
 | Path | What it is | How it is used |
@@ -32,7 +37,7 @@ guidelines rely on structural controls:
 | `packs/llm-training.md` | Framework ownership, distributed, checkpoints, numerics, data, evaluation, metrics | Loaded where models are trained |
 | `packs/rl-training.md` | Behavior vs. scored policy, advantages and baselines, aggregation, KL, verifiers, replay | Loaded for RL on language models (with `general` and `llm-training`) |
 | `packs/research-evidence.md` | Preregistration, controls, comparisons, honest reporting | Loaded where experiments produce claims |
-| `procedures/skills/` | 11 opt-in cross-harness skills for design, closed-loop building, debugging, verification, review, benchmarking, and repo hardening (see below) | Installed via `install.sh user` |
+| `procedures/skills/` | 12 opt-in cross-harness skills routed through the `swengstack` entry skill (design, closed-loop building, debugging, verification, review, benchmarking, and repo hardening; see below) | Installed via `install.sh user` |
 | `procedures/agents/independent-reviewer.md` | Portable read-only non-author review brief (blind reconstruction, evidence, whole-system review, `ADMIT`/`HOLD`) | Used as a brief in any harness, or installed as a Claude Code subagent |
 | `process/` | Optional owner-led multi-role workflow built on `core.md` and `packs/`: `principles.md`, `templates.md`, and specialized reviewer roles (`design`, `code`, `codebase`) | Opt-in via `install.sh project --process` |
 | `templates/` | Single-source `AGENTS.md` skeletons (standard and `--process`) plus a thin `CLAUDE.md` pointer | Rendered by `install.sh project` |
@@ -48,12 +53,13 @@ guidelines rely on structural controls:
 
 | Group | Skills | When to reach for them |
 |---|---|---|
+| **Entry router** | `swengstack` | Single entry point for non-trivial work: classifies by risk, routes to the right workflow (including a behavior-preserving refactor loop), and enforces core gates |
 | **Design & explain** | `grill-design`, `deepen-architecture`, `show-me` | Resolve open design decisions before coding, deepen shallow module boundaries, or explain code visually |
 | **Build & coordinate** | `engineer-closed-loop-changes`, `orchestrate-closed-loop-work` | Load-bearing or recurring changes needing full causal tracing, or multi-session / multi-agent continuity |
 | **Debug & optimize** | `diagnose-bug`, `benchmark-check` | Hard or flaky bugs needing a tight red-capable repro loop, or vetting performance measurements |
 | **Verify, review & harden** | `verify-app`, `blast-radius`, `interrogate`, `harden-repo` | Script end-to-end app verification, prove blast-radius safety by running code, run adversarial review, or replace recurring mistakes and dead prose with structural checks |
 
-*(In `--process` repositories, `process/` replaces the heavyweight `engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and `independent-reviewer` loop with its strict multi-role split; the other nine skills complement both standard and `--process` repositories.)*
+*(In `--process` repositories, `process/` replaces the standalone `swengstack`, `engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and `independent-reviewer` loop with its strict multi-role split; the remaining specialized design, debugging, verification, impact/adversarial, performance, and hardening skills complement both workflows.)*
 
 ## Adopting it
 
@@ -107,7 +113,7 @@ entry shows why it exists.
 ## Checking the guidelines themselves
 
 ```bash
-python3 -O -m unittest tests/test_repo.py     # consistency, install, and runner checks
+bash -n install.sh && PYTHONDONTWRITEBYTECODE=1 python3 -W error -O -m unittest tests/test_repo.py -v
 python3 evals/run.py                          # distilled guidelines vs none
 python3 evals/run.py -c distilled original    # distilled vs the original corpus
 python3 evals/run.py --runner-cmd "codex exec --skip-git-repo-check -"

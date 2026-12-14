@@ -171,6 +171,9 @@ copy_guidelines_tree() {  # <repo-dir> <use-process> [packs...]
     cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
   fi
   rev="$(git -C "$GUIDELINES" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  if [ "$rev" != "unknown" ] && [ -n "$(git -C "$GUIDELINES" status --porcelain 2>/dev/null || true)" ]; then
+    rev="${rev}-dirty"
+  fi
   {
     printf 'source=%s\n' "$rev"
     printf 'process=%s\n' "$use_process"

@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(ROOT, "install.sh")
@@ -95,7 +95,7 @@ class RepoConsistencyTests(unittest.TestCase):
 
     def test_harness_neutrality_and_us_spelling(self):
         active = (
-            ["README.md", "AGENTS.md", "CLAUDE.md", "core.md", "install.sh", "ledger/lessons.md"]
+            ["README.md", "AGENTS.md", "CLAUDE.md", "core.md", "install.sh", "evals/run.py", "ledger/lessons.md"]
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "packs", "*.md")))]
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "process", "*.md")))]
             + [os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, "process", "roles", "*.md")))]
@@ -121,6 +121,28 @@ class RepoConsistencyTests(unittest.TestCase):
                 self.assertRegex(text, rf"^---\nname: {re.escape(skill_name)}\ndescription: .+\n---\n\n# .+\n", rel)
                 self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
 
+    def test_skill_references_and_swengstack_coverage(self):
+        skills_dir = os.path.join(ROOT, "procedures", "skills")
+        disk_skills = sorted(d for d in os.listdir(skills_dir) if os.path.isdir(os.path.join(skills_dir, d)))
+        self.assertIn("swengstack", disk_skills)
+
+        with open(os.path.join(skills_dir, "swengstack", "SKILL.md"), encoding="utf-8") as fh:
+            swengstack_text = fh.read()
+        for skill in disk_skills:
+            if skill != "swengstack":
+                self.assertIn(f"`{skill}`", swengstack_text, f"swengstack missing sibling skill {skill}")
+
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        sec = re.search(r"^## Opt-in skills[^\n]*\n(.*?)(?=^## |\Z)", readme, re.M | re.S)
+        self.assertIsNotNone(sec)
+        readme_skills = []
+        for line in sec.group(1).splitlines():
+            if line.startswith("| **"):
+                cols = [c.strip() for c in line.strip("|").split("|")]
+                readme_skills.extend(re.findall(r"`([a-z0-9-]+)`", cols[1]))
+        self.assertEqual(sorted(readme_skills), disk_skills)
+
 
 class InstallerTests(unittest.TestCase):
     def test_user_default_and_all_targets(self):
@@ -129,7 +151,8 @@ class InstallerTests(unittest.TestCase):
                 d for d in os.listdir(os.path.join(ROOT, "procedures", "skills"))
                 if os.path.isdir(os.path.join(ROOT, "procedures", "skills", d))
             )
-            self.assertEqual(len(skills), 11)
+            self.assertEqual(len(skills), 12)
+            self.assertIn("swengstack", skills)
 
             home_default = os.path.join(tmp, "home-default")
             os.makedirs(home_default)
@@ -187,11 +210,24 @@ class InstallerTests(unittest.TestCase):
             with open(os.path.join(repo, "CLAUDE.md"), encoding="utf-8") as fh:
                 claude = fh.read()
             self.assertNotIn("{{", agents + claude)
+            self.assertIn("Enforced by", agents)
+            self.assertIn(".guidelines/process/principles.md", agents)
+            self.assertIn(".guidelines/process/templates.md", agents)
+            self.assertNotIn("process/README.md", agents)
+            for role in ("design-reviewer.md", "code-reviewer.md", "codebase-reviewer.md"):
+                self.assertIn(f".guidelines/process/roles/{role}", agents)
             self.assertEqual(agents.count(".guidelines/packs/general.md"), 1)
             self.assertEqual(claude.count("@.guidelines/packs/general.md"), 1)
             self.assertIn("@.guidelines/process/principles.md", claude)
             with open(os.path.join(repo, ".guidelines/VERSION"), encoding="utf-8") as fh:
                 ver = fh.read()
+            git_rev = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+            if git_rev.returncode == 0:
+                git_dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"], capture_output=True, text=True, check=True)
+                expected_rev = f"{git_rev.stdout.strip()}-dirty" if git_dirty.stdout.strip() else git_rev.stdout.strip()
+            else:
+                expected_rev = "unknown"
+            self.assertIn(f"source={expected_rev}\n", ver)
             self.assertIn("process=1\n", ver)
             self.assertIn("packs=general llm-training\n", ver)
 
@@ -212,6 +248,14 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(fh.read(), sentinel_c)
             self.assertTrue(os.path.isfile(os.path.join(repo, "AGENTS.md.guidelines-template")))
             self.assertTrue(os.path.isfile(os.path.join(repo, "CLAUDE.md.guidelines-template")))
+            with open(os.path.join(repo, "AGENTS.md.guidelines-template"), encoding="utf-8") as fh:
+                std_agents = fh.read()
+            self.assertNotIn("{{", std_agents)
+            self.assertNotIn("install.sh user", std_agents)
+            self.assertIn("swengstack", std_agents)
+            self.assertIn("Enforced by", std_agents)
+            self.assertIn(".guidelines/procedures/agents/independent-reviewer.md", std_agents)
+            self.assertIn("Stop conditions and safety", std_agents)
 
     def test_project_edge_cases_cdpath_special_chars_zero_pack_and_link(self):
         with tempfile.TemporaryDirectory(prefix="eg-edge-") as tmp:
@@ -244,7 +288,9 @@ class InstallerTests(unittest.TestCase):
             self.assertIn("llm-training", w1.stderr)
             self.assertNotIn("general", w1.stderr)
             with open(os.path.join(linked, "AGENTS.md"), encoding="utf-8") as fh:
-                self.assertIn(f"{ROOT}/core.md", fh.read())
+                linked_agents = fh.read()
+                self.assertIn(f"{ROOT}/core.md", linked_agents)
+                self.assertIn("swengstack", linked_agents)
 
             w2 = subprocess.run([INSTALL, "project", "--link", "--process", linked, "llm-training", "rl-training"],
                                 check=True, capture_output=True, text=True)
@@ -302,6 +348,24 @@ class EvalRunnerTests(unittest.TestCase):
             er.ShellRunner("cat {prompt_file}", require_system=True)
         with self.assertRaises(ValueError):
             er.ShellRunner("cat {system_file}", require_system=False)
+
+        with tempfile.TemporaryDirectory(prefix="eg-claude-prep-") as tmp:
+            argv0, use_shell0, stdin0 = er.ClaudeRunner().prepare("hello", "", tmp)
+            self.assertFalse(use_shell0)
+            self.assertEqual(stdin0, "hello")
+            self.assertEqual(argv0[0], "claude")
+            self.assertNotIn("--model", argv0)
+            self.assertNotIn("--append-system-prompt-file", argv0)
+            self.assertEqual(os.listdir(tmp), [])
+
+            argv1, use_shell1, stdin1 = er.ClaudeRunner("sonnet").prepare("hello", "SYS", tmp)
+            self.assertFalse(use_shell1)
+            self.assertEqual(stdin1, "hello")
+            self.assertIn("--model", argv1)
+            self.assertEqual(argv1[argv1.index("--model") + 1], "sonnet")
+            sys_file = argv1[argv1.index("--append-system-prompt-file") + 1]
+            with open(sys_file, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "SYS")
 
         self._assert_cli_error(er, ["--runner-cmd", "cat", "--model", "x"])
         self._assert_cli_error(er, ["--runner-cmd", "cat {prompt_file}", "-s", "01"])
@@ -402,12 +466,13 @@ class EvalRunnerTests(unittest.TestCase):
                     "    print(json.dumps({'verdict': 'ERROR', 'reason': 'missing answer'}))\n"
                 )
             outdir = os.path.join(tmp, "out")
-            rc = er.main([
-                "-c", "distilled", "none", "distilled", "-s", "01", "--repeats", "2",
-                "--runner-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(runner_py)}",
-                "--grader-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(grader_py)} {{prompt_file}}",
-                "--output-dir", outdir,
-            ])
+            with redirect_stdout(io.StringIO()):
+                rc = er.main([
+                    "-c", "distilled", "none", "distilled", "-s", "01", "--repeats", "2",
+                    "--runner-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(runner_py)}",
+                    "--grader-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(grader_py)} {{prompt_file}}",
+                    "--output-dir", outdir,
+                ])
             self.assertEqual(rc, 0)
             with open(os.path.join(outdir, "results.jsonl"), encoding="utf-8") as fh:
                 rows = [json.loads(line) for line in fh if line.strip()]
@@ -425,10 +490,11 @@ class EvalRunnerTests(unittest.TestCase):
 
             marker = os.path.join(tmp, "graded")
             errdir = os.path.join(tmp, "err-out")
-            err_rc = er.main([
-                "-c", "none", "-s", "01", "--runner-cmd", "true",
-                "--grader-cmd", f"touch {shlex.quote(marker)}", "--output-dir", errdir,
-            ])
+            with redirect_stdout(io.StringIO()):
+                err_rc = er.main([
+                    "-c", "none", "-s", "01", "--runner-cmd", "true",
+                    "--grader-cmd", f"touch {shlex.quote(marker)}", "--output-dir", errdir,
+                ])
             self.assertEqual(err_rc, 1)
             self.assertFalse(os.path.exists(marker))
             with open(os.path.join(errdir, "summary.md"), encoding="utf-8") as fh:
@@ -438,14 +504,33 @@ class EvalRunnerTests(unittest.TestCase):
             with open(bad_utf8, "w", encoding="utf-8") as fh:
                 fh.write("import sys\nsys.stderr.buffer.write(b'\\xff\\xfe bad\\n')\nsys.exit(1)\n")
             utf8dir = os.path.join(tmp, "utf8-out")
-            utf8_rc = er.main([
-                "-c", "none", "-s", "01",
-                "--runner-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(bad_utf8)}",
-                "--grader-cmd", f"touch {shlex.quote(marker)}", "--output-dir", utf8dir,
-            ])
+            with redirect_stdout(io.StringIO()):
+                utf8_rc = er.main([
+                    "-c", "none", "-s", "01",
+                    "--runner-cmd", f"{shlex.quote(sys.executable)} {shlex.quote(bad_utf8)}",
+                    "--grader-cmd", f"touch {shlex.quote(marker)}", "--output-dir", utf8dir,
+                ])
             self.assertEqual(utf8_rc, 1)
             self.assertFalse(os.path.exists(marker))
             with open(os.path.join(utf8dir, "summary.md"), encoding="utf-8") as fh:
+                self.assertIn("0/1 (1 err)", fh.read())
+
+            gerrdir = os.path.join(tmp, "gerr-out")
+            with redirect_stdout(io.StringIO()):
+                gerr_rc = er.main([
+                    "-c", "none", "-s", "01",
+                    "--runner-cmd", "echo ANSWER",
+                    "--grader-cmd", 'echo "grader boom" >&2; exit 2',
+                    "--output-dir", gerrdir,
+                ])
+            self.assertEqual(gerr_rc, 1)
+            with open(os.path.join(gerrdir, "results.jsonl"), encoding="utf-8") as fh:
+                grows = [json.loads(line) for line in fh if line.strip()]
+            self.assertEqual(len(grows), 1)
+            self.assertEqual(grows[0]["verdict"], "ERROR")
+            self.assertTrue(grows[0]["reason"].startswith("grader:"))
+            self.assertEqual(grows[0]["answer"], "ANSWER")
+            with open(os.path.join(gerrdir, "summary.md"), encoding="utf-8") as fh:
                 self.assertIn("0/1 (1 err)", fh.read())
 
     def test_sigint_and_sigterm_cancel_active_and_queued_jobs(self):

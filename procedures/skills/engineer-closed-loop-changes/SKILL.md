@@ -1,6 +1,6 @@
 ---
 name: engineer-closed-loop-changes
-description: Heavyweight build, repair, and refactor loop for load-bearing or recurring changes—traces the real caller-to-result path, builds the smallest complete slice, proves behavior at the real entry point, and gates on independent review. Use when local patching has failed, defects recur, or tests pass while the real pipeline fails; not for routine edits.
+description: Heavyweight build and repair loop for load-bearing features, multi-module slices, or recurring pipeline failures—traces the real caller-to-result path, builds the smallest complete slice, proves behavior at the real entry point, and gates on independent review. Use for load-bearing changes or when local patching fails and tests pass while the real pipeline fails; not for routine edits.
 ---
 
 # Engineer Closed-Loop Changes
@@ -80,14 +80,14 @@ Run the repository's linters and typecheckers and inspect the diff for net addit
 
 ## 6. Independent review
 
-The author never admits their own load-bearing change. Have a fresh non-author reviewer (using the repository's `independent-reviewer` brief if present, or a read-only non-author review checking target fidelity, evidence, ownership, and whole-system fit) review that exact version (cite diff or `git hash-object`).
+The author never admits their own load-bearing change. Have a fresh non-author reviewer (using the repository's `independent-reviewer` brief if present, or a read-only non-author review checking target fidelity, evidence, ownership, and whole-system fit) review that exact version (cite the commit SHA, or file hashes such as `git hash-object` for uncommitted edits).
 
-For major scope or architecture decisions, run the reviewer's **blind stage** first (pointing it at pre-change code via a disposable `git worktree` at `<base>` or `git show <base>:path`, withholding your plan, code, tests, and rationale, and checking which files it opened), then share the diff and evidence.
+For major scope or architecture decisions, run the reviewer's **blind stage** first (pointing it at pre-change code via a disposable `git worktree` at `<base>`—removing the worktree afterward—or `git show <base>:path`, withholding your plan, code, tests, and rationale, and checking which files it opened), then share the diff and evidence.
 
-- `ADMIT` permits the next step only—it does not certify untested integration, scale, or research claims. Reviewers verify; they do not originate scope, architecture, or the next slice.
-- A `HOLD` becomes repair work when it names a missing load-bearing input, incomprehension, or a violated invariant with a producer-to-consumer trace **or** a distinguishing counterexample; otherwise ask the reviewer to clarify or complete it before editing.
+- `ADMIT` permits the next step only—it does not certify untested integration, scale, or research claims. Reviewers verify; they do not originate scope, architecture, or the next slice. Never pre-judge findings in a reviewer dispatch (no *"do not flag X"*).
+- A `HOLD` becomes repair work when it names a missing load-bearing input, incomprehension, or a violated invariant with a producer-to-consumer trace **or** a distinguishing counterexample; otherwise ask the reviewer to clarify or complete it before editing. Verify each claim against actual code and callers before implementing, pushing back with technical evidence rather than agreeing performatively when a suggestion is wrong or unused.
 - When fixing a finding, prefer removing or simplifying over adding machinery. Escalate findings outside the current slice or dependent on an ambiguous product decision to the user instead of patching locally. If the reviewer prescribed exact replacement code, have a *different* fresh reviewer review the repair.
-- After `ADMIT`, run the exact admitted version at the real consumer (any later edit invalidates admission). If a patch–undo cycle appears, stop editing and return to the raw requirement and earliest divergence.
+- After `ADMIT`, run the exact admitted version at the real consumer if code changed since the last real run or consumer execution was deferred (any later edit invalidates admission). If a patch–undo cycle appears, stop editing and return to the raw requirement and earliest divergence.
 
 ## 7. Report
 

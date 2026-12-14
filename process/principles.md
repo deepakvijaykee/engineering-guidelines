@@ -52,8 +52,11 @@ also adjudicates review findings, they tend to patch symptoms locally.
   code or repository lint/test checks.
 - **Implementer:** builds one slice from its brief, reading neighboring clean
   modules, callers, and callees to match idioms and trace invariants without
-  carrying over legacy structure scheduled for deletion. If a brief is wrong or
-  contradictory, it stops and reports why rather than working around it.
+  carrying over legacy structure scheduled for deletion. The brief's bar is the
+  whole bar: implementers never invent extra gates or spawn duplicate reviewers,
+  and report pre-existing unrelated base issues in one line rather than blocking
+  on them. If a brief is wrong or contradictory, it stops and reports why rather
+  than working around it.
 - **Reviewers** (design, code, codebase): read and report in a fresh context;
   never write product code. Every reviewer reports to the orchestrator, never
   to another reviewer.
@@ -76,10 +79,11 @@ prior owner decisions.
 **Running a role in any coding agent:** run every reviewer and implementer in a
 fresh context that has not seen the author's thread, passing the role file, the
 request, the list of files and decisions changed, literal verification commands
-and output (for code review), and where to write its report. For major scope or
-architectural design reviews, run the **blind stage** in turn 1 *before* sharing
-the proposed design or brief (`core.md` Rule 3). Use a subagent where
-supported; otherwise run a fresh CLI session or ask the owner to open one.
+and output (for code review), and where to write its report—never pre-judging
+findings for a reviewer (no *"do not flag X"*). For major scope or architectural
+design reviews, run the **blind stage** in turn 1 *before* sharing the proposed
+design or brief (`core.md` Rule 3). Use a subagent where supported; otherwise
+run a fresh CLI session or ask the owner to open one.
 
 ## Milestones and slices
 
@@ -99,12 +103,13 @@ supported; otherwise run a fresh CLI session or ask the owner to open one.
 1. **Brief** (orchestrator; shape in `templates.md`): names the real need
    behind every part and lists deleted old code item by item.
 2. **Brief review** (`roles/design-reviewer.md`), before writing code.
-3. **Build** (implementer): reads neighbors first, builds from the brief, writes
-   concise function traces (job, producer-to-use values, real caller or
-   producer of each branch, optional default, and error handler) and *what was
-   not built and why*, runs linters and typecheckers, walks touched files
-   whole, updates affected docs/prose, and verifies real cases against
-   pre-written expectations.
+3. **Build** (implementer): reads neighbors first (pinning outer behavior with
+   a passing check before moving structure on refactors, per `packs/general.md`
+   G19), builds from the brief, writes concise traces for non-obvious branches,
+   optional defaults, error handlers, and lifecycles plus *what was not built
+   and why*, runs linters and typecheckers, walks touched files whole, updates
+   affected docs/prose, and verifies real cases against pre-written
+   expectations.
 4. **Code review** (`roles/code-reviewer.md`).
 5. **Accept** (orchestrator): judged from the code and literal verification
    results themselves, never a summary alone; update slice state and records.
@@ -179,17 +184,14 @@ ready. Every proposal passes design review before reaching the owner.
   with a newly reviewed design—or park it.
 - **Never patch gaps one by one:** place all open findings side by side before
   judging any one, and read the whole target file before editing shared rules.
-- **Keep concepts and terms unified:** a phrase saying "X is also called Y"
-  signals a terminology split to unify, and general concepts stay distinct from
-  concrete instances rather than swapping as synonyms. Express a choice between
-  reasonable behaviors as one named constant or local default beside what it
-  governs, exposing it as a setting only when a real case needs it.
-- **Running code beats stale notes:** probe live behavior before trusting
-  prior summaries, and report and reconcile any disagreement.
+- **Keep general concepts separate from concrete instances:** do not swap a
+  general concept and its first concrete example as synonyms, and expose a
+  choice between reasonable behaviors as a setting only when a real case needs
+  it (otherwise keep one named constant beside what it governs).
 - **Design human-facing output outside-in:** start from the decisions the
-  reader needs to make, read real outputs as a user would, label invented
-  examples as hypothetical, and never claim how the system behaves without
-  running it (reopen approval immediately if a premise proves false).
+  reader needs to make, verify live outputs rather than stale notes, label
+  invented examples as hypothetical, and reopen approval immediately if a
+  premise proves false.
 - **When a product ships instructions or skills read by AI models:** review
   behavioral prompt edits like code, never ask the user for data the system
   already holds, avoid depending on one harness's internal files, and prove

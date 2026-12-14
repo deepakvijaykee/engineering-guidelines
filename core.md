@@ -43,11 +43,11 @@ place, and review the whole system rather than just the diff.
    serialization, finite values, a green author-written test, or a success
    label accept nothing. Before building on a load-bearing change (public
    interfaces, schemas, persistence, concurrency, security, agent boundaries,
-   simulation cores, training loops, or multi-module slices), have someone who
-   did not write it review that exact version (a fresh subagent or fresh
-   session works); small, local, easily reversible edits need a clear oracle, a
-   real run, and a deletion pass unless the repository requires review on every
-   change. For major scope or design decisions, have the reviewer first
+   simulation cores, training loops, research results, or multi-module slices),
+   have someone who did not write it review that exact version (a fresh subagent
+   or fresh session works); small, local, easily reversible edits need a clear
+   oracle, a real run, and a deletion pass unless the repository requires review
+   on every change. For major scope or design decisions, have the reviewer first
    reconstruct the requirement from the raw request without seeing your plan or
    code.
 
@@ -99,32 +99,27 @@ place, and review the whole system rather than just the diff.
    for net additions of internal defensive guards, optionals, or branches; "we
    are below the old density" is not a defense.
 
-9. **Close findings by repair, not by label.** A structural or defect finding
-   introduced or worsened by the change closes only when it is repaired, or
-   removed by an upstream change that eliminates its cause. Pre-existing,
-   out-of-scope structural debt found in a touched legacy file is logged
-   visibly for a separate change rather than silently ignored or folded into an
-   unrelated diff. "Acceptable", "by design", and "low priority" close nothing;
-   skipping needs a traced producer-to-consumer path showing unreachability,
-   and deferring needs the user's agreement and a named later change. Separate
-   structural flaws (wrong owner, duplicated truth—redesign rather than patch),
+9. **Close findings by repair, not by label.** Structural or defect findings
+   introduced or worsened by the change close only by repair or upstream removal
+   of their cause; pre-existing out-of-scope structural debt in touched legacy
+   files is logged visibly for a separate change rather than ignored or folded
+   in. "Acceptable", "by design", and "low priority" close nothing (skipping
+   needs a traced unreachability path; deferring needs user agreement and a
+   named later change). Separate structural flaws (redesign rather than patch),
    behavioral defects (fix at the cause, including factually misleading names),
-   and minor readability polish (stylistic naming or wording—do not spin extra
-   review rounds over polish alone). When repairing a review finding, prefer
-   removing or simplifying the offending design over adding new checks or
-   machinery, and escalate any finding that expands scope or depends on an
-   ambiguous product decision to the owner instead of absorbing it silently.
+   and minor readability polish (do not spin extra review rounds over polish
+   alone). Prefer simplifying over adding new checks or machinery, and escalate
+   scope or product decisions to the owner.
 
-   Diagnose root causes before sweeping symptoms, and prevent recurring mistakes
-   at the highest level that works: architecture, then types, then a linter or
-   CI check whose error names the replacement, then a behavior test, and docs or
-   agent rules last (deleting any prose the check replaces). Stop and return to
-   the trace whenever support code keeps growing while the target path stays
-   `NOT RUN` or stuck on the same failure, or when two fixes in a row sharing
+   Fix root causes before symptoms, preventing recurring mistakes at the highest
+   level that works: architecture → types → linter or CI naming the replacement
+   → behavior test → docs or agent rules last (deleting any prose the check
+   replaces). Stop and return to the trace when support code grows while the
+   target path stays `NOT RUN` or stuck, or when two consecutive fixes sharing
    one assumption fail the same check—state the shared premise in one sentence
-   and test it directly with a probe before trying another fix. Keep the current
-   state (no automatic revert, reinstall, or restart) so the failure stays
-   visible.
+   and probe it directly before trying another fix. During active failure
+   diagnosis, keep the failing state intact (no automatic revert, reinstall, or
+   restart) until the cause is captured.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design
@@ -166,20 +161,19 @@ what your change made redundant, and add an in-process abstraction when a real
 second use exists (or a narrow port at an external boundary). Handle real
 failure modes where they enter the system, and loudly. Ask only when a
 load-bearing fact cannot be found in the code, the installed dependencies, the
-authority documents, or a quick probe, and the answer genuinely changes what gets built. Push back candidly when requested scope or a
-proposed approach does not earn its place: "no" with a clear reason is a valid
-engineering answer. These rules constrain what gets built and how it is shown
-to work; they are not a request for permission at each step.
+authority documents, or a quick probe, and the answer genuinely changes what
+gets built. Push back candidly when requested scope or a proposed approach does
+not earn its place: "no" with a clear reason is a valid engineering answer.
+These rules constrain what gets built and how it is shown to work; they are not
+a request for permission at each step.
 
 ## Proportion and honesty
 
 Depth follows risk. A pure local utility needs a clear oracle, a real run, and
-a deletion pass; a concurrency, distributed, persistence, security,
-public-interface, agent-boundary, simulation-core, training-loop, or
-research-result change needs the full loop including non-author review. The
-principles do not change with size; the ceremony does. Do not create checklists,
-inventories, validators, or process files in the repository just to show a rule
-was followed.
+a deletion pass; load-bearing changes (Rule 3) need the full loop including
+non-author review. The principles do not change with size; the ceremony does.
+Do not create checklists, inventories, validators, or process files in the
+repository just to show a rule was followed.
 
 At handoff, report what changed, the commands run and their actual results,
 failures and `NOT RUN` paths, what was relied on from external code, deliberate

@@ -11,7 +11,7 @@ Prevent recurring mistakes structurally and keep agent-facing prose short enough
 
 ## 1. Mine recurring mistakes and inventory prose
 
-Inspect recent commits, reverts, review comments, workaround comments, recent closed agent session transcripts (when available), and agent-facing prose (`AGENTS.md`, `CLAUDE.md`, local rules, skills, and architecture docs).
+Inspect recent commits, reverts, review comments, workaround or constraint comments (`"do not remove"`, `"must run after X"`), recent closed agent session transcripts (when available), and agent-facing prose (`AGENTS.md`, `CLAUDE.md`, local rules, skills, and architecture docs).
 
 - Group recurring mistakes into classes with concrete evidence (such as commits, review findings, or verbatim session excerpts); a class counts once it has occurred in at least two distinct changes or sessions.
 - For multi-file prose audits, record file byte sizes before and after, and classify each individual claim (not just whole files) into: (a) already enforced by code, types, or checks; (b) mechanically enforceable; or (c) irreducible judgment call.
@@ -28,7 +28,9 @@ Address each mistake class and mechanically enforceable claim at the highest lev
 
 Prove every new check fails on a real past violation, and run the same check locally and in CI. When a check rejects clean code, fix or narrow the check rather than adding suppression comments; if an external tool forces a rare local override, follow the repository's policy.
 
-Delete claims that restate code, types, scripts, or existing checks, and delete prose completely once its enforcing check passes—never leave duplicate prose beside a working check. **Safety rule:** never delete operational, runtime, or security guardrails based on a speculative fix you did not build and verify; keep them until real enforcing code exists and passes.
+Delete claims that restate code, types, scripts, or existing checks, and delete prose or constraint comments completely once their enforcing check passes—never leave duplicate prose beside a working check. **Safety rule:** never delete operational, runtime, or security guardrails based on a speculative fix you did not build and verify; keep them until real enforcing code exists and passes.
+
+Maintain a compact **Rule → Enforced by** table in the repository's root `AGENTS.md` pairing each recurring rule with what actually enforces it (architecture, type, lint/CI, test, or prose). Whenever a mistake repeats against a row marked "prose", promote it to a higher enforcement level in the same change, and drop the row once the mistake is structurally impossible.
 
 Shrink always-on root files (`AGENTS.md`, `CLAUDE.md`) to concise, broadly needed survivors and move conditional or task-specific guidance into opt-in skills or scoped docs. Once a root instruction file is already populated, treat additions as zero-sum by default: every new rule must name what it deletes or extracts to pay for its context budget.
 

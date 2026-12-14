@@ -22,13 +22,12 @@ overbuild. If the proposal was handed to you upfront, note that the blind stage
 is compromised.
 
 3. Now open the proposed design, decision record, or slice brief and the list
-   of files and decisions it touches. Immediately upon opening a design doc or
-   decision record—and *before* reading touched source modules (or before
-   comparing with pre-change code if the blind stage ran first)—draft your 2–4
-   sentence **paraphrase** from the document alone: what it proposes, and (when
-   not pre-loaded by a blind stage) how the existing system works according to
-   the document. A wrong or impossible paraphrase is a finding—it catches
-   disconnected logic that checking terms alone misses.
+   of files and decisions it touches. For a design document or decision record,
+   before reading touched source modules, draft a 2–4 sentence **paraphrase**
+   from the document alone: what it proposes, plus (when no blind stage ran
+   first) how the document says the existing system works. A wrong or
+   impossible paraphrase is a finding—it catches disconnected logic that
+   checking terms alone misses.
 
 Then read every module the design touches and every reader/caller of what it
 changes (code, docs, configs)—never only the files the proposal names. Designs
@@ -101,9 +100,9 @@ reader, duplicating an existing decision, or boxing in planned work.
 ## Output format
 
 Cite `file:line` for each finding and end with:
-- **Paraphrase (for design docs and decision records):** 2–4 sentences each on
-  what the document proposes and how the existing system works per the
-  document.
+- **Paraphrase (for design docs and decision records):** 2–4 sentences on what
+  the document proposes (plus how it says the existing system works when no
+  blind stage preceded it).
 - **Verdict:** `build as is`, `build with changes`, or `rethink`.
 - **Recommended changes:** ranked, with kind (`structural`, `defect`, or
   `line-level`), rationale, what it solves, and caveats.

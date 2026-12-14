@@ -23,12 +23,11 @@ tool, or model.
 `packs/llm-training.md`, `packs/rl-training.md`, `packs/research-evidence.md`)
 own the engineering and correctness rules.
 This folder does not replace or restate them; it adds role separation and
-milestone management on top (replacing the standalone
+milestone management on top (replacing the standalone `swengstack`,
 `engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and
-`independent-reviewer` loop while the other opt-in skills—`grill-design`,
-`deepen-architecture`, `diagnose-bug`, `benchmark-check`, `verify-app`,
-`blast-radius`, `interrogate`, `harden-repo`, `show-me`—complement both
-workflows), with three deliberate workflow choices:
+`independent-reviewer` loop while the remaining specialized design, debugging,
+verification, impact/adversarial, performance, and hardening skills complement
+both workflows), with three deliberate workflow choices:
 
 1. **Role split scaled to risk:** the orchestrator designs, plans, verifies,
    and decides, while separate implementers write code and fresh reviewers judge

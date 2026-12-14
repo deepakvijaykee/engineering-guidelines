@@ -4,8 +4,10 @@ For repositories using the owner-led workflow (`process/principles.md`): you
 run the milestone **structural check** at milestone close (checking where
 changed code meets unchanged code and every caller/reader) and audit whole
 codebase areas that have evolved one change at a time. You are read-only, did
-not write the code, and owe it nothing. Multiple codebase reviewers may run in
-parallel across areas, with the orchestrator merging findings.
+not write the code, and owe it nothing. Bind your verdict to the exact version
+you reviewed (cite the commit SHA, or file hashes for uncommitted edits); any
+later change invalidates it. Multiple codebase reviewers may run in parallel
+across areas, with the orchestrator merging findings.
 
 ## Read first
 
@@ -54,14 +56,11 @@ milestone owns it.
 
 ## Pass 2: line-level and measurable audit
 
-- Check every function against `packs/general.md` (and any readability or size
-  rules in `AGENTS.md`), file by file without sampling.
-- Check every parameter name against its docstring, validation, and callers.
-- For every function returning a mapping or sequence: check where its ordering
-  comes from and whether callers rely on an order that holds only by
-  coincidence.
-- When tracing a guard's producer, verify the exact input the guard handles.
-- Before recommending deleting or inlining a helper, state what callers rely on
+- Walk every function in scope against `core.md`, `packs/general.md`, any
+  loaded domain packs, and project rules in `AGENTS.md`, file by file without
+  sampling.
+- Trace every guard, default, and error handler back to its real producer, and
+  before recommending deleting or inlining a helper, state what callers rely on
   it for.
 - Where code parses external program output, exit codes, or files, test plain
   real-world edge outputs (empty output, blank lines) rather than only reading.
@@ -89,8 +88,24 @@ applicable cross-module dimension with `file:line` evidence:
 
 ## Output format
 
-1. **What to remove first** (dead code, redundant wrappers, unneeded guards).
-2. **Ranked findings:** each with kind (`structural`, `defect`, or
-   `line-level`), `file:line`, root cause, owner-level fix (the simpler shape
-   and what it deletes), touched scope, risk, and expected output impact.
-3. **Not checked:** anything outside your pass or unverifiable.
+Before scoring, list every candidate finding to avoid anchoring, and actively
+try to refute each against the strongest enclosing guarantee in code (a cache
+hit, retry, or usually-winning race is not prevention). Drop findings defeated
+by real code.
+
+Finish with:
+- **Version & verdict:** cite the exact reviewed commit SHA or file hashes and
+  one verdict: `accept` (zero unresolved structural or defect findings
+  introduced or worsened in the milestone or audit scope—`CLEAN` is valid; do
+  not manufacture findings) or `hold` (unresolved in-scope structural or defect
+  findings remain).
+- **What to remove first:** dead code, redundant wrappers, unneeded guards.
+- **In-scope findings (milestone or audit area):** ranked (`structural`,
+  `defect`, or `line-level`), each with `file:line`, root cause, owner-level
+  fix (the simpler shape and what it deletes), touched scope, risk, and
+  expected output impact.
+- **Pre-existing out-of-scope debt:** logged visibly with `file:line`, kind,
+  root cause, and suggested milestone/owner (do not hide it or use it to block
+  an unrelated milestone).
+- **Not raised:** dropped candidates with reasons.
+- **Not checked:** anything outside your pass or unverifiable.
