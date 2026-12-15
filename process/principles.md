@@ -10,7 +10,7 @@ Each adopting project keeps one short **project file (`AGENTS.md`)** at its
 root holding only project-specific facts: goal and domain terms, authority
 documents, coding packs, durable docs and local scratch paths, commands and
 verification setup, operating assumptions, compatibility contracts, one-way
-doors, project-specific reviewer questions, safety rules, and reviewer models.
+doors, project-specific reviewer questions, and safety rules.
 
 ## Key terms
 
@@ -32,10 +32,8 @@ doors, project-specific reviewer questions, safety rules, and reviewer models.
 - **Structural check:** the milestone-closing review run by
   `roles/codebase-reviewer.md` over milestone-touched modules and every
   caller/reader where changed code meets unchanged code.
-- **Deferred backlog:** local untracked list of minor line-level polish items
-  waiting for a concrete **trigger** (such as the next change to a module).
-- **Status summary:** one living local summary for the owner showing current
-  state and everything waiting on them.
+- **Status note:** optional compact local note pointing the owner to open
+  decisions, active milestones, and tracked out-of-slice structural debt.
 
 ## Roles
 
@@ -45,11 +43,11 @@ also adjudicates review findings, they tend to patch symptoms locally.
 - **Owner:** approves each milestone's one-page design and one-way-door
   decisions, settles owner-only questions, and makes every commit. The owner
   never reviews briefs or code and should not be the one catching defects.
-- **Orchestrator:** maintains the design, deferred backlog, owner updates, and
-  status summary. It writes briefs, holds the acceptance bar, probes the system
-  (using throwaway scripts in a scratch folder outside the repository), and
-  makes engineering decisions within approved scope. It never writes product
-  code or repository lint/test checks.
+- **Orchestrator:** maintains the design, owner updates, and any local status
+  note. It writes briefs, holds the acceptance bar, probes the system (using
+  throwaway scripts in a scratch folder outside the repository), and makes
+  engineering decisions within approved scope. It never writes product code or
+  repository lint/test checks.
 - **Implementer:** builds one slice from its brief, reading neighboring clean
   modules, callers, and callees to match idioms and trace invariants without
   carrying over legacy structure scheduled for deletion. The brief's bar is the
@@ -103,15 +101,14 @@ stage** in turn 1 *before* sharing the proposed design or brief (`core.md` Rule
 
 **Each slice follows one cycle:**
 1. **Brief** (orchestrator; shape in `templates.md`): names the real need
-   behind every part and lists deleted old code item by item.
+   behind every part and the obsolete paths or concepts to delete.
 2. **Brief review** (`roles/design-reviewer.md`), before writing code.
 3. **Build** (implementer): reads neighbors first (pinning outer behavior with
    a passing check before moving structure on refactors, per `packs/general.md`
-   G19) and builds from the brief. Writes concise traces for non-obvious
-   branches, optional defaults, error handlers, and lifecycles plus *what was
-   not built and why*. Runs linters and typecheckers, walks touched files
-   whole, updates affected docs/prose, and verifies real cases against
-   pre-written expectations.
+   G19) and builds from the brief. Notes the real basis for non-obvious
+   branches, defaults, error handlers, and lifecycles. Runs linters and
+   typecheckers, walks touched files whole, updates affected docs/prose, and
+   verifies real cases against pre-written expectations.
 4. **Code review** (`roles/code-reviewer.md`).
 5. **Accept** (orchestrator): judged from the code and literal verification
    results themselves, never a summary alone; update slice state and records.
@@ -123,14 +120,19 @@ stage** in turn 1 *before* sharing the proposed design or brief (`core.md` Rule
 - **Defect** (wrong behavior on real input, false user-facing text, factually
   misleading names): fix cleanly at the cause.
 - **Line-level** (stylistic naming, dense-but-true prose, local tidy-ups in
-  correct code): close immediately with a written reason or log in the deferred
-  backlog with a trigger—never spin another implementer round over polish alone.
-- **Out-of-slice findings:** log minor line-level items in the local deferred
-  backlog with a trigger; surface real out-of-slice **structural or defect**
-  findings in the owner update and status summary for milestone assignment or
-  owner-approved deferral (`core.md` Rule 9).
-- A slice needing a third round reopens the milestone design (notify the owner
-  only if the approved design changes).
+  correct code): fold into an already-needed repair round (or apply directly
+  for wording-only doc edits), and otherwise drop—never spin another
+  implementer or review round over polish alone, and never edit reviewed
+  product code after `accept` without re-review.
+- **Out-of-slice findings:** ignore minor line-level polish outside scope;
+  surface real out-of-slice **structural or defect** findings visibly for the
+  owner (assigned to a milestone or deferred with owner agreement, per
+  `core.md` Rule 9).
+- Across repair rounds, hold agreed requirements, prior constraints, working
+  substance, and rejected approaches intact (`core.md` Rule 9). If a slice
+  still surfaces structural or behavioral defects after 2–3 rounds, stop
+  patching and reopen the milestone design (notify the owner if the approved
+  design changes).
 
 **Pace:** probe the codebase before design review so briefs are accurate the
 first time. Parallelize work on disjoint files while keeping shared files and
@@ -148,9 +150,8 @@ Every accepted slice meets five workflow checks on top of `core.md` and `packs/`
    the change can reach (lint/single run for docs; fast tests everywhere shared
    code reaches; expensive runs only where behavior changed); every change to
    user-visible output or file formats is listed for the owner.
-3. Onboarding docs, owner updates, and operator guidance use plain everyday
-   words and explain domain terms at first use; exact tokens a reader must type
-   stay exact.
+3. Owner updates and operator guidance use plain everyday words suited to their
+   reader; exact tokens a reader must type stay exact.
 4. No workaround exists merely to appease a linter (fix the lint rule if it
    rejects clean code).
 5. The code reviewer left no unresolved structural or defect findings
@@ -167,8 +168,8 @@ Every accepted slice meets five workflow checks on top of `core.md` and `packs/`
   approved design.
 
 **Take the whole view before anything reaches the owner:**
-1. What did the owner ask, in their exact words? Is this the smallest change
-   that satisfies it? (An owner's principle is a bar to meet, not a work order.)
+1. What did the owner ask, and what is the smallest change that satisfies it?
+   (An owner's principle is a bar to meet, not a work order.)
 2. What goal does it serve, and what general question is this case an instance
    of (for example, one wrong time-zone display is an instance of where the
    system owns time-zone resolution)?
@@ -180,10 +181,9 @@ Every accepted slice meets five workflow checks on top of `core.md` and `packs/`
 A proposal patching one symptom while its general question stays open is not
 ready. Every proposal passes design review before reaching the owner.
 
-- **Never redesign in a chat reply.** Structured pre-design interviews (such as
-  `grill-design`) settle choices before a design is drafted; once the owner
-  objects to a reviewed design, explain what the objection reveals and return
-  with a newly reviewed design—or park it.
+- **Review revised designs before building:** align briefly with the owner in
+  chat if needed, then update and review the design document rather than
+  building from an unreviewed chat sketch.
 - **Never patch gaps one by one:** place all open findings side by side before
   judging any one, and read the whole target file before editing shared rules.
 - **Keep general concepts separate from concrete instances:** do not swap a
@@ -194,63 +194,59 @@ ready. Every proposal passes design review before reaching the owner.
   reader needs to make, verify live outputs rather than stale notes, label
   invented examples as hypothetical, and reopen approval immediately if a
   premise proves false.
-- **When a product ships instructions or skills read by AI models:** review
-  behavioral prompt edits like code, never ask the user for data the system
-  already holds, avoid depending on one harness's internal files, and prove
-  changed skills with a fresh model in an isolated workspace on a realistic
-  request that does not name the tested feature.
 
 ## Reviewing
 
 Detailed per-role checklists live in `roles/design-reviewer.md`,
 `roles/code-reviewer.md`, and `roles/codebase-reviewer.md`. Across all roles:
-- **Independence:** read code directly; never read another reviewer's report or
-  the implementer's build report first. Learn what changed from the list of
-  touched files and decisions—walking touched files whole—rather than skimming
-  only git diffs.
-- **Cadence:** slice review covers every touched file plus every caller/reader;
+- **Independence:** read touched code whole before reading another reviewer's
+  report or the implementer's build report. Use `git diff` or history to check
+  scope and intent, never as a substitute for reading the surrounding code.
+- **Cadence:** slice review covers touched files plus their callers/readers;
   milestone close runs `roles/codebase-reviewer.md` as the widened structural
   check; whole-codebase review runs on owner request or once cumulative changes
-  cover most of the codebase (record the last full-review commit in the design;
-  split areas in parallel, using two different strong models when available).
-- **Evidence and subtraction:** every review lists *what to remove* alongside
-  what to fix (including fields or prose left unused when removing a reader).
-  Drop unsubstantiated internal hypotheticals (inputs no real internal step
-  produces—never using this filter to dismiss entry validation `G5` or
-  untrusted-boundary security `G26`). Zero findings (`CLEAN`) is a valid
-  outcome; do not cap findings artificially or manufacture findings to look
-  thorough.
+  cover most of the codebase (split areas in parallel, using different strong
+  models when available).
+- **Evidence, assumptions, and subtraction:** every review lists *what to
+  remove* alongside what to fix (including fields or prose left unused when
+  removing a reader). Apply symmetrical discipline: flag unrequested additions,
+  unrequested backward-compatibility shims, and code written for unrealistic or
+  out-of-envelope scenarios as structural overbuild, while dropping
+  unsubstantiated internal hypotheticals and never demanding code for scenarios
+  already ruled out by stated operating assumptions (unless crossing them
+  causes silent corruption or breaches a trust boundary—never using this filter
+  to dismiss entry validation `G5` or untrusted-boundary security `G26`). Zero
+  findings (`CLEAN`) is a valid outcome; do not cap findings artificially or
+  manufacture findings to look thorough.
 
 ## What reaches the owner, records, and safety
 
 - **Before work:** one-page milestone design (with any one-way-door decision
   records). **After work:** closing summary covering what changed and passed,
   structural check outcome, visible behavior or stale-output changes, any
-  out-of-slice structural or defect findings, and every autonomous orchestrator
-  decision with its reason (include autonomous decisions in every owner update).
+  out-of-slice structural or defect findings, and material autonomous
+  orchestrator decisions with their reasons.
 - **Three tests before asking the owner:** (1) *it really happens* in the real
   workflow or crosses an untrusted boundary (concrete evidence, not a
   speculative internal probe); (2) *it changes what gets built*; (3) *only the
   owner can settle it* (not answerable from code, docs, or a probe). Decide
-  anything failing these tests in the simplest way and record it under
-  autonomous decisions.
+  anything failing these tests in the simplest way and note material calls in
+  the owner update.
 - **Respect stated requirements and attribution:** build for what the owner
-  decided (never reopen a settled requirement as options when hard); quote the
-  owner's exact words with dates beside rules they establish in the design,
-  decision records, and briefs, and never attribute reviewer or tool output to
-  the owner. Confirm scope before widening an approval or objection; a
-  clarifying answer is not an approval (record a decision only when the owner
-  states it).
+  decided (never reopen a settled hard requirement as options), distinguish
+  explicit owner requirements from agent or reviewer judgment, and never
+  attribute reviewer or tool output to the owner. Confirm scope before widening
+  an approval or objection; a clarifying answer is not an approval.
 - **Records:** keep durable architecture (`design.md` and one-way-door decision
-  records) in version-controlled `docs/`; keep ephemeral session working state
-  (slice briefs, deferred backlog, living status summary) in the gitignored
+  records) in version-controlled `docs/`; keep ephemeral session scratch (slice
+  briefs and any compact status note pointing to `docs/`) in the gitignored
   folder named in `AGENTS.md`. Start every session by reading `AGENTS.md` and
   current records; end by leaving them current. Sharpen existing rules when
   failures recur rather than bolting on incident rules, and never edit a copied
   `.guidelines/` folder directly.
-- **Standing safety rules:** follow `packs/general.md` G24 on secrets; delete
-  only files you created yourself—verify the resolved path first, keep
-  throwaway work in a fresh scratch folder, and never run unquoted-variable or
-  broad wildcard deletes; keep destructive deletes/moves separate from other
-  work; give every subagent the same rules; never stage, commit, or push
-  without the owner's explicit direction.
+- **Standing safety rules:** follow `packs/general.md` G24 on secrets; never
+  delete outside the task's scoped files or your own scratch folder—verify the
+  resolved path first, never run unquoted-variable or broad wildcard deletes,
+  and keep destructive file operations separate from routine edits; give every
+  subagent the same rules; never stage, commit, or push without the owner's
+  explicit direction.

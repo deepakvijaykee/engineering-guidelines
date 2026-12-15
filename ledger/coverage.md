@@ -32,8 +32,8 @@ in some way; the **Conflicts** section explains how.
 | `core-why` | `core.md` § Why these rules exist |
 | `core-P` | `core.md` § Proportion and honesty, first paragraph (depth follows risk; no process artifacts) |
 | `core-H` | `core.md` § Proportion and honesty, handoff paragraph (report honestly; `COMPLETE` only when the path works) |
-| `core-W` | `core.md` § Where detail lives (project authority documents own domain meaning) |
-| `G1`–`G30` | `packs/general.md` |
+| `core-W` | `core.md` § Project authority and loaded packs (project authority documents own domain meaning) |
+| `G1`–`G31` | `packs/general.md` |
 | `L1`–`L27`, `L-pre` | `packs/llm-training.md` rules and its preamble (version-specific facts live in project notes) |
 | `R1`–`R22` | `packs/rl-training.md` |
 | `E1`–`E19` | `packs/research-evidence.md` |
@@ -441,7 +441,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 |---|---|---|
 | Preamble: principles only | No paths, versions, or dates; concrete anchors live in project notes. | kept: L-pre |
 | Core rule: refinement, not accretion | Fix the traced failure; ask whether it must exist; prefer deletion. | kept: core-7, core-9 |
-| §1 Typed obligations | Quantity needs measurement, "all" enumeration, method derivation, shape precedent. | kept: G1 |
+| §1 Typed obligations | Quantity needs measurement, "all" enumeration, method derivation, shape precedent. | kept: G1 (shape precedent retired as overfit — see §5 below) |
 | §1 Backward obligations | A change re-opens obligations of everything depending on it. | kept: G3, G21 |
 | §1 No claim without evidence | "Probably" and "never overridden" are hypotheses until verified. | kept: G1 |
 | §2 Restate concretely | Turn vague reports into exact configuration, path, and failure. | kept: G2 |
@@ -463,10 +463,10 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §5 No placeholder code in plans | Plan snippets are complete or marked as sketches. | dropped: plan-format rule; plans are not repository artifacts |
 | §5 Invariants at every entry point | Enumerate callers and entry points before claiming an invariant. | kept: G1 |
 | §5 Effect analysis traces | Boundary arithmetic, type lattice, lifecycle walk, cadence map before handoff. | dropped: not carried — see Gap 5 |
-| §5 Framework precedent | Read how a mature framework solves the shape; absence counts against invention. | kept: G1 |
+| §5 Framework precedent | Read how a mature framework solves the shape; absence counts against invention. | kept: G1, G13 (read installed source and prefer standard library; "absence counts against invention" dropped as overfit to mature frameworks) |
 | §5 Labels are claims | Walk the happy path against labels like "runs once per step". | dropped: not carried — see Gap 5 |
 | §6 Why guards accumulate | Fluent generation defaults to guards; the gate selects discipline. | kept: core-why |
-| §6 Five guard questions | Unrepresentable, producer-possible, silent to loud, precedent, deletes more. | kept: G4 |
+| §6 Five guard questions | Unrepresentable, producer-possible, silent to loud, precedent, deletes more. | kept: G4 (precedent retired as overfit, matching §5 above; deletes more folded into consolidating repeated downstream checks) |
 | §6 Four guard routes | Restructure, document contract, write nothing, or check once at boundary. | kept: G4 |
 | §6 One gate per axis | Two fields of one constraint are one gate. | kept: G5 |
 | §6 Raise, not assert | Fail loud through an explicit raise. | kept: G6 |
@@ -718,7 +718,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Remedy-weight tags | Mechanical, design, and user tags drive escalation. | dropped: tied to the batch-fix instrument; method questions go to owners (core-10) |
 | Finding format | Symptom, source, consequence, remedy including what it deletes. | procedure: independent-reviewer |
 | Scope ladder | Named files, working diff, campaign diff, whole tree. | dropped: superseded by whole-system review (core-8) |
-| Trajectory line | Round-over-round finding counts in a progress log. | dropped: superseded by diff-scoped trend metrics (core-8) |
+| Trajectory line | Round-over-round finding counts in a progress log. | dropped: superseded by linters, typecheckers, and periodic whole-area audits (core-8) |
 | Reviews never edit | Review instruments are read-only. | procedure: independent-reviewer |
 | Never weaken or auto-revert | No weakened tests or auto-revert to green; classify failures to root cause. | kept: core-1, core-9 |
 
@@ -991,7 +991,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Blind hypothesis portfolio | Small read-only portfolio without the favored route; each returns a discriminator. | procedure: orchestrate-closed-loop-work |
 | Sanitized blind dispatch | Withhold proposals and tests; exposed workers need a fresh context. | procedure: orchestrate-closed-loop-work |
 | Handoff from the current edge | Goal, objective, capability, authorities, pre-state, environment, stops, returns. | procedure: orchestrate-closed-loop-work |
-| Preimage binding | Make prior bytes of control files recoverable before changing them. | procedure: orchestrate-closed-loop-work |
+| Preimage binding | Make prior bytes of control files recoverable before changing them. | procedure: orchestrate-closed-loop-work (dirty-edit protection kept; explicit preimage backup ritual retired) |
 | Discovery before write grant | Delegated mutation: read-only closure first, then a separate write grant. | procedure: orchestrate-closed-loop-work |
 | Explicit constraints | Render load-bearing constraints, exact command, environment, side effects. | procedure: orchestrate-closed-loop-work |
 | Reapply corrections | Worker conclusions contradicting corrections are rejected despite PASS. | procedure: orchestrate-closed-loop-work |
@@ -1050,7 +1050,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 
 | Unit | Paraphrase | Disposition |
 |---|---|---|
-| plan-schema: capsule schema | Immutable JSON capsule with terminal, corrections, state, progress, residuals. | dropped: superseded by the compact continuity record (orchestrate-closed-loop-work) |
+| plan-schema: capsule schema | Immutable JSON capsule with terminal, corrections, state, progress, residuals. | dropped: superseded by the compact continuity note (orchestrate-closed-loop-work) |
 | plan-schema: phases and stop states | Named phases and hold states. | dropped: superseded vocabulary (orchestrate-closed-loop-work) |
 | plan-schema: empty product without execution | Discovery never promoted by tests, labels, or packets. | kept: core-7 |
 | plan-schema: approach families | Task-local, not a durable registry; reopen only on causal novelty. | procedure: orchestrate-closed-loop-work |
@@ -1515,7 +1515,7 @@ Applied after this map was built:
 | Gap 18 | G11: reuse the repository's established shapes. |
 | Gap 19 | G8: merges never let missing markers overwrite values. |
 | Gap 20 | `orchestrate-closed-loop-work`: ask before hard-to-reverse or external actions unless already authorized. |
-| Conflict 1 | Kept proportional review; core-8 now restores per-file review when the structural trend rises between integration points. |
+| Conflict 1 | Kept proportional review; core-8 now tightens review to every coherent change when net internal guards, optionals, or branches keep rising between integration points. |
 | Conflict 5 | L11–L14 apply once resume, publication, or a new-process consumer is a current requirement. |
 | Conflict 6 | E1: confirmatory runs take every behavior-affecting value from the run configuration; code holds no experiment defaults. |
 | Conflict 7 | L22: fallbacks should be rare; every declared one is counted. |

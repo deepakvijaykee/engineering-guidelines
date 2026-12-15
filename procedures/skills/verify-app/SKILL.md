@@ -28,20 +28,20 @@ If the checkout does not build or start as-is, fix or report that first—a skil
 Write valid YAML frontmatter (`name: verify-<app>` and a concise `description` naming the app, surface, and when to use it) and six concrete sections grounded in what you observed (no placeholders):
 
 - **Launch:** exact command starting from an empty data directory (including migrations and seed data), plus how to tell the app is *usable*, not merely accepting connections. For short-lived CLIs or TUIs, build or install once and run each drive in an isolated PTY or `tmux` session.
-- **Doctor:** one read-only check confirming the instance is healthy—serving the current build (not a stale process left on the port; verify both an addition and a removal when confirming a new build), port owned by this run, and auth valid.
+- **Doctor:** one read-only check confirming the instance is healthy—serving the current build (not a stale process left on the port), port owned by this run, and auth valid.
 - **Drive:** real selectors, commands, or routes from the repository, preferring stable handles (ARIA labels, data attributes, prompt strings, flags, route paths) over coordinates or fragile order.
-- **Evidence:** what artifacts to capture and where they live. Exercise the real user path (not internal setters or test-only endpoints), capture both action and resulting state plus real side effects (files, rows, events), and mock only at existing external boundaries. For dry-run modes, verify by observation what they actually skip (network, files, git refs) instead of trusting the flag name.
+- **Evidence:** what artifacts to capture and where they live. Exercise the real user path (not internal setters or test-only endpoints), capture both action and resulting state plus real side effects (files, rows, events), and mock only at existing external boundaries.
 - **Cleanup:** tear down only processes and scratch state started by this run (never kill by broad process name), and leave proof artifacts intact at their named location.
 - **Helpers:** make any helper script shipped with the skill executable and show its exact invocation in `SKILL.md`.
 
-## 3. Seed the feature map
+## 3. Document key journeys
 
-Create `verify-<app>/features/README.md` indexing the top 3–5 user-facing features, plus one concise file per feature with four headings: `Sub-features`, `How to reach it`, `Driving it`, and `Gotchas`.
+Record the top user-facing journeys—how to reach them, how to drive them, and any preconditions or gotchas. Keep them inline in `SKILL.md` for small apps, or split into a `features/` folder only when the app is large enough to need it.
 
-If seed data lacks a precondition a journey requires, let the journey fail and document the missing precondition under `Gotchas`—never weaken a journey to make it pass.
+If seed data lacks a precondition a journey requires, let the journey fail and document the missing precondition—never weaken a journey to make it pass.
 
 ## 4. Prove the skill before handing it over
 
-Execute the generated skill end to end once: launch, doctor, drive one mapped feature, capture proof, and clean up (also running cleanup after any failed attempt so no stray processes remain). Confirm the proof artifacts still exist after cleanup. A generated skill that has never run is a draft, not a deliverable.
+Execute the generated skill end to end once: launch, doctor, drive one documented journey, capture proof, and clean up (also running cleanup after any failed attempt so no stray processes remain). Confirm the proof artifacts still exist after cleanup. A generated skill that has never run is a draft, not a deliverable.
 
 If you proved it in a stand-in environment (such as a container or local stack) rather than the real target, list every setup step the stand-in satisfied that the target will not; those steps remain `NOT RUN` until verified on the real target.

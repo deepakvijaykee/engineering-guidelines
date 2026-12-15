@@ -51,14 +51,18 @@ place, and review the whole system rather than just the diff.
    reviewer first reconstruct the requirement from the raw request without
    seeing your plan or code.
 
-4. **Trace before you guard.** Follow each value or resource across its full
-   life—who creates it, what states it can actually be in at each line, and who
-   ends it—checking project code, installed dependency source, a probe, then
-   asking. Every branch, optional default, and error handler needs a real
-   caller, producer, or failure mode—never guesswork or cleanup for a state
-   earlier code already ruled out. State that basis in review notes, and add a
-   standalone invariant comment in code only when non-obvious. "I wasn't sure"
-   is the reason to trace, not a reason to guard.
+4. **Trace before you guard.** Enforce a hard shell at external and untrusted
+   boundaries—validate and parse inputs once into valid domain types, enforce
+   security and integrity checks proactively in code, and fail loudly on real
+   runtime or I/O errors—then trust your own types and callers inside. Follow
+   each value or resource across its full life (who creates it, what states it
+   can actually be in at each line, and who ends it), checking project code,
+   installed dependency source, a probe, then asking. Every internal branch,
+   optional default, and error handler needs a real caller, producer, or
+   failure mode—never guesswork or cleanup for a state earlier code already
+   ruled out. State that basis in review notes, and add a standalone invariant
+   comment in code only when non-obvious. "I wasn't sure" is the reason to
+   trace, not a reason to guard.
 
 5. **One owner per fact or resource.** Each mutable fact has one writer, one
    mutation path, and one place it is published; each resource (process, file,
@@ -85,9 +89,13 @@ place, and review the whole system rather than just the diff.
    passes, walk what you wrote and try deleting or simplifying every new helper,
    branch, optional default, and error handler while holding that evidence
    fixed; keep only what real boundaries, clean ownership, or single-pass human
-   readability need. Nothing is built for a future caller: no flags, registries,
-   compatibility branches, or placeholder state until a current caller needs
-   them.
+   readability need. Resolve unrealistic or out-of-envelope scenarios by stating
+   an acceptable operating assumption (adding one loud fail-fast boundary check
+   only if crossing it would fail silently or breach trust), never by writing
+   speculative handling code. Skip backward compatibility unless explicitly
+   requested or declared in project contracts, and build nothing beyond what
+   was agreed—no speculative flags, registries, shims, or unrequested extras
+   (note useful extra ideas at handoff instead of slipping them into the diff).
 
 8. **Review the whole, not the diff.** Per-change review is blind to
    accumulation. At integration points (a subsystem first runs, before it
@@ -96,8 +104,10 @@ place, and review the whole system rather than just the diff.
    governs each transition, where each value is validated. Anything that cannot
    be explained is the finding. In every review, list what to remove alongside
    what to fix. Run the project's linters and typecheckers and check each diff
-   for net additions of internal defensive guards, optionals, or branches; "we
-   are below the old density" is not a defense.
+   for net additions of internal defensive guards, optionals, or branches ("we
+   are below the old density" is not a defense); if they keep rising between
+   integration points, tighten review to every coherent change before building
+   on it.
 
 9. **Close findings by repair, not by label.** Structural or defect findings
    introduced or worsened by the change close only by repair or upstream removal
@@ -107,9 +117,11 @@ place, and review the whole system rather than just the diff.
    unreachability path, and deferring needs the owner's agreement and a named
    later change. Redesign structural flaws rather than patching them, fix
    behavioral defects (including misleading names) at their cause, and do not
-   spin extra review rounds over readability polish alone. Prefer simplifying
-   over adding new checks or machinery, and escalate scope or product decisions
-   to the owner.
+   spin extra review rounds over readability polish alone. Across repair rounds,
+   hold agreed requirements, prior constraints, working substance, and rejected
+   approaches intact—never silently drop working parts or over-correct 180° to
+   appease the latest critique. Prefer simplifying over adding new checks or
+   machinery, and escalate scope or product decisions to the owner.
 
    Fix root causes before symptoms, preventing recurring mistakes at the highest
    level that works: architecture → types → linter or CI naming the replacement
@@ -120,7 +132,9 @@ place, and review the whole system rather than just the diff.
    behavioral defects. Record the failed premise or verified facts, probe any
    open premise, and rethink the design from the root. During active diagnosis,
    keep the failing state intact (no automatic revert, reinstall, or restart)
-   until the cause is captured.
+   until the cause is captured—or during an active user-facing outage, capture
+   minimal forensic state (logs, metrics, version) first and then contain
+   impact.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design
@@ -160,11 +174,13 @@ Within the task's scope, the design is yours: choose the representation,
 restructure code your change touches when that gives the simpler form, delete
 what your change made redundant, and add an in-process abstraction when a real
 second use exists (or a narrow port at an external boundary). Handle real
-failure modes where they enter the system, and loudly. Ask only when a
-load-bearing fact cannot be found in the code, the installed dependencies, the
-authority documents, or a quick probe, and the answer genuinely changes what
-gets built. Push back candidly when requested scope or a proposed approach does
-not earn its place: "no" with a clear reason is a valid engineering answer.
+failure modes where they enter the system, and loudly. Ask when a genuine gap
+or load-bearing fact cannot be found in the code, the installed dependencies,
+the authority documents, or a quick probe, and the answer materially changes
+what gets built—discuss and resolve it rather than filling the gap with
+imagined complexity or speculative branches. Push back candidly when requested
+scope or a proposed approach does not earn its place: "no" with a clear reason
+is a valid engineering answer.
 These rules constrain what gets built and how it is shown to work; they are not
 a request for permission at each step.
 

@@ -74,9 +74,11 @@ these rules protect its implementation.
   re-sync the reference model. *Why:* the same word "reverse-KL" meant a
   trust-region penalty in one codebase and a true reference in another; a
   deep-copied reference drifted silently on resume.
-- **R11 Keep truncated-support losses honest.** If a loss restricts to a top-k
-  support, do not renormalize away the omitted mass when that mass is what is
-  being studied; reverse-KL gives zero gradient outside the student's support.
+- **R11 Keep truncated or masked objectives honest.** Do not silently
+  renormalize or drop probability support in a way that alters the stated
+  objective (for example, renormalizing away omitted mass when studying
+  truncated support, or assuming reverse-KL gives gradient outside the
+  student's support).
 
 ## Groups, sampling, and curricula
 

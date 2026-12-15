@@ -23,7 +23,7 @@ For a quick user-requested ballpark, one run is enough: still verify checks 4 (e
 2. **Was every side tuned fairly?** Run each side like production: release builds, production flags, batching, connection pools, realistic cache warmth, and identical versions and data. If one side runs on slow defaults (debug build, per-row commits, missing index), tune it before picking a winner.
 3. **Did it break physical or arithmetic limits?** Check throughput against disk/network/memory bandwidth, ops/sec against core count, and speedup against Amdahl's law (removing a 10% stage yields at most ~11% total speedup). Numbers past limits mean you measured a cache, a no-op, or a bug.
 4. **Did it error?** Count non-success responses, exceptions, and retries, and check that outputs are valid—not merely present. Fast rejections and slow retries both distort numbers.
-5. **Does it reproduce?** Run at least 5 alternating trials per side (`A, B, A, B, ...`) so warmup, lazy initialization, caches, and drift favor neither. Report median and spread (range or interquartile range); a gap smaller than run-to-run variation is no measurable difference.
+5. **Does it reproduce?** Run alternating trials per side (`A, B, A, B, ...`) so warmup, lazy initialization, caches, and drift favor neither—at least 5 per side for fast benchmarks, fewer only when each run is genuinely expensive (state the run count). Report median and spread (range or interquartile range); if spread is tight and the gap falls within it, report **no measurable difference**; if noise is too wide (or runs too few) to resolve the target claim, report **inconclusive**.
 6. **Does it matter end to end?** Pair any microbenchmark with the real end-to-end path under realistic data sizes and concurrency, and state the micro component's share of total latency or cost.
 7. **Did the work actually happen?** Confirm the timed region really ran the work: requests reached the server, bytes flushed, lazy generators or futures completed, asynchronous GPU or accelerator kernels synchronized before stopping the timer, and the compiler or runtime did not discard unused results.
 
@@ -35,4 +35,4 @@ Once the limiter is known, try fixes in order from cheapest to costliest: skip u
 
 - Lead with the verdict: **faster**, **slower**, **no measurable difference**, or **inconclusive**.
 - State the number with unit, run count, spread, and the named limiter (for example, `p50 41 ms -> 33 ms, median of 7 alternating runs, range 32–35 ms, limited by single-core JSON parsing`).
-- Call the verdict **inconclusive** and name the gap whenever you claim a difference without naming the limiter, left one side untuned, or skipped checks 4 or 7.
+- Call the verdict **inconclusive** and name the gap whenever one side was left untuned, checks 4 or 7 were skipped, noise is too wide or runs too few to resolve the target claim, or you claim an optimization or diagnose a no-op without naming the limiter.

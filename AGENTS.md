@@ -42,7 +42,7 @@ grounded in root causes rather than symptom patches.
 ## Workflow routing, static checks, and review
 
 - **Entry workflow:** for non-trivial changes in this repository, invoke the `swengstack` skill (when installed via `./install.sh user`) so the right workflow and verification gates run.
-- **Non-author review:** load-bearing changes to `install.sh`, `evals/run.py`, `tests/test_repo.py`, `core.md`, `packs/`, `process/`, `procedures/`, or `templates/` require a post-green deletion and branch audit followed by a fresh read-only non-author review (`procedures/agents/independent-reviewer.md`) bound to the exact reviewed version (commit SHA, or file hashes for uncommitted edits).
+- **Non-author review:** load-bearing changes to `install.sh`, `evals/run.py`, `tests/test_repo.py`, `core.md`, `packs/`, `process/`, `procedures/`, or `templates/` require a post-green deletion and branch audit followed by a fresh read-only non-author review (`procedures/agents/independent-reviewer.md`) on the exact reviewed code (commit SHA when committed, or the reviewed diff; any later edit invalidates admission).
 - **Static check and verification command** (must exit `0` with zero warnings, regardless of who ran the session or which skill fired):
   ```bash
   bash -n install.sh && PYTHONDONTWRITEBYTECODE=1 python3 -W error -O -m unittest tests/test_repo.py -v

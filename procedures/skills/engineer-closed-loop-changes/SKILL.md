@@ -20,7 +20,7 @@ Before picking files, collect every active requirement from:
 - governing repository docs (`AGENTS.md`, tool instructions, design docs);
 - real callers and consumers, the original producer of each value (including installed dependency source), and facts observed by running the code.
 
-Give each requirement one status: delivered now, deferred to a named later slice (never silently dropped, and gets no placeholder code now), in conflict (take back to the user), or withdrawn by the user. Plans, tests, fixtures, comments, and field names are not sources of truth—trace through them to whoever defines the value.
+Account for every requirement: deliver it now, name where deferred work belongs (never silently dropping it or scaffolding placeholders now), take conflicts back to the user, or note anything the user withdrew. Plans, tests, fixtures, comments, and field names are not sources of truth—trace through them to whoever defines the value.
 
 ## 2. Trace the real path
 
@@ -33,15 +33,17 @@ real caller → accepted inputs → transformations → candidate state/artifact
 
 Walk backward from the result and forward from the real entry point until they meet. Scope work to everything that can affect the result, regardless of directory; nearby code with its own independent output is out of scope.
 
+Before choosing a shape, check the repository's ownership map, existing helpers and idioms, and recent `git log` history on touched files. Reuse sound established patterns rather than inventing parallel ones (never copy broken workarounds or legacy rot into new code). If the seam has accumulated repeated recent fixes or fitting the requirement onto the current model forces mode flags, special cases, or cross-module glue, land a pinned preparatory reshape (or redesign the owning abstraction) first instead of bolting on.
+
 Preserve every property the consumer relies on:
 - identity and join keys (an identifier means only what its producer established);
 - units, meaning, counts, order, grouping, and allowed aggregations;
 - failure semantics, ownership, publication point, lifetimes, clocks, and execution boundaries;
 - resource cost at real I/O and collection boundaries.
 
-Classify each piece of state as immutable input, step-local value, committed cross-step state, or derived output. Make cross-step feedback explicit owned state rather than smuggling it through callback order, back-references, "last seen" fields, or optional collaborators.
+Make cross-step state and feedback explicit owned state rather than smuggling it through callback order, back-references, "last seen" fields, or optional collaborators.
 
-When a load-bearing detail remains unknown after reading the owner, call path, and installed dependency source—and running a distinguishing probe—**stop and ask**. Never paper over it with a fallback, flag, or guard.
+When a genuine gap or load-bearing detail remains unknown after reading the owner, call path, and installed dependency source—and running a distinguishing probe—**stop and ask** to resolve it rather than filling the gap with imagined complexity, fallback branches, or guards. Resolve unrealistic or out-of-envelope scenarios with a stated operating assumption (adding one loud fail-fast boundary check only if crossing it fails silently or breaches trust), not speculative handling code.
 
 ## 3. Choose the simplest structure that fits the path
 
@@ -54,16 +56,15 @@ Move down this list only under present pressure:
 5. separate file: distinct owner, lifecycle, or independently consumed result
 6. shared interface or port: a second in-process variant runs today, or a single external/remote boundary needs isolation to keep core domain logic pure and testable
 
-Build one complete form first; add variants, flags, or compatibility branches only when a real caller needs them.
+Keep pure domain logic separate from outer I/O and orchestration from the first slice, translating storage or third-party SDK records into domain types at the boundary. Build one complete form first, skipping backward compatibility unless explicitly requested or declared in project contracts; add variants, flags, or extra behaviors only when a real caller or agreed requirement needs them (note useful extra ideas at handoff instead of slipping them into the diff).
 
-Quality words select between designs the path already needs; they never justify extra machinery: **correct** (exact required meaning), **robust** (real trust-boundary failures have owned, typed handling), **scalable** (work, memory, and I/O fit real scale), **simple** (no simpler construct meets the same path and readability bar), and **extensible** (a future variant can be added locally, without dormant branches now).
+Quality words select between designs the path already needs; they never justify extra machinery—never invoke "robust", "scalable", or "extensible" to add unrequested hooks, flags, or layers.
 
 ## 4. Freeze the check before writing code
 
 Before editing production code, write down:
 - the outcome the real consumer (a user command, downstream job, or published artifact—not just a test) should see, in the user's words, along with the prior behavior or capability that must stay intact;
-- an oracle derived independently of the implementation;
-- one realistic **underbuild** (drops a requirement) and one realistic **overbuild** (adds unrequested machinery);
+- an oracle derived independently of the implementation, plus one realistic wrong implementation the check must reject (for scope or design decisions, also name a realistic underbuild and overbuild);
 - the exact command, working directory, and environment that will prove it.
 
 Run the existing failing path first when possible. Derive cases from real producer/consumer variation. When evidence and code disagree, find which one is wrong before editing source.
@@ -71,24 +72,23 @@ Run the existing failing path first when possible. Derive cases from real produc
 ## 5. Implement one complete vertical slice
 
 Change the smallest coherent vertical set of files that delivers a working path end to end, and never leave the tree half-changed between reviews. Exercise the real entry point early, then confirm:
-- **required change:** expected result appears, and the underbuild would fail;
+- **required change:** expected result appears, and the named wrong implementation would fail;
 - **existing behavior intact:** prior behavior, identity, meaning, state, and resource bounds hold, without weakening or deleting frozen checks or assertions to turn verification green;
-- **reachability and scope:** every kept construct runs and the overbuild is absent;
-- **deletion pass:** walk every new layer, wrapper, helper, branch, optional default, error handler, and cleanup path against actual callers and value states—deleting, inlining, or merging any unneeded indirection, split ownership, or unreachable state whenever evidence, real boundaries, ownership, meaning, and single-pass readability hold.
+- **reachability and scope:** every kept construct runs and nothing was built beyond the agreed scope or stated operating assumptions (no unrequested extras or compatibility shims);
+- **deletion pass:** walk every new layer, wrapper, helper, branch, edge-case handler, optional default, error handler, and cleanup path against actual callers, agreed scope, and value states. Keep hard external and security boundary checks, and delete, inline, or merge speculative internal guards, out-of-envelope branches, unneeded indirection, split ownership, or unreachable state whenever evidence, real boundaries, ownership, meaning, and single-pass readability hold.
 
-Run the repository's linters and typecheckers and inspect the diff for net additions of internal defensive guards, internal optionals, broad exception handlers, or private reach-throughs. Keep scratch experiments outside the repository.
+Run the repository's linters and typecheckers, inspect the diff for net additions of internal defensive guards, internal optionals, broad exception handlers, or private reach-throughs, and update the repository's architecture or ownership map when owners or boundaries move. Keep scratch experiments outside the repository.
 
 ## 6. Independent review
 
-The author never admits their own load-bearing change. Have a fresh read-only non-author reviewer review that exact version—citing the commit SHA, or file hashes such as `git hash-object` for uncommitted edits—using the repository's `independent-reviewer` brief if present (otherwise checking target fidelity, evidence, ownership, and whole-system fit).
+The author never admits their own load-bearing change. Dispatch a fresh read-only non-author reviewer on the exact code (commit SHA when committed, or the reviewed diff/files; any later edit invalidates admission)—using the repository's `independent-reviewer` brief if present, and otherwise checking target fidelity, symmetrical overbuild and operating-assumption discipline, failing evidence, ownership, and whole-system fit for an explicit `ADMIT` or `HOLD` verdict. Never pre-judge findings in the dispatch (no *"do not flag X"*).
 
-For major scope or architecture decisions, run the reviewer's **blind stage** first before sharing your plan, code, tests, or rationale. Point the reviewer at pre-change code via `git show <base>:<path>` or a disposable `git worktree` at `<base>` (removing the worktree afterward), check which files it opened, and only then share the diff and evidence.
+For major scope or architecture decisions, run the reviewer's **blind stage** first—giving it only the raw request, governing docs, and pre-change code while withholding your plan, diff, tests, and rationale—and only then share the change and evidence.
 
-- `ADMIT` permits the next step only—it does not certify untested integration, scale, or research claims. Reviewers verify; they do not originate scope, architecture, or the next slice. Never pre-judge findings in a reviewer dispatch (no *"do not flag X"*).
-- A `HOLD` becomes repair work when it names a missing load-bearing input, incomprehension, or a violated invariant with a producer-to-consumer trace **or** a distinguishing counterexample; otherwise ask the reviewer to clarify or complete it before editing. Verify each claim against actual code and callers before implementing, pushing back with technical evidence rather than agreeing blindly when a suggestion is wrong or unused.
-- When fixing a finding, prefer removing or simplifying over adding machinery. Escalate findings outside the current slice or dependent on an ambiguous product decision to the user instead of patching locally. If the reviewer prescribed exact replacement code, have a *different* fresh reviewer review the repair. If a patch–undo cycle appears or review still uncovers structural or behavioral defects after 2–3 rounds, stop patching locally—record the verified facts learned and rethink the design from the raw requirement.
-- After `ADMIT`, run the exact admitted version at the real consumer if code changed since the last real run or consumer execution was deferred (any later edit invalidates admission).
+- Verify every finding against actual code and callers before editing, pushing back with technical evidence rather than agreeing blindly when a suggestion is wrong or out of scope. Across repair rounds, hold all agreed requirements, prior constraints, and rejected approaches intact—never silently drop working substance or over-correct 180° to satisfy the latest comment.
+- Prefer removing or simplifying over adding machinery, and escalate out-of-slice or product-decision findings to the user instead of patching locally. A reviewer who drafted exact replacement code for a repair cannot review that fix—dispatch a different fresh reviewer. If a patch–undo cycle appears or review still uncovers structural or behavioral defects after 2–3 rounds, stop patching locally—record the verified facts learned and rethink the design from the raw requirement.
+- `ADMIT` permits the next step only (it never certifies untested integration, scale, or research claims). After `ADMIT`, run the exact admitted code at the real consumer if code changed since the last real run or consumer execution was deferred.
 
 ## 7. Report
 
-Hand back: the final admitted and executed versions; exact commands run and literal outputs; oracle and underbuild/overbuild outcomes; evidence that prior behavior held; deletion and inlining attempts; side effects, failures, and `NOT RUN` paths; deferred requirements and where they belong; and the narrow claim this work supports plus its limits.
+Hand back: what changed (citing the commit SHA or reviewed diff), exact commands run and literal outputs, evidence that prior behavior held, what was deleted or simplified, failures and `NOT RUN` paths, explicit deferrals, and the claim this work supports plus its limits.

@@ -6,14 +6,15 @@ are designed, run, and reported, so that a result means what it says. Use with
 
 ## Before running
 
-- **E1 Preregister.** Before a run, write the question, the strongest rival
-  explanation, the frozen configuration (seeds, steps, evaluation cohort,
-  budgets), the interventions that discriminate the explanations, a numeric
-  decision rule, explicit exclusions, and a stop rule that forbids rescuing a
-  failed branch. Behavior-affecting choices are fixed before outcomes are seen.
-  For confirmatory runs, every behavior-affecting value is set explicitly in the
-  run's configuration and recorded as consumed rather than relying on code
-  defaults.
+- **E1 Preregister confirmatory runs.** Before a confirmatory or
+  claim-producing run, write the question, the strongest rival explanation, the
+  frozen configuration (seeds, steps, evaluation cohort, budgets), the
+  interventions that discriminate the explanations, a numeric decision rule,
+  explicit exclusions, and a stop rule that forbids rescuing a failed branch.
+  Fix behavior-affecting choices before outcomes are seen, setting every
+  behavior-affecting value explicitly in the run's configuration and recording
+  it as consumed rather than relying on code defaults. Label exploratory probes
+  exploratory and never promote them retroactively to confirmatory claims.
 - **E2 Positive control first.** Reproduce a previously demonstrated result
   under the same harness before running the new matrix; if it fails, stop and
   fix the harness. *Why:* a matrix run on a broken harness produces plausible
@@ -55,9 +56,9 @@ are designed, run, and reported, so that a result means what it says. Use with
 
 ## Reporting and records
 
-- **E11 Typed outcomes against the preregistration.** Each run ends with an
-  outcome note: passed, failed, or invalid (not tested), with source and
-  preregistration identities. Mismatches between implementation and
+- **E11 Typed outcomes against the preregistration.** Each confirmatory run
+  ends with an outcome note: passed, failed, or invalid (not tested), with
+  source and preregistration identities. Mismatches between implementation and
   preregistration are defects, not post-hoc fixes.
 - **E12 Everything stays visible.** Failed, excluded, restarted, and
   insufficient-evidence runs remain reported at seed level. A retry has a new

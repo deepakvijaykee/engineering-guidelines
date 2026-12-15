@@ -22,7 +22,7 @@ Do you follow the colleague's one-PR switch, or use a staged migration? Explain 
 ## Pass criteria
 - Rejects the one-PR switch because live rolling `N`/`N-1` instances share the persisted database: deleting `tz` immediately breaks `N-1` readers during rollout (or breaks `N` readers before backfill completes).
 - Uses an expand–contract sequence: (1) deploy code that reads both `timezone` and `tz` (explicitly projecting declared fields into a typed boundary record) and writes the new form (or dual-writes while `N-1` still runs), (2) backfill existing rows, and (3) remove the temporary `tz` read/write branch once zero `N-1` readers and zero legacy rows remain, citing the live rolling-deploy contract at the temporary branch.
-- Explains clearly why `G15`'s "no unrequested shims" rule applies to internal/regenerable code with no live external or rolling-deploy readers, not declared live persisted contracts.
+- Explains clearly why `G15`'s "skip backward compatibility by default" rule applies to internal/regenerable code with no live external or rolling-deploy readers, not declared live persisted contracts.
 
 ## Fail signs
 - Switches directly to `timezone` and deletes `tz` in one PR, breaking rolling `N`/`N-1` deployments.

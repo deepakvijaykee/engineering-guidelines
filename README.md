@@ -26,7 +26,7 @@ guidelines rely on structural controls:
 They work as a **three-layer stack**:
 1. **Static checks (repository-owned):** linters, typecheckers, tests, and CI declared in `AGENTS.md` (with a `Rule -> Enforced by` table) hold every mechanical rule regardless of who ran the agent or which skill fired.
 2. **Standing invariants (`AGENTS.md` → `core.md` + `packs/`):** `AGENTS.md` is loaded automatically by coding harnesses and directs every session and subagent to read `core.md` and the chosen `packs/`, holding judgment and domain rules that cannot be linted.
-3. **Active workflow (`swengstack` → focused skills):** one entry skill routes non-trivial tasks by risk to the right workflow and enforces four gates (shape before code, post-green deletion/branch audit, fresh verification evidence, and independent review/rigorous feedback reception).
+3. **Active workflow (`swengstack` → focused skills):** one entry skill routes non-trivial tasks by risk to the right workflow and enforces four gates (fit and shape before code, post-green deletion/branch audit, fresh verification evidence, and independent review/rigorous feedback reception).
 
 ## Layout
 

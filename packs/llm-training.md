@@ -21,12 +21,11 @@ belong).
   hand-re-implemented normalizer mis-scaled under gradient accumulation twice,
   and a manual logsumexp stayed in bf16 while the framework upcast.
 - **L2 Read and pin the installed stack.** Before relying on framework
-  behavior, read the installed source and run the unmodified path; record
-  `file:line` in project or review notes. Pin the whole stack exactly, and keep
-  contract tests for the signatures and behaviors you rely on. *Why:*
-  load-bearing behavior lived in downstream libraries (checkpoint order,
-  sampler, distributed checkpoint), and a framework utility silently dropped
-  tail rows.
+  behavior, read the installed source and run the unmodified path. Pin the
+  whole stack exactly, and keep contract tests for the signatures and behaviors
+  you rely on. *Why:* load-bearing behavior lived in downstream libraries
+  (checkpoint order, sampler, distributed checkpoint), and a framework utility
+  silently dropped tail rows.
 - **L3 Set semantic defaults explicitly and log what resolved.** Every
   hyperparameter whose framework default changes meaning (reward scaling, loss
   type, clip bounds, KL coefficient, loss-mask knobs) is set explicitly; log the
@@ -102,9 +101,9 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
   every clock that affects continuation, and every stateful buffer (replay
   queues, EMAs, curricula). Resume compares the config with default-deny: a
   field is resume-compatible only if listed as such. Refuse to extend a decaying
-  schedule (changing total steps alters the decay curve compared to an
-  uninterrupted run). *Why:* 1 of 99 state-shaping fields was diffed on resume;
-  a replay queue lived only in memory.
+  schedule on exact resume (changing total steps alters the decay curve
+  compared to an uninterrupted run). *Why:* 1 of 99 state-shaping fields was
+  diffed on resume; a replay queue lived only in memory.
 - **L14 Resume is correct only if the next batch matches.** The first batch after
   resume equals the uninterrupted run's; stateful samplers restore state rather
   than replaying draws. If exact resume only holds at some boundaries, save only

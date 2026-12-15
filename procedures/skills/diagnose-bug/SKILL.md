@@ -11,18 +11,7 @@ A gated debugging loop for hard bugs. Skip phases only when explicitly justified
 
 ## Phase 1: Build a tight, red-capable feedback loop
 
-For an elusive or flaky bug, do not speculate from reading code alone until you have one runnable command that reproduces the user's exact symptom. Spend disproportionate effort here. Try, roughly in order:
-
-1. Failing unit, integration, or end-to-end test at a seam that reaches the bug
-2. HTTP/RPC request script against a running local instance
-3. CLI invocation on a fixture input diffed against known-good output
-4. Headless browser or UI script asserting on DOM, console, or network
-5. Replay of a captured request, payload, or event trace in isolation
-6. Minimal throwaway harness calling the failing path directly
-7. Property or fuzz loop over randomized inputs (for intermittent wrong outputs)
-8. Automated `git bisect run` harness (for regressions between known states)
-9. Differential script comparing old vs. new version or two configs
-10. Scripted human-in-the-loop prompt (last resort when manual UI interaction is unavoidable)
+For an elusive or flaky bug, do not speculate from reading code alone until you have one runnable command that reproduces the user's exact symptom. Spend disproportionate effort here—pick the fastest direct repro for the surface (for example: a failing test at a real seam, a minimal throwaway script, a CLI/HTTP/RPC replay, a headless browser check, a captured trace replay, a differential old-vs-new script, a `git bisect run` harness for regressions, or a property/fuzz loop for intermittent bugs).
 
 Tighten the loop until it is **fast** (seconds, not minutes), **sharp** (asserts the exact reported symptom, not "didn't crash"), and **deterministic** (pin seeds, clock, filesystem). For flaky or nondeterministic bugs, raise the reproduction rate first (loop 100x, parallelize, add load, narrow timing windows).
 
@@ -30,11 +19,11 @@ If you cannot build a red-capable loop, stop, report what you tried, and ask for
 
 ## Phase 2: Reproduce and minimize
 
-First confirm the failing target is actually running your current build or checkout—not a stale server left on the port or an older installed package. Run the loop and confirm it produces the exact symptom reported, not a nearby failure. Then shrink inputs, config, callers, and steps one cut at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes the loop pass).
+Before restarting or rebuilding a failing target, capture minimal failing state (logs, metrics, version, or trace) so diagnostic evidence is not erased—then confirm the failing target is running your current build or checkout rather than a stale server left on the port or an older installed package. Run the loop and confirm it produces the exact symptom reported, not a nearby failure. Then shrink inputs, config, callers, and steps one cut at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes the loop pass).
 
 ## Phase 3: Form ranked falsifiable hypotheses
 
-Generate 3–5 ranked hypotheses before testing any of them so you do not anchor on the first guess. State each as a falsifiable prediction:
+List competing plausible hypotheses before testing any of them so you do not anchor on the first guess. State each as a falsifiable prediction:
 
 > "If X is the cause, then changing Y will eliminate the failure (or changing Z will make it worse)."
 
@@ -60,7 +49,7 @@ Before declaring done, verify:
 
 - The original un-minimized Phase 1 repro passes.
 - The regression test and the repository's full verification suite (lint, typecheck, tests) pass fresh after the final edit.
-- Every `[DEBUG-...]` line, throwaway harness, and unneeded guard or wrapper added during debugging is removed (post-green deletion and branch check).
+- Every temporary debug log, throwaway harness, and unneeded guard or wrapper added during debugging is removed (verify with `git diff` as part of the post-green deletion and branch check).
 - If the fix touches load-bearing surfaces (public interfaces, schemas, persistence, concurrency, security, agent boundaries, simulation cores, training loops, research results, or multi-module slices), run a fresh read-only non-author review on the exact version before handoff.
 - The proven root cause is stated concisely in the handoff, commit, or PR summary.
 - If the root cause reveals a broader mistake class, pair with `harden-repo` to prevent the class structurally.

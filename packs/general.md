@@ -2,9 +2,11 @@
 
 Coding and architecture craft for any repository that uses `core.md`. Rule IDs
 are stable across revisions. Examples use Python, though the principles apply
-in any language. Check `AGENTS.md` for public-interface, persisted-data, and
-operating-assumption contracts (G15, G26) before changing schemas or external
-behavior.
+in any language. Apply only the mechanisms your actual operating assumptions
+and workload earn—do not bolt distributed-system, rolling-deploy, or sandbox
+machinery onto code whose envelope does not require it. Check `AGENTS.md` for
+public-interface, persisted-data, and operating-assumption contracts (G15,
+G26) before changing schemas or external behavior.
 
 ## Architecture and design
 
@@ -12,9 +14,15 @@ behavior.
   - Before writing control flow or classes, define the core domain records,
     their invariants, and any multi-step lifecycle as an explicit state machine
     (valid states, legal transitions, terminal states, and who may trigger each
-    transition).
+    transition). Choose the data representation that makes core operations
+    straightforward and eliminates special cases—when control flow grows
+    tangled with edge-case branches, revisit the data structure before adding
+    more branches. Enforce uniqueness, referential integrity, and legal state
+    transitions at the storage boundary (constraints, conditional or versioned
+    updates) rather than relying solely on in-memory checks under concurrency.
   - Separate authoritative source-of-truth state from derived views, caches, or
-    projections; never let a derived view become an implicit source of truth.
+    projections, naming an explicit invalidation or freshness owner for each;
+    never let a derived view become an implicit source of truth.
 - **G13 Design deep modules and earn every abstraction.**
   - Put substantial behavior behind a small, hard-to-misuse interface where
     callers and tests cross the same seam; never expose internal seams just for
@@ -22,12 +30,14 @@ behavior.
     new mechanism.
   - Apply the deletion test: if removing a module makes complexity vanish, it
     was a pass-through; if complexity reappears in callers, it earns its place.
-    Wait for a second concrete caller before abstracting *in-process* domain
-    variants or adding extension points; **do** put a narrow interface (port)
-    in front of a *single* remote or third-party boundary (remote service,
-    external API, clock, sandbox) when that keeps core logic pure and testable.
-    Test local I/O (temp files, embedded or local databases) directly through
-    your real interface rather than behind a fake repository.
+    Prefer direct functions and plain modules over speculative factories,
+    registries, managers, or repository wrappers. Wait for a second concrete
+    caller before abstracting *in-process* domain variants or adding extension
+    points; **do** put a narrow interface (port) in front of a *single* remote
+    or third-party boundary (remote service, external API, clock, sandbox) when
+    that keeps core logic pure and testable. Test local I/O (temp files,
+    embedded or local databases) directly through your real interface rather
+    than behind a fake repository.
   - Share code when callers share one concept that must change together; keep
     independently evolving code separate, and split a shared helper back apart
     if it starts growing caller-specific mode flags. Prefer composition over
@@ -40,42 +50,52 @@ behavior.
     lockfiles for reproducible builds.
 - **G25 Dependencies point from consumer to owner.** The module import graph is
   acyclic, core modules never import concrete adapters, and library code never
-  imports entry-point scripts. Orchestration and I/O live in the outer layer;
-  the inner library has no operational side effects. Fix a cycle by correcting
-  ownership, not by hiding it behind local or lazy imports, type-only imports,
-  string annotations, or a mediating registry (lazy imports at CLI subcommands
-  or optional-dependency boundaries are fine).
+  imports entry-point scripts. Orchestration, I/O, and storage or third-party
+  SDK types stay in the outer layer—translate them into domain types at the
+  boundary so the inner library has no operational side effects or vendor
+  lock-in. Fix a cycle by correcting ownership, not by hiding it behind local
+  or lazy imports, type-only imports, string annotations, or a mediating
+  registry (lazy imports at CLI subcommands or optional-dependency boundaries
+  are fine).
 - **G10 One composition root.** Build the object graph once, in dependency
   order. Required collaborators are required constructor parameters; keep
-  constructors free of I/O and hidden side effects; no setter injection,
-  back-references, or reaching into other objects' private fields. *Why:* a
-  post-construction wiring sequence and 50+ cross-object private accesses
-  produced 42 "is the trainer present?" checks.
+  constructors free of I/O and hidden side effects; avoid setter injection,
+  back-references, reaching into other objects' private fields, or ambient
+  thread-local, context-variable, or environment state outside the composition
+  root. *Why:* a post-construction wiring sequence and 50+ cross-object private
+  accesses produced 42 "is the trainer present?" checks.
 - **G11 Declare once, derive everywhere.**
   - Defaults, allowed knobs per variant, and domain properties live on the
     owning config or type; CLIs and docs derive from it. Keep one definition per
     formula, objective, and record type, and never reuse a field with a new
     meaning. Keep machine-specific values (paths, ports, environment names) out
     of code.
-  - Solve a problem the repository already solves with its existing shape; a
-    second pattern for the same problem needs a stated reason.
+  - Solve a problem the repository already solves with its sound existing shape
+    (never copying broken workarounds or legacy rot); a second pattern for the
+    same problem needs a stated reason.
   - *Why:* parallel default tables and two sources of truth for one property
     drifted.
 - **G12 Variants are sum types.** Give each variant its own config or type so
   irrelevant knobs are unrepresentable, instead of a flat product guarded by
-  "must equal default". Prefer named presets over independent boolean flags.
-  *Why:* eight toggles made 256 mostly untested modes.
-- **G15 Evolve contracts safely; no unrequested shims.**
-  - In internal or research code with no live external callers or persisted
-    production data, migrate every call site in the same change and regenerate
-    persisted artifacts.
-  - Before changing persisted schemas, stored artifacts, or wire formats, check
-    whether live data, rolling deployments (`N`/`N-1`), or external consumers
-    depend on them. For wide refactors or live schema/interface evolution,
-    sequence the change as expand–contract (add the new form, migrate callers or
-    data in green steps, then delete the old form once zero readers remain).
-  - Keep a lasting compatibility branch only for a declared public interface or
-    deprecation policy (G26), a live persisted or wire contract, a named
+  "must equal default". Prefer named presets over independent boolean flags,
+  and expose a choice as a configuration knob only when a real use case needs
+  it—otherwise keep one named constant beside what it governs. *Why:* eight
+  toggles made 256 mostly untested modes.
+- **G15 Skip backward compatibility by default; evolve declared contracts safely.**
+  - By default, make a clean break: migrate every call site in the same change,
+    regenerate internal artifacts, and delete old signatures, aliases,
+    deprecated flags, and legacy format fallbacks.
+  - Add backward compatibility or expand–contract migration only when
+    explicitly requested by the user or declared as a live contract in
+    `AGENTS.md` or project authority docs (such as a public API, published wire
+    format, or live rolling `N`/`N-1` database). Never guess and keep shims
+    "just in case"—ask if live external or persisted consumers are uncertain.
+  - When a declared live contract requires evolution, sequence it as
+    expand–contract: add the new form while keeping `N -> N-1` rollback safe,
+    separate non-locking schema changes from chunked, idempotent, resumable
+    data backfills, and delete old paths and temporary rollout gates once zero
+    readers remain. Keep a lasting compatibility branch only for a declared
+    public deprecation policy (G26), a live persisted or wire contract, a named
     long-running experiment in flight, or third-party version differences in a
     repository that cannot pin its stack—and cite that reason at the site.
 
@@ -84,11 +104,10 @@ behavior.
 - **G1 Evidence matches the claim.**
   - A quantity needs a measurement; "all callers" or "the only writer" needs an
     enumeration; library behavior needs a read of the installed source; a method
-    claim needs a derivation; a design shape needs a precedent in a mature
-    framework. An old or external implementation is evidence about behavior, not
-    a template: separate the parts that implement the specification from local
-    scaffolding, and do not copy its workarounds, debug branches, or
-    compatibility patches.
+    claim needs a derivation. An old or external implementation is evidence
+    about behavior, not a template: separate the parts that implement the
+    specification from local scaffolding, and do not copy its workarounds, debug
+    branches, or compatibility patches.
   - A performance claim needs a profiled limiting resource (never guessed from
     code), repeated runs on realistic workloads with errors counted, and
     confirmation the work actually ran inside the timed region; eliminate or
@@ -119,19 +138,22 @@ behavior.
 
 ## Boundaries, errors, and security
 
-- **G4 The guard test.**
+- **G4 The guard test (hard shell, clean core).**
+  - Be defensive at external and untrusted boundaries—parse once into valid
+    domain types (G5), handle real runtime or I/O failures (G7), and enforce
+    security gates in code (G26)—then trust your own types and callers inside
+    so programmer bugs fail fast instead of hiding behind internal guards.
   - Ask of every branch, optional default, and error handler, yours or a
     reviewer's: (1) can the invalid state be made unrepresentable instead?
     (2) can any real caller or producer emit this case? (3) does it turn a
-    silent failure into a loud one, or just restyle an already-loud one? (4) do
-    mature frameworks do this? (5) does it delete more than it adds?
+    silent failure into a loud one, or consolidate repeated downstream checks at
+    one entry boundary?
   - Act on the answer: restructure the ownership or state away (best); keep no
-    check for states earlier code or real callers already rule out; or check
-    once at the boundary and fail loudly. This test curbs speculative internal
-    checks—never entry validation (G5), boundary error handling (G7), or
-    security gates on untrusted inputs (G26). Outside security boundaries, a
-    rare real-workflow case only needs to fail loudly, and an imagined internal
-    input gets no guard until observed.
+    check for states earlier code, real callers, or stated operating
+    assumptions already rule out; or check once at the boundary and fail
+    loudly. Outside security boundaries, a rare real-workflow case only needs
+    to fail loudly, and an imagined or out-of-envelope scenario gets a stated
+    assumption—never speculative handling code.
   - Stable typed inputs get no defensive type-sniffing (`hasattr`, `getattr`,
     or `isinstance` guessing) and no normalize/sanitize layer (exhaustive
     dispatch over a closed sum type per G12 is expected). Reserve error handlers
@@ -168,9 +190,9 @@ behavior.
     broad handler that only logs and continues.
   - When re-raising across a boundary, chain the original cause and include the
     failing operation and identifying key (without leaking secrets). Retries
-    apply only to classified transient failures, using exponential backoff with
-    jitter (honoring `Retry-After` when present), a hard bound, and an explicit
-    terminal state.
+    apply only to classified transient failures at one owning layer within the
+    propagated deadline budget, using exponential backoff with jitter (honoring
+    `Retry-After` when present), a hard bound, and an explicit terminal state.
 - **G26 Keep public interfaces narrow and enforce security boundaries in code.**
   - Separate the documented public surface from private internals, and pass
     extensions, callers, or external tools only the narrow interface and data
@@ -186,7 +208,9 @@ behavior.
     untrusted file paths (resolving symlinks) and verify containment inside an
     allowed root before reading, writing, or extracting, and validate untrusted
     URLs (scheme, resolved destination, and redirects) before making outbound
-    requests.
+    requests. Execute untrusted or model-generated code only inside an OS or
+    container sandbox with explicit CPU, memory, disk, and network-egress
+    bounds.
   - Decode external or persisted data with a safe deserializer that cannot
     construct arbitrary objects, and validate schema version before mutating
     live state. Reject unknown keys on owned configs, commands, and strict
@@ -218,8 +242,10 @@ behavior.
     invalid states across a single codebase.
 - **G9 Data flows through arguments and returns.**
   - No scratch fields written by one method or hook and read by another (use a
-    per-step context object with a one-step lifetime if needed). Return results
-    rather than mutating caller arguments in place, and never mutate in getters.
+    per-step context object with a one-step lifetime if needed), and no
+    order-dependent middleware or event-bus chains that mutate shared state
+    invisibly. Return results rather than mutating caller arguments in place,
+    and never mutate in getters.
   - After validation, normalization, or commit adjusts a value, downstream
     state uses the applied value rather than the original requested one.
   - Shrink mutable state scope (`returns > locals > fields > module state >
@@ -230,14 +256,16 @@ behavior.
     one owner, advanced only when its event executes; never infer one clock from
     another or from callback order.
   - *Why:* stash-on-self channels desynchronized under prefetch and resume.
-- **G14 Name the ceiling of a minimal choice and bound growth.** A deliberately
-  minimal implementation states the scale or assumption it holds under, and
-  enforces it when crossing would fail silently. Bound in-memory caches,
-  histories, buffers, and autonomous or agent loops (hard step, iteration,
-  recursion, and spend caps with an explicit terminal status); stream large
-  inputs instead of loading them whole; and avoid per-item I/O, queries, or
-  full scans inside loops (`N+1` or accidental quadratic work) that pass on
-  small tests and collapse at real scale.
+- **G14 State operating assumptions, name ceilings, and bound growth.** Resolve
+  unrealistic or out-of-envelope scenarios by stating the operating assumptions
+  and scale ceiling the implementation holds under—enforcing a ceiling at the
+  boundary only when crossing it would fail silently or breach trust, rather
+  than writing speculative code for scenarios outside that envelope. Bound
+  in-memory caches, histories, buffers, and autonomous or agent loops (hard
+  step, iteration, recursion, and spend caps with an explicit terminal status);
+  stream large inputs instead of loading them whole; and avoid per-item I/O,
+  queries, or full scans inside loops (`N+1` or accidental quadratic work) that
+  pass on small tests and collapse at real scale.
 - **G16 Fingerprint content, not pointers.** Identity hashes cover the bytes
   that determine behavior (full resolved config, input data, schema, and model
   or dependency artifacts), never a path or a curated field list.
@@ -249,18 +277,21 @@ behavior.
   - Reconnect overlapping or out-of-order completions to their originating item
     by a stable unique key—never by arrival order, slot index, or a mutable
     shared variable.
-  - Every resource with a lifecycle (processes, connections, locks, temp files,
-    worker pools, sandboxes) has one owner that creates, tracks, and cleans it
-    up in one scope, preferring the language's built-in scoped cleanup over
-    manual teardown helpers. Set explicit timeouts on every network, IPC, and
-    subprocess call, bound waits and queues, propagate deadlines and
-    cancellation, and guarantee cleanup on errors and termination signals. Do
-    not block an async event loop with synchronous I/O or heavy CPU work, and
+  - Every resource with a lifecycle (processes, background tasks, connections,
+    locks, temp files, worker pools, sandboxes) has one owner that creates,
+    tracks, and cleans it up in one scope, preferring the language's built-in
+    scoped cleanup over manual teardown helpers. Set explicit timeouts on every
+    network, IPC, and subprocess call, bound waits and queues with an explicit
+    backpressure or rejection policy, propagate deadlines and cancellation, and
+    drain in-flight work cleanly on errors and termination signals. Do not
+    block an async event loop with synchronous I/O or heavy CPU work, and
     acquire multiple locks in one fixed order.
   - Validate and prepare before mutating so a mid-operation failure leaves prior
-    state intact. Publish files atomically, use transactional boundaries or
-    idempotency keys across database and external side effects, and verify
-    pre-state or idempotency before retrying side effects.
+    state intact. Publish files atomically, signal completion or acknowledge
+    external delivery only after the required state change is durable, and
+    avoid unguarded cross-store dual-writes by using transactional boundaries,
+    durable outboxes, or idempotency keys (verifying pre-state or idempotency
+    before retrying).
 - **G28 Own nondeterminism and isolate state across runs.**
   - Own and inject randomness and time rather than calling global RNGs or
     wall-clock time; use a monotonic clock for elapsed durations, timeouts, and
@@ -273,12 +304,13 @@ behavior.
 ## Tests
 
 - **G17 Every test names the mutation that fails it.**
-  - A test whose failure cannot be provoked is decoration; do not add
-    unrequested internal unit tests that merely echo the implementation (when
-    one fails later, it obscures whether the code or the test is wrong). A
-    golden captured after the change proves only itself, and a fallback branch
-    inside a test (`try new way, else old way`) passes precisely when the
-    behavior is missing.
+  - A test whose failure cannot be provoked is decoration; focus tests on real
+    contracts, boundaries, and failure modes rather than unrequested internal
+    tests that echo the implementation or bloated matrices of unrealistic,
+    out-of-envelope permutations that turn into refactoring cement. A golden
+    captured after the change proves only itself, and a fallback branch inside
+    a test (`try new way, else old way`) passes precisely when the behavior is
+    missing.
   - Use the strongest independent oracle available—derived (computed from
     definition), relational (order invariance, round-trip/reset, or differential
     old-vs-new output on identical inputs), or characterizing (defining
@@ -326,15 +358,16 @@ behavior.
 ## Readability, integration, and operations
 
 - **G21 Integrate atomically and re-read.** A change is done only after
-  re-reading every file it touches in full. Sweep by reading, not token search:
-  a stale sentence often contains no searchable token. When review finds N
-  issues, define the neighbor search by the principle each one violates rather
-  than its syntax: enumerate variants within the touched modules or slice, trace
-  each candidate at its call sites with no blanket "this variant is fine"
-  exclusion, and repeat until a pass finds nothing new. Record out-of-scope
-  instances separately rather than silently widening the change (G3). *Why:* an
-  audit that swept by shape and exempted "a single clean optional" located about
-  455 sites and documented 26.
+  re-reading every touched module (or complete owning region in oversized legacy
+  files) rather than only diff hunks. Sweep by reading, not token search: a
+  stale sentence often contains no searchable token. When review finds N issues,
+  define the neighbor search by the principle each one violates rather than its
+  syntax: enumerate variants within the touched modules or slice, trace each
+  candidate at its call sites with no blanket "this variant is fine" exclusion,
+  and repeat until a pass finds nothing new. Record out-of-scope instances
+  separately rather than silently widening the change (G3). *Why:* an audit that
+  swept by shape and exempted "a single clean optional" located about 455 sites
+  and documented 26.
 - **G22 Write code for humans to read in one pass.**
   - Lead with canonical names (one name per concept across code, configuration,
     metrics, and documents) and flat, linear control flow: prefer early returns
@@ -361,7 +394,11 @@ behavior.
   - Text written for people or models (CLI output, status messages, docs,
     prompts) states what happened, where, and what comes next in plain words,
     stays synchronized with the code it describes, and is verified where its
-    reader actually sees it.
+    reader actually sees it. When shipping prompts or skills consumed by AI
+    models, treat behavioral edits like code—never ask users for data the
+    system already holds, avoid relying on one harness's internal files, and
+    prove changed skills in a fresh isolated session using a realistic request
+    that does not name the tested feature.
 - **G23 Persist results incrementally for long-running jobs.** For batch,
   simulation, or experiment runs, save completed work next to the configuration
   that produced it so an interrupted run keeps its progress.

@@ -3,8 +3,24 @@
 Optional record shapes for projects using the owner-led workflow in
 `process/principles.md`. Treat these as lightweight guides, not mandatory forms
 to pad out: omit any section a record does not need. `AGENTS.md` states where
-each local working record lives and what format owner summaries use (Markdown,
-plain text, or local HTML).
+local working scratch lives.
+
+## Standing design (`docs/design.md`)
+
+Version-controlled one-page architectural spine for the system or a major
+subsystem. Keep it brief and update it when module ownership, contracts, or
+active milestones change.
+
+```markdown
+# <system or subsystem> design
+
+## Goal & non-goals         — what it owns, for whom, and what stays out of scope
+## Core primitives & state  — domain records, invariants, state transitions, and source of truth
+## Ownership & dependencies — modules/layers, one writer per mutable fact, acyclic import direction
+## Boundaries & contracts   — external I/O, storage, schemas, compatibility, and failure modes
+## Rejected alternative     — one competing design sketched and why it lost
+## Milestones & status      — active milestone, slices, and links to decision records
+```
 
 ## Decision record (one-way doors)
 
@@ -16,19 +32,11 @@ Numbered in sequence, stored in version-controlled project docs (for example
 # NNN: <title>
 Status: proposed | accepted | withdrawn | superseded by NNN
 
-## Context        — owner's words (quoted, dated), problem, evidence, related issues
-## Options        — each option, its benefits, and its costs
-## Decision       — chosen option and why it wins on principle
-## Scope and assumptions — what it covers; each operating assumption, why it holds,
-                    and what would relax it (outside these, inputs fail however they fail)
-## Consequences   — benefits, trade-offs, what it closes, opens, and defers
-## Holistic check — serves the goal? settles or reopens known issues? models the general
-                    concept beyond the first instance? fits planned work and external tools?
-                    named local defaults beside what they govern? simplest version fixing one root
-                    cause without speculative hooks or imagined machinery?
-## Pre-mortem     — assume it failed two months later: likeliest causes and preventions
-## Impact map     — every reader/caller affected and what each must change
-## Review         — design reviewer findings and how each was resolved
+## Context               — problem, evidence, owner requirements, related issues
+## Options & decision    — options considered, trade-offs, and why the chosen one wins
+## Scope & assumptions   — what it covers and which operating assumptions it relies on
+## Consequences & impact — trade-offs, what it closes or defers, and affected callers/readers
+## Review                — design reviewer findings and how each was resolved
 ```
 
 ## Slice brief
@@ -38,47 +46,38 @@ The self-contained task specification for one implementer.
 ```markdown
 # Brief: <slice>
 Job            — one sentence.
-Needs          — owner's words (quoted, dated), recorded request, or recorded defect.
-Deletes        — old code removed, item by item (nothing kept because it existed).
+Needs          — owner requirement, recorded request, or defect this slice serves.
+Deletes        — obsolete paths, concepts, or legacy code this slice removes.
 Builds         — each part and the real need it serves.
 Must use       — existing modules, contracts, or helpers to reuse.
-Verification   — pre-written expectations from the concept and the real inputs they run on.
-Must not touch — files, formats, or owner decisions out of scope (older lint hits in
-                 modules scheduled for a later milestone are listed, not fixed here).
-Report         — function traces, linter and typechecker output, verification results against
-                 expectations, autonomous decisions, and what was deliberately not built
-                 and why.
+Verification   — pre-written expectations from the concept, the real inputs they run on,
+                 and a realistic wrong implementation they must reject.
+Must not touch — files, formats, or owner decisions out of scope.
+Report         — literal lint/type/verification output, basis for non-obvious guards or
+                 lifecycles, and any material autonomous decisions.
 ```
 
 ## Owner update (milestone design or closing summary)
 
-1. **Background first:** the few domain terms a newcomer needs, in plain words.
-2. **Each point whole, in one place:** current state, what goes wrong (real
-   example), proposed or completed change, why, the decision, and caveats.
-3. **Choices (if any):** each option with trade-offs and a clear recommendation
-   with reasoning.
-4. **Autonomous decisions:** what the orchestrator decided on its own, and why.
-5. **What changes for you:** user-visible behavior, outputs, or stale artifacts.
-6. **Out-of-slice defects or structural debt (if any):** real defects or
-   structural issues uncovered outside the slice, with proposed milestone or
-   deferral for owner approval.
-7. **Waiting on you:** the decision needed, or at milestone close, the suggested
+1. **Each point whole, in one place:** current state, what goes wrong (real
+   example), proposed or completed change, why, and caveats.
+2. **Choices (if any):** options with trade-offs and a clear recommendation.
+3. **Material autonomous decisions:** what the orchestrator settled on its own,
+   and why.
+4. **What changes for you:** user-visible behavior, outputs, or stale artifacts.
+5. **Out-of-slice structural debt or defects (if any):** real issues uncovered
+   outside the slice, with proposed milestone or deferral for owner approval.
+6. **Waiting on you:** the decision needed, or at milestone close, the suggested
    commit message.
 
-Include a small diagram where it clarifies structure, explain any code name
-where it appears, verify all numbers against source or records, and link back
-to the status summary when using separate files.
+Include a small diagram where it clarifies structure and verify all numbers
+against source or records.
 
-## Status summary
+## Status note (optional local scratch)
 
-One living local summary, updated at every step:
-1. **Waiting on you:** every open question and approval, with links if separate.
-2. **Where we are:** plain summary of active and upcoming milestones.
-3. **Updates:** links to owner updates, newest first.
-4. **Autonomous decisions:** recent decisions made by the orchestrator and why.
-5. **What changes for you:** noticeable behavior changes.
-6. **Out-of-slice defects or structural debt:** real defects or structural
-   issues discovered outside active slices awaiting owner direction or assigned
-   to a named milestone.
-7. **Your decisions:** recorded owner decisions with exact quotes and dates.
-8. **The plan:** milestones in order with current status.
+If multi-session continuity needs a local scratch summary, keep it compact and
+link to `docs/design.md` and `docs/decisions/` rather than duplicating them:
+1. **Waiting on you:** open questions or approvals.
+2. **Active milestone & next step:** current state and links to latest updates.
+3. **Out-of-slice structural debt or defects:** real issues awaiting owner
+   direction or assigned to a later milestone.

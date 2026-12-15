@@ -12,7 +12,7 @@ tool, or model.
 | File | What it is |
 |---|---|
 | `principles.md` | The owner-led operating model: roles, lifecycle, review standards, and owner communication. |
-| `templates.md` | Concise record shapes: decision record, slice brief, owner update, and status summary. |
+| `templates.md` | Concise record shapes: standing design, decision record, slice brief, owner update, and status note. |
 | `roles/design-reviewer.md` | Reviews milestone designs, one-way-door decisions, and slice briefs before coding. |
 | `roles/code-reviewer.md` | Reviews each completed slice against its brief, design, `core.md`, `packs/general.md`, and any loaded domain packs. |
 | `roles/codebase-reviewer.md` | Reviews whole codebase areas to catch cross-module drift and accumulation. |
@@ -36,14 +36,15 @@ top with three deliberate workflow choices:
 2. **Convergence on minor readability polish:** structural flaws and behavioral
    defects (including factually misleading names) close only by repair
    (`core.md` Rule 9). Minor line-level polish in correct code (stylistic
-   naming, dense-but-true prose, local tidy-ups) is closed with a written
-   reason or tracked in the local deferred backlog with a concrete trigger
-   instead of starting another review round.
+   naming, dense-but-true prose, local tidy-ups) is folded into an
+   already-needed repair round (or applied directly for wording-only doc edits)
+   and otherwise dropped—never spinning another review round or modifying
+   reviewed product code after `accept` without re-review.
 3. **Durable architecture vs. local working scratch:** standing design documents
    and one-way-door decision records live in version-controlled project docs
-   (for example `docs/`), while ephemeral session records (slice briefs,
-   deferred backlog, and owner status summaries) live in a local, untracked
-   working folder named in `AGENTS.md`.
+   (for example `docs/`), while ephemeral session records (slice briefs and an
+   optional compact owner status note) live in a local, untracked working
+   folder named in `AGENTS.md`.
 
 ## Adopting it
 

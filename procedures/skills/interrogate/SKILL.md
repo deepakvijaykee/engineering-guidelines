@@ -9,7 +9,7 @@ Inspired by ideas in `cursor/plugins` (MIT).
 
 Try to break a change or design rather than confirm it. A finding survives only when executing a real command proves it. Report verified findings; do not edit production code during this review.
 
-This skill complements non-author architectural review (such as a repository's `independent-reviewer` brief, which audits ownership, architecture, and completeness for `ADMIT`/`HOLD`) and `blast-radius` (which traces downstream impact and proves the key safety fact); `interrogate` focuses strictly on falsifying behavior with runnable reproductions.
+This skill complements non-author architectural review (which audits ownership, architecture, and completeness) and `blast-radius` (which traces downstream impact and proves the key safety fact); `interrogate` focuses strictly on falsifying behavior with runnable reproductions.
 
 ## 1. Frame scope and intent
 

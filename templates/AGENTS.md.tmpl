@@ -49,11 +49,12 @@ resolved at the owner.
 
 - **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
   multi-step changes), invoke the `swengstack` skill if installed so the right
-  workflow and verification gates run (otherwise follow `core.md`'s shape-first,
-  post-green deletion and branch audit, fresh full verification, and non-author
-  review steps directly). Small, obvious, local, reversible edits go straight
-  through: trace the path, make the change, run the static checks below, do a
-  quick deletion/branch pass, and report literal output.
+  workflow and verification gates run (otherwise follow `core.md`'s fit and
+  shape before code, post-green deletion and branch audit, fresh full
+  verification, and non-author review steps directly). Small, obvious, local,
+  reversible edits go straight through: trace the path, make the change, run
+  the static checks below, do a quick deletion/branch pass, and report literal
+  output.
 - **Non-author review:** load-bearing changes (see `core.md` Rule 3) are
   reviewed by an agent that did not write them before they are built upon
   (reviewer brief:
@@ -76,9 +77,9 @@ agent or which skill fired. Run this command fresh before claiming work is done:
 
 ## Stop conditions and safety
 
-- Keep secrets out of repositories and transcripts; delete only files you
-  created yourself after verifying the resolved path (never run unquoted or
-  broad wildcard deletes); and never stage, commit, or push without explicit
-  user direction.
+- Keep secrets out of repositories and transcripts; never delete outside the
+  task's scoped files or your own scratch folder (verify the resolved path
+  first, and never run unquoted-variable or broad wildcard deletes); and never
+  stage, commit, or push without explicit user direction.
 - TODO: project-specific stop conditions (e.g., "never change the frozen
   evaluation protocol", "ask before using paid compute").
