@@ -83,14 +83,14 @@ current requirement; persist only what a named consumer needs (`core.md` Rule
 
 - **L11 One checkpoint writer and registry.** Each component registers its
   `state_dict`/`load_state_dict` and scope (replicated or per-rank); one writer
-  saves everything to a temporary directory, fsyncs, and publishes atomically—
-  for single-writer POSIX checkpoints, write the completion marker inside the
-  temp directory before atomic rename; for multi-rank or object-store
-  checkpoints, write the completion marker last after a cross-rank barrier—
-  before any rotation of old checkpoints, with readers and retention requiring
-  the marker. *Why:* the framework wrote its state and rotated old checkpoints
-  before the project's extra state; a crash in between leaves a directory that
-  looks resumable and silently grafts fresh state onto a later policy.
+  saves everything to a temporary directory, fsyncs, and publishes atomically
+  before any rotation of old checkpoints. For single-writer POSIX checkpoints,
+  write the completion marker inside the temp directory before atomic rename;
+  for multi-rank or object-store checkpoints, write the marker last after a
+  cross-rank barrier; readers and retention always require the marker. *Why:*
+  the framework wrote its state and rotated old checkpoints before the
+  project's extra state; a crash in between leaves a directory that looks
+  resumable and silently grafts fresh state onto a later policy.
 - **L12 Decode everything, then mutate.** Validate schema version, shapes,
   world size, and every required field before touching live state (using a safe
   deserializer that cannot construct arbitrary objects, per G26). Write every

@@ -13,21 +13,20 @@ did not author the design, and owe it nothing.
    *Thinking before proposing* and *Reviewing*). Apply `AGENTS.md`'s safety
    rules and project-specific design-review questions.
 2. The project's standing design document.
-
-For major scope or architectural decisions, run the **blind stage** first
-(`core.md` Rule 3) *before* reading the proposed design or brief: using only
-the raw owner request, `AGENTS.md`, the standing design, and pre-change code,
-derive the obligations, causal path, realistic underbuild, and realistic
-overbuild. If the proposal was handed to you upfront, note that the blind stage
-is compromised.
-
-3. Now open the proposed design, decision record, or slice brief and the list
-   of files and decisions it touches. For a design document or decision record,
-   before reading touched source modules, draft a 2–4 sentence **paraphrase**
-   from the document alone: what it proposes, plus (when no blind stage ran
-   first) how the document says the existing system works. A wrong or
-   impossible paraphrase is a finding—it catches disconnected logic that
-   checking terms alone misses.
+3. **Blind stage (for major scope or architectural decisions):** *before*
+   reading the proposed design or brief (`core.md` Rule 3), use only the raw
+   owner request, `AGENTS.md`, the standing design, and pre-change code to
+   derive the obligations, causal path, realistic underbuild, and realistic
+   overbuild. If the proposal was handed to you upfront, note that the blind
+   stage is compromised.
+4. **Proposal and paraphrase:** now open the proposed design, decision record,
+   or slice brief and the list of files and decisions it touches. For a design
+   document or decision record, draft a 2–4 sentence **paraphrase** from the
+   document alone before reading touched source modules (or, if the blind stage
+   already read pre-change code, without re-checking the code): state what it
+   proposes, plus how it says the existing system works when no blind stage ran
+   first. A wrong or impossible paraphrase is a finding—it catches disconnected
+   logic that checking terms alone misses.
 
 Then read every module the design touches and every reader/caller of what it
 changes (code, docs, configs)—never only the files the proposal names. Designs

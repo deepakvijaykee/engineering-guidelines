@@ -78,8 +78,8 @@ They work as a **three-layer stack**:
 ```
 
 `install.sh project` copies selected guidelines into `.guidelines/` by default
-(stamping `.guidelines/VERSION` with source revision, mode, and packs so
-sandboxed agents, remote servers, and CI can always read them; pass `--link` to
+so sandboxed agents, remote servers, and CI can always read them, and stamps
+`.guidelines/VERSION` with source revision, mode, and packs (pass `--link` to
 reference this checkout by absolute path on a local workstation instead). It
 writes **`AGENTS.md`** as the single canonical project instructions file (read
 directly by Codex, Pi, OpenCode, Antigravity CLI, Cursor, and other harnesses)

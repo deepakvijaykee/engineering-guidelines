@@ -54,14 +54,14 @@ Move down this list only under present pressure:
 5. separate file: distinct owner, lifecycle, or independently consumed result
 6. shared interface or port: a second in-process variant runs today, or a single external/remote boundary needs isolation to keep core domain logic pure and testable
 
-Challenge the finished code by trying to delete, inline, or merge layers in a scratch copy, keeping the smaller version whenever ownership, meaning, evidence, and single-pass human readability hold. Build one complete form first; add variants, flags, or compatibility branches only when a real caller needs them.
+Build one complete form first; add variants, flags, or compatibility branches only when a real caller needs them.
 
 Quality words select between designs the path already needs; they never justify extra machinery: **correct** (exact required meaning), **robust** (real trust-boundary failures have owned, typed handling), **scalable** (work, memory, and I/O fit real scale), **simple** (no simpler construct meets the same path and readability bar), and **extensible** (a future variant can be added locally, without dormant branches now).
 
 ## 4. Freeze the check before writing code
 
 Before editing production code, write down:
-- the outcome the real consumer (a user command, downstream job, or published artifact—not just a test) should see, in the user's words;
+- the outcome the real consumer (a user command, downstream job, or published artifact—not just a test) should see, in the user's words, along with the prior behavior or capability that must stay intact;
 - an oracle derived independently of the implementation;
 - one realistic **underbuild** (drops a requirement) and one realistic **overbuild** (adds unrequested machinery);
 - the exact command, working directory, and environment that will prove it.
@@ -72,22 +72,22 @@ Run the existing failing path first when possible. Derive cases from real produc
 
 Change the smallest coherent vertical set of files that delivers a working path end to end, and never leave the tree half-changed between reviews. Exercise the real entry point early, then confirm:
 - **required change:** expected result appears, and the underbuild would fail;
-- **existing behavior intact:** prior behavior, identity, meaning, state, and resource bounds hold;
+- **existing behavior intact:** prior behavior, identity, meaning, state, and resource bounds hold, without weakening or deleting frozen checks or assertions to turn verification green;
 - **reachability and scope:** every kept construct runs and the overbuild is absent;
-- **deletion pass:** walk every new helper, branch, optional default, error handler, and cleanup path against the actual state of its values, deleting or simplifying anything that only patches split ownership or unreachable states without losing real boundaries or readability.
+- **deletion pass:** walk every new layer, wrapper, helper, branch, optional default, error handler, and cleanup path against actual callers and value states—deleting, inlining, or merging any unneeded indirection, split ownership, or unreachable state whenever evidence, real boundaries, ownership, meaning, and single-pass readability hold.
 
 Run the repository's linters and typecheckers and inspect the diff for net additions of internal defensive guards, internal optionals, broad exception handlers, or private reach-throughs. Keep scratch experiments outside the repository.
 
 ## 6. Independent review
 
-The author never admits their own load-bearing change. Have a fresh non-author reviewer (using the repository's `independent-reviewer` brief if present, or a read-only non-author review checking target fidelity, evidence, ownership, and whole-system fit) review that exact version (cite the commit SHA, or file hashes such as `git hash-object` for uncommitted edits).
+The author never admits their own load-bearing change. Have a fresh read-only non-author reviewer review that exact version—citing the commit SHA, or file hashes such as `git hash-object` for uncommitted edits—using the repository's `independent-reviewer` brief if present (otherwise checking target fidelity, evidence, ownership, and whole-system fit).
 
-For major scope or architecture decisions, run the reviewer's **blind stage** first (pointing it at pre-change code via a disposable `git worktree` at `<base>`—removing the worktree afterward—or `git show <base>:path`, withholding your plan, code, tests, and rationale, and checking which files it opened), then share the diff and evidence.
+For major scope or architecture decisions, run the reviewer's **blind stage** first before sharing your plan, code, tests, or rationale. Point the reviewer at pre-change code via `git show <base>:<path>` or a disposable `git worktree` at `<base>` (removing the worktree afterward), check which files it opened, and only then share the diff and evidence.
 
 - `ADMIT` permits the next step only—it does not certify untested integration, scale, or research claims. Reviewers verify; they do not originate scope, architecture, or the next slice. Never pre-judge findings in a reviewer dispatch (no *"do not flag X"*).
-- A `HOLD` becomes repair work when it names a missing load-bearing input, incomprehension, or a violated invariant with a producer-to-consumer trace **or** a distinguishing counterexample; otherwise ask the reviewer to clarify or complete it before editing. Verify each claim against actual code and callers before implementing, pushing back with technical evidence rather than agreeing performatively when a suggestion is wrong or unused.
-- When fixing a finding, prefer removing or simplifying over adding machinery. Escalate findings outside the current slice or dependent on an ambiguous product decision to the user instead of patching locally. If the reviewer prescribed exact replacement code, have a *different* fresh reviewer review the repair.
-- After `ADMIT`, run the exact admitted version at the real consumer if code changed since the last real run or consumer execution was deferred (any later edit invalidates admission). If a patch–undo cycle appears, stop editing and return to the raw requirement and earliest divergence.
+- A `HOLD` becomes repair work when it names a missing load-bearing input, incomprehension, or a violated invariant with a producer-to-consumer trace **or** a distinguishing counterexample; otherwise ask the reviewer to clarify or complete it before editing. Verify each claim against actual code and callers before implementing, pushing back with technical evidence rather than agreeing blindly when a suggestion is wrong or unused.
+- When fixing a finding, prefer removing or simplifying over adding machinery. Escalate findings outside the current slice or dependent on an ambiguous product decision to the user instead of patching locally. If the reviewer prescribed exact replacement code, have a *different* fresh reviewer review the repair. If a patch–undo cycle appears or review still uncovers structural or behavioral defects after 2–3 rounds, stop patching locally—record the verified facts learned and rethink the design from the raw requirement.
+- After `ADMIT`, run the exact admitted version at the real consumer if code changed since the last real run or consumer execution was deferred (any later edit invalidates admission).
 
 ## 7. Report
 

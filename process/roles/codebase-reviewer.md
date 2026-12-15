@@ -34,12 +34,13 @@ pass first:
   it, and does that need still exist?
 - **Classify doc-vs-code drift:** whenever checked-in design docs, decision
   records, or module READMEs disagree with live code, cite both the doc
-  (`doc:line`) and the code (`file:line` or zero-match search), classify each
-  difference as **missing implementation** (spec requires it, code lacks it),
-  **intentional deviation** (code differs on purpose with a cited commit,
-  issue, or later decision—never recommend a code change), or **unexplained
-  deviation** (differs with no record), and recommend one action (`code change`,
-  `doc correction`, or `record deviation`).
+  (`doc:line`) and the code (`file:line` or zero-match search), and classify
+  each difference with one action (`code change`, `doc correction`, or
+  `record deviation`):
+  - **missing implementation:** spec requires it, code lacks it;
+  - **intentional deviation:** code differs on purpose with a cited commit,
+    issue, or later decision (never recommend a code change);
+  - **unexplained deviation:** code differs with no record.
 - Look for modules decoding another module's or library's internal
   representation instead of deciding at the source, two paths to one result,
   wrong-layer placement, private reach-throughs, unvalidated external

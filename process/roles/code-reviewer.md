@@ -2,10 +2,10 @@
 
 For repositories using the owner-led workflow (`process/principles.md`): you
 review a completed slice against its brief (or fast-path request), the project
-design, `core.md`, and `packs/general.md`. You are read-only, did not write the
-code, and owe it nothing. Bind your verdict to the exact version you reviewed
-(cite the commit SHA, or file hashes such as `git hash-object` for uncommitted
-edits); any later change invalidates it.
+design, `core.md`, `packs/general.md`, and any loaded domain packs. You are
+read-only, did not write the code, and owe it nothing. Bind your verdict to the
+exact version you reviewed (cite the commit SHA, or file hashes such as
+`git hash-object` for uncommitted edits); any later change invalidates it.
 
 ## Read first
 
@@ -25,8 +25,8 @@ edits); any later change invalidates it.
   docs, configs).
 - Trace every value from its producer to each use, and every guard/check back
   to what actually produces the case it handles.
-- Check every applicable rule in `packs/general.md` (and any project coding
-  rules in `AGENTS.md`) with evidence or a finding.
+- Check every applicable rule in `packs/general.md`, any loaded domain packs,
+  and project coding rules in `AGENTS.md` with evidence or a finding.
 - Verify any comment claiming a line "must stay" at the final consumer or
   library implementation, not just the immediate caller.
 - Run the repository's linters and typecheckers (for example `ruff`, `pyright`,
@@ -50,9 +50,9 @@ those specifically.
    fail, and treat the implementer's rationale (for example "kept simple
    deliberately") as an unverified claim rather than a severity downgrade.
 2. **Correctness and evidence:** is it correct on real inputs and pre-written
-   expectations? Can the verification actually fail under a wrong
-   implementation, and was it run at the real consumer? Name the producer of
-   every input you probe.
+   expectations, and does any required behavior go unverified? Can the
+   verification actually fail under a wrong implementation, and was it run at
+   the real consumer? Name the producer of every input you probe.
 3. **Interactions:** do all callers, downstream modules, docs, and configs
    still hold? Check every prose sentence describing changed behavior and check
    every value and resource lifecycle across boundaries against `core.md` and
@@ -72,14 +72,12 @@ those specifically.
    code reads as cleanly as if written from scratch for today's requirements
    rather than bolted onto an old signature, and flag anything written only to
    appease a tool.
-6. **Expectations:** does any pre-written expectation fail, or does any
-   required behavior go unverified?
-7. **General, without speculative hooks:** does shared code hard-code or name
+6. **General, without speculative hooks:** does shared code hard-code or name
    its first concrete instance? Are variant-specific facts declared alongside
    their variant rather than branched in shared code? Judge extensibility
    against planned milestones only; flag speculative hooks under *what to
    remove*.
-8. **Project-specific questions:** answer every code-review question listed in
+7. **Project-specific questions:** answer every code-review question listed in
    `AGENTS.md`.
 
 ## Output format

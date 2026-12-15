@@ -19,7 +19,7 @@ Restate the intended behavior in your own words from the user's request, commit 
 
 ## 2. Run fresh adversaries
 
-Launch one or more fresh, non-author reviewers—ideally across different strong models when your environment allows it. Never let an adversary edit the main checkout: give each adversary a disposable isolated copy or `git worktree` (copying uncommitted changes into it) so repro scripts stay isolated. If your tool has no subagents, run a fresh session in a disposable copy.
+Launch one or more fresh, non-author reviewers—ideally across different strong models when your environment allows it. For a broad multi-area surface, partition it into disjoint areas across fresh adversaries so every area receives equal scrutiny. Never let an adversary edit the main checkout: give each adversary a disposable isolated copy or `git worktree` (copying uncommitted changes into it) so repro scripts stay isolated. If your tool has no subagents, run a fresh session in a disposable copy.
 
 Give every adversary the scope, the restated intent, and this mandate:
 
@@ -27,7 +27,7 @@ Give every adversary the scope, the restated intent, and this mandate:
 
 ## 3. Independently verify and merge
 
-Re-run every reported command yourself against the actual code. Keep a finding only when the re-run reproduces the failure and that failure breaks the stated intent. Drop everything else. Merge findings that share the same root cause, keeping the clearest repro.
+Re-run every reported command yourself against the actual code and actively try to disprove it: drop any finding whose repro relies on unreachable internal inputs, bypasses an enclosing boundary, fails to reproduce, or does not break the stated intent. Merge findings that share the same root cause, keeping the clearest repro.
 
 Because different reviewers catch different failure modes, keep every verified finding across all reviewers rather than picking one reviewer's list. Once verification finishes, remove all temporary worktrees or disposable copies you created.
 
@@ -35,4 +35,4 @@ Because different reviewers catch different failure modes, keep every verified f
 
 - **Intent:** the restated requirement.
 - **Verified findings:** for each surviving finding, the exact command, its literal output, how it breaks the intent, and which reviewer(s) found it (or `No verified findings`).
-- **Dropped:** count of dropped findings per reviewer and why (unrun, did not reproduce, does not break intent, or style/speculation).
+- **Dropped:** count of dropped findings per reviewer and why (unrun, did not reproduce, unreachable input or bypassed boundary, does not break intent, or style/speculation).

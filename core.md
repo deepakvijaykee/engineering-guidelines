@@ -41,24 +41,24 @@ place, and review the whole system rather than just the diff.
    records its observations (diagnostics, metrics, failures), and a separate
    step or the consuming code decides acceptance from them. Creation,
    serialization, finite values, a green author-written test, or a success
-   label accept nothing. Before building on a load-bearing change (public
+   label accept nothing. Before building on a load-bearing change—public
    interfaces, schemas, persistence, concurrency, security, agent boundaries,
-   simulation cores, training loops, research results, or multi-module slices),
+   simulation cores, training loops, research results, or multi-module slices—
    have someone who did not write it review that exact version (a fresh subagent
-   or fresh session works); small, local, easily reversible edits need a clear
-   oracle, a real run, and a deletion pass unless the repository requires review
-   on every change. For major scope or design decisions, have the reviewer first
-   reconstruct the requirement from the raw request without seeing your plan or
-   code.
+   or fresh session works). Small, local, easily reversible edits follow the
+   lighter bar under *Proportion and honesty* unless the repository requires
+   review on every change. For major scope or design decisions, have the
+   reviewer first reconstruct the requirement from the raw request without
+   seeing your plan or code.
 
 4. **Trace before you guard.** Follow each value or resource across its full
    life—who creates it, what states it can actually be in at each line, and who
    ends it—checking project code, installed dependency source, a probe, then
    asking. Every branch, optional default, and error handler needs a real
    caller, producer, or failure mode—never guesswork or cleanup for a state
-   earlier code already ruled out—stated in review notes (and as a standalone
-   invariant comment in code only when non-obvious, never citing volatile line
-   numbers). "I wasn't sure" is the reason to trace, not a reason to guard.
+   earlier code already ruled out. State that basis in review notes, and add a
+   standalone invariant comment in code only when non-obvious. "I wasn't sure"
+   is the reason to trace, not a reason to guard.
 
 5. **One owner per fact or resource.** Each mutable fact has one writer, one
    mutation path, and one place it is published; each resource (process, file,
@@ -101,25 +101,26 @@ place, and review the whole system rather than just the diff.
 
 9. **Close findings by repair, not by label.** Structural or defect findings
    introduced or worsened by the change close only by repair or upstream removal
-   of their cause; pre-existing out-of-scope structural debt in touched legacy
-   files is logged visibly for a separate change rather than ignored or folded
-   in. "Acceptable", "by design", and "low priority" close nothing (skipping
-   needs a traced unreachability path; deferring needs user agreement and a
-   named later change). Separate structural flaws (redesign rather than patch),
-   behavioral defects (fix at the cause, including factually misleading names),
-   and minor readability polish (do not spin extra review rounds over polish
-   alone). Prefer simplifying over adding new checks or machinery, and escalate
-   scope or product decisions to the owner.
+   of their cause; log pre-existing out-of-scope structural debt visibly for a
+   separate change rather than ignoring or folding it in. "Acceptable", "by
+   design", and "low priority" close nothing: skipping needs a traced
+   unreachability path, and deferring needs the owner's agreement and a named
+   later change. Redesign structural flaws rather than patching them, fix
+   behavioral defects (including misleading names) at their cause, and do not
+   spin extra review rounds over readability polish alone. Prefer simplifying
+   over adding new checks or machinery, and escalate scope or product decisions
+   to the owner.
 
    Fix root causes before symptoms, preventing recurring mistakes at the highest
    level that works: architecture → types → linter or CI naming the replacement
-   → behavior test → docs or agent rules last (deleting any prose the check
-   replaces). Stop and return to the trace when support code grows while the
-   target path stays `NOT RUN` or stuck, or when two consecutive fixes sharing
-   one assumption fail the same check—state the shared premise in one sentence
-   and probe it directly before trying another fix. During active failure
-   diagnosis, keep the failing state intact (no automatic revert, reinstall, or
-   restart) until the cause is captured.
+   → behavior test → docs or agent rules last (deleting prose the check
+   replaces). Stop patching when iteration stops converging: support code grows
+   while the target stays `NOT RUN`, two consecutive fixes under one premise
+   fail the same check, or repeated review rounds keep surfacing structural or
+   behavioral defects. Record the failed premise or verified facts, probe any
+   open premise, and rethink the design from the root. During active diagnosis,
+   keep the failing state intact (no automatic revert, reinstall, or restart)
+   until the cause is captured.
 
 10. **Stop at collisions.** When requirements conflict, a required property
     cannot be observed, or installed behavior contradicts what the design

@@ -14,7 +14,7 @@ tool, or model.
 | `principles.md` | The owner-led operating model: roles, lifecycle, review standards, and owner communication. |
 | `templates.md` | Concise record shapes: decision record, slice brief, owner update, and status summary. |
 | `roles/design-reviewer.md` | Reviews milestone designs, one-way-door decisions, and slice briefs before coding. |
-| `roles/code-reviewer.md` | Reviews each completed slice against its brief, design, `core.md`, and `packs/general.md`. |
+| `roles/code-reviewer.md` | Reviews each completed slice against its brief, design, `core.md`, `packs/general.md`, and any loaded domain packs. |
 | `roles/codebase-reviewer.md` | Reviews whole codebase areas to catch cross-module drift and accumulation. |
 
 ## How it works with `core.md` and `packs/`
@@ -22,12 +22,12 @@ tool, or model.
 `core.md` and `packs/general.md` (plus any specialized packs when relevant:
 `packs/llm-training.md`, `packs/rl-training.md`, `packs/research-evidence.md`)
 own the engineering and correctness rules.
-This folder does not replace or restate them; it adds role separation and
-milestone management on top (replacing the standalone `swengstack`,
-`engineer-closed-loop-changes`, `orchestrate-closed-loop-work`, and
-`independent-reviewer` loop while the remaining specialized design, debugging,
-verification, impact/adversarial, performance, and hardening skills complement
-both workflows), with three deliberate workflow choices:
+This folder does not replace or restate them; it replaces the standalone
+`swengstack`, `engineer-closed-loop-changes`, `orchestrate-closed-loop-work`,
+and `independent-reviewer` loop while the remaining specialized design,
+debugging, verification, impact/adversarial, performance, and hardening skills
+complement both workflows. It adds role separation and milestone management on
+top with three deliberate workflow choices:
 
 1. **Role split scaled to risk:** the orchestrator designs, plans, verifies,
    and decides, while separate implementers write code and fresh reviewers judge

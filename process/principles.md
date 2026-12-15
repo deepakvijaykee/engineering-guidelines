@@ -76,14 +76,16 @@ beside every decision that matters before review, evaluate reviewer findings as
 arguments rather than relaying them blindly, and check suggestions against
 prior owner decisions.
 
-**Running a role in any coding agent:** run every reviewer and implementer in a
-fresh context that has not seen the author's thread, passing the role file, the
-request, the list of files and decisions changed, literal verification commands
-and output (for code review), and where to write its report—never pre-judging
-findings for a reviewer (no *"do not flag X"*). For major scope or architectural
-design reviews, run the **blind stage** in turn 1 *before* sharing the proposed
-design or brief (`core.md` Rule 3). Use a subagent where supported; otherwise
-run a fresh CLI session or ask the owner to open one.
+**Running a role in any coding agent:** run every implementer and reviewer in a
+fresh context that has not seen the author's thread (use a subagent where
+supported; otherwise run a fresh CLI session or ask the owner to open one).
+Give each implementer its slice brief (or fast-path request). Give each
+reviewer the matching file in `process/roles/`, the request, the list of files
+and decisions changed, literal verification commands and output (for code
+review), and where to write its report—never pre-judging findings (no *"do not
+flag X"*). For major scope or architectural design reviews, run the **blind
+stage** in turn 1 *before* sharing the proposed design or brief (`core.md` Rule
+3).
 
 ## Milestones and slices
 
@@ -105,11 +107,11 @@ run a fresh CLI session or ask the owner to open one.
 2. **Brief review** (`roles/design-reviewer.md`), before writing code.
 3. **Build** (implementer): reads neighbors first (pinning outer behavior with
    a passing check before moving structure on refactors, per `packs/general.md`
-   G19), builds from the brief, writes concise traces for non-obvious branches,
-   optional defaults, error handlers, and lifecycles plus *what was not built
-   and why*, runs linters and typecheckers, walks touched files whole, updates
-   affected docs/prose, and verifies real cases against pre-written
-   expectations.
+   G19) and builds from the brief. Writes concise traces for non-obvious
+   branches, optional defaults, error handlers, and lifecycles plus *what was
+   not built and why*. Runs linters and typecheckers, walks touched files
+   whole, updates affected docs/prose, and verifies real cases against
+   pre-written expectations.
 4. **Code review** (`roles/code-reviewer.md`).
 5. **Accept** (orchestrator): judged from the code and literal verification
    results themselves, never a summary alone; update slice state and records.
@@ -131,10 +133,10 @@ run a fresh CLI session or ask the owner to open one.
   only if the approved design changes).
 
 **Pace:** probe the codebase before design review so briefs are accurate the
-first time; parallelize work on disjoint files while keeping shared files and
-mutable state serial; wording-only doc or layout updates checked by the
+first time. Parallelize work on disjoint files while keeping shared files and
+mutable state serial. Wording-only doc or layout updates checked by the
 orchestrator do not need a second review round, while any behavioral or
-structural change goes back to review; if the owner questions whether a
+structural change goes back to review. If the owner questions whether a
 component is needed, pause dependent work and settle the question first.
 
 ## The acceptance bar

@@ -44,7 +44,7 @@ under `TODO: .work/` (gitignored):
 ## Operating assumptions, compatibility, and one-way doors
 
 - **Trust boundary and operating assumptions:** TODO: state what inputs are
-  trusted vs. untrusted and what real workflow cases internal guards must cover.
+  trusted vs. untrusted and what real workflow cases guards must cover.
 - **Public interfaces and persisted data:** TODO: declare any public API, wire
   format, live database, or rolling-deploy compatibility contract (or state
   explicitly if internal-only with regenerable artifacts).
@@ -53,11 +53,12 @@ under `TODO: .work/` (gitignored):
 
 ## Reviewers and models
 
-Use `process/roles/` below rather than the standalone `swengstack`,
-`engineer-closed-loop-changes`, or `orchestrate-closed-loop-work` skills
-(specialized design, debugging, verification, impact/adversarial, performance,
-and hardening skills complement this workflow). Run each reviewer in a fresh
-context (subagent or fresh session) with its role brief:
+Use the `process/principles.md` workflow and `process/roles/` below rather than
+the standalone `swengstack`, `engineer-closed-loop-changes`,
+`orchestrate-closed-loop-work`, or `independent-reviewer` loop (specialized
+design, debugging, verification, impact/adversarial, performance, and hardening
+skills complement this workflow). Run each reviewer in a fresh context
+(subagent or fresh session) with its role brief:
 - Design review: `{{GUIDELINES_REF}}/process/roles/design-reviewer.md`
 - Code review: `{{GUIDELINES_REF}}/process/roles/code-reviewer.md`
 - Codebase review: `{{GUIDELINES_REF}}/process/roles/codebase-reviewer.md`

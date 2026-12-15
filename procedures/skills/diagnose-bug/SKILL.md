@@ -63,4 +63,4 @@ Before declaring done, verify:
 - Every `[DEBUG-...]` line, throwaway harness, and unneeded guard or wrapper added during debugging is removed (post-green deletion and branch check).
 - If the fix touches load-bearing surfaces (public interfaces, schemas, persistence, concurrency, security, agent boundaries, simulation cores, training loops, research results, or multi-module slices), run a fresh read-only non-author review on the exact version before handoff.
 - The proven root cause is stated concisely in the handoff, commit, or PR summary.
-- If the root cause belongs to a recurring mistake class, pair with `harden-repo` to prevent the class structurally.
+- If the root cause reveals a broader mistake class, pair with `harden-repo` to prevent the class structurally.

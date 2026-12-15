@@ -26,8 +26,8 @@ behavior.
     variants or adding extension points; **do** put a narrow interface (port)
     in front of a *single* remote or third-party boundary (remote service,
     external API, clock, sandbox) when that keeps core logic pure and testable.
-    Test local-substitutable I/O (files, embedded or local databases) directly
-    behind an internal boundary rather than behind a fake repository.
+    Test local I/O (temp files, embedded or local databases) directly through
+    your real interface rather than behind a fake repository.
   - Share code when callers share one concept that must change together; keep
     independently evolving code separate, and split a shared helper back apart
     if it starts growing caller-specific mode flags. Prefer composition over
@@ -144,7 +144,7 @@ behavior.
     variant ignores and settings that silently defeat a mechanism (a frequency
     of 0, a budget that floors to 0).
   - Collect independent validation problems at entry rather than stopping at the
-    first, and raise a hard requirement where the fact is known (naming what
+    first, and raise an explicit error where the fact is known (naming what
     failed, what is needed, and whose input or fix it is—caller or operator vs.
     code) instead of returning `None` for callers to branch on.
   - A gate covers every path into the behavior it protects, including cached
@@ -188,12 +188,12 @@ behavior.
     URLs (scheme, resolved destination, and redirects) before making outbound
     requests.
   - Decode external or persisted data with a safe deserializer that cannot
-    construct arbitrary objects and validate schema version before mutating
-    live state: reject unknown keys on owned configs, commands, and strict
-    checkpoints (where typos silently alter behavior), and explicitly project
-    only declared fields into a typed boundary record on third-party responses
-    and forward-compatible `N`/`N-1` schemas (G15)—never passing raw
-    unvalidated mappings into live state.
+    construct arbitrary objects, and validate schema version before mutating
+    live state. Reject unknown keys on owned configs, commands, and strict
+    checkpoints where typos silently alter behavior; on third-party responses
+    and forward-compatible `N`/`N-1` schemas (G15), explicitly project only
+    declared fields into a typed boundary record rather than passing raw
+    mappings into live state.
   - Sort every rule by what someone loses if it is ignored: money, another
     user's data, irreversible external actions, or unbounded spend must be
     enforced in code (a prompt sentence or convention is a request, not a
@@ -251,10 +251,10 @@ behavior.
     shared variable.
   - Every resource with a lifecycle (processes, connections, locks, temp files,
     worker pools, sandboxes) has one owner that creates, tracks, and cleans it
-    up in one scope—preferring the language's built-in scoped cleanup over
-    manual teardown helpers—with explicit timeouts on every network, IPC, and
-    subprocess call, bounded waits and queues, propagated deadlines and
-    cancellation, and guaranteed cleanup on errors and termination signals. Do
+    up in one scope, preferring the language's built-in scoped cleanup over
+    manual teardown helpers. Set explicit timeouts on every network, IPC, and
+    subprocess call, bound waits and queues, propagate deadlines and
+    cancellation, and guarantee cleanup on errors and termination signals. Do
     not block an async event loop with synchronous I/O or heavy CPU work, and
     acquire multiple locks in one fixed order.
   - Validate and prepare before mutating so a mid-operation failure leaves prior
@@ -272,24 +272,31 @@ behavior.
 
 ## Tests
 
-- **G17 Every test names the mutation that fails it.** A test whose failure
-  cannot be provoked is decoration; do not add unrequested internal unit tests
-  that merely echo the implementation (when one fails later, it obscures whether
-  the code or the test is wrong). A golden captured after the change proves
-  only itself, and a fallback branch inside a test (`try new way, else old way`)
-  passes precisely when the behavior is missing. Use the strongest independent
-  oracle available—derived (computed from definition), relational (order
-  invariance, round-trip/reset, or differential old-vs-new output on identical
-  inputs), or characterizing (defining properties)—and test small finite input
-  domains exhaustively rather than sampling.
+- **G17 Every test names the mutation that fails it.**
+  - A test whose failure cannot be provoked is decoration; do not add
+    unrequested internal unit tests that merely echo the implementation (when
+    one fails later, it obscures whether the code or the test is wrong). A
+    golden captured after the change proves only itself, and a fallback branch
+    inside a test (`try new way, else old way`) passes precisely when the
+    behavior is missing.
+  - Use the strongest independent oracle available—derived (computed from
+    definition), relational (order invariance, round-trip/reset, or differential
+    old-vs-new output on identical inputs), or characterizing (defining
+    properties)—and test small finite input domains exhaustively rather than
+    sampling.
+  - For non-trivial state machines, concurrency, retries, or persistence
+    lifecycles, verify invariants over generated inputs and interleaved
+    transition sequences (property-based or stateful tests, or lightweight model
+    checking for subtle protocols). Treat any abstract model counterexample as a
+    hypothesis until reproduced in the real implementation.
 - **G18 Mock only at true boundaries and inject faults deterministically.** Mock
-  remote or third-party boundaries, fault injection, time, or randomness—never
-  internal collaborators you own (test local files and embedded or local
-  databases directly per G13)—and ground boundary mocks in recorded responses,
-  contract tests, or dependency source/types so they cannot drift from real
-  behavior. Inject faults deterministically at the exact check boundary with a
-  stub that trips on call K, not contrived extreme inputs or a trivial
-  one-iteration stand-in.
+  only remote or third-party boundaries, time, or randomness—never internal
+  collaborators you own (test local files and embedded or local databases
+  directly per G13)—and ground boundary mocks in recorded responses, contract
+  tests, or dependency source/types so they cannot drift from real behavior.
+  Inject faults deterministically at the exact check boundary with a stub that
+  trips on call K, not contrived extreme inputs or a trivial one-iteration
+  stand-in.
 - **G19 Real shapes and behavior, not source text.**
   - Exercise the real shapes the contract allows (duplicate and non-contiguous
     ids, ragged lengths).
@@ -321,13 +328,13 @@ behavior.
 - **G21 Integrate atomically and re-read.** A change is done only after
   re-reading every file it touches in full. Sweep by reading, not token search:
   a stale sentence often contains no searchable token. When review finds N
-  issues, define the neighbor search by the principle each one violates, not
-  its syntax: sweep every variant within the touched modules or slice—
-  enumerating variants, tracing each candidate at its call sites with no
-  blanket "this variant is fine" exclusion, and repeating until a pass finds
-  nothing new—and record out-of-scope instances separately rather than silently
-  widening the change (G3). *Why:* an audit that swept by shape and exempted
-  "a single clean optional" located about 455 sites and documented 26.
+  issues, define the neighbor search by the principle each one violates rather
+  than its syntax: enumerate variants within the touched modules or slice, trace
+  each candidate at its call sites with no blanket "this variant is fine"
+  exclusion, and repeat until a pass finds nothing new. Record out-of-scope
+  instances separately rather than silently widening the change (G3). *Why:* an
+  audit that swept by shape and exempted "a single clean optional" located about
+  455 sites and documented 26.
 - **G22 Write code for humans to read in one pass.**
   - Lead with canonical names (one name per concept across code, configuration,
     metrics, and documents) and flat, linear control flow: prefer early returns
