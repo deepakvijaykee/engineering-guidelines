@@ -1,46 +1,42 @@
 ---
 name: harden-repo
-description: Turn recurring coding mistakes, escaped defects, repeated manual verification friction, and bloated agent-facing prose into structural safeguards (architecture, types, lints, tests), delete dead or replaced instructions, and verify large surviving docs earn their context cost. Use when mistakes or manual bottlenecks recur, after an escaped defect, or when auditing and shrinking AGENTS.md, CLAUDE.md, rules, and skills.
+description: Turn recurring coding mistakes, escaped bugs, repeated manual verification steps, and bloated instruction docs into automated safeguards (architecture, types, lints, tests) and delete dead or replaced prose.
 ---
 
 # Harden Repo
 
-Inspired by ideas in `cursor/plugins` (MIT).
+Block recurring mistakes with code and checks instead of longer instruction files. Assume every contributor—human or AI—only reads the files they open, copies nearby examples, and takes the shortest path that passes checks. Shape the repo so an edit that looks right locally is right for the whole repo.
 
-Prevent recurring mistakes structurally and keep agent-facing prose short enough to be followed. Assume every contributor—human or AI—only reads the files it opens, copies the nearest example, and takes the shortest path that passes checks. Shape the repository so an edit that looks right from one file is right for the whole repository.
+## 1. Find recurring bugs, bad examples, and bloated docs
 
-## 1. Mine mistakes, bad precedents, and prose
+Check recent commits, reverts, escaped bugs, review comments, repeated manual steps, and fragile comments (`"do not remove"`, `"must run after X"`). Also inventory instruction files (`AGENTS.md`, `CLAUDE.md`, local rules, skills, architecture docs).
 
-Inspect recent commits, reverts, escaped defects, review comments, repeated manual setup or verification bottlenecks, and workaround or constraint comments (`"do not remove"`, `"must run after X"`). Check closed session transcripts when available, and inventory agent-facing prose (`AGENTS.md`, `CLAUDE.md`, local rules, skills, and architecture docs).
-
-- Group recurring mistakes and repeated manual friction into classes with concrete evidence (such as commits, review findings, or verbatim session excerpts); count a pattern once it has occurred in at least two distinct changes or sessions, or act immediately on the first escape for a defect that reached users.
-- For each bad change, trace what existing code or workaround the contributor consulted and imitated; fix or remove that misleading precedent before adding a new rule.
-- For multi-file prose audits, classify each individual claim (not just whole files) into: (a) already enforced by code, types, or checks; (b) mechanically enforceable; or (c) irreducible judgment call.
+- Group recurring bugs and friction with concrete evidence (commits, review threads, or transcripts). Act once a pattern appears twice—or immediately on the first bug that escaped to users.
+- Trace what existing code or workaround the author copied; fix or delete that bad example before adding a rule.
+- For doc audits, sort each individual rule (not whole files) into: (a) already enforced by code, types, or checks; (b) can be enforced automatically; or (c) genuine judgment call checks cannot catch.
 
 ## 2. Enforce at the highest level and delete dead prose
 
-Address each mistake class and mechanically enforceable claim at the highest level that works:
+Fix each recurring bug pattern at the highest level that works:
 
-1. **Architecture:** one owner per mutable fact, one supported way per task, private internals hidden so wrong imports fail, and dead or legacy paths deleted so nobody copies them.
-2. **Types:** make invalid states unrepresentable at compile or typecheck time.
-3. **Linter or CI check:** add a check whose error message names the exact file, type, or function to use instead. Clean up existing violations and enforce the rule across the whole repository whenever practical; if legacy volume is too wide to migrate at once, gate new additions via CI diff or a central baseline rather than scattering inline suppression comments that contributors copy alongside the bad pattern.
-4. **Behavior test or scripted check:** verify the contract, not internals; fix or delete tests that stay green when behavior breaks, and turn repeated manual setup or verification bottlenecks into a single repository check command or project-local verification skill (`verify-app`).
-5. **Prose last:** keep docs or agent rules only for genuine judgment calls checks cannot catch.
+1. **Architecture:** one owner per mutable fact, one supported way to do a task, private internals hidden so wrong imports fail, and dead legacy paths deleted so nobody copies them.
+2. **Types:** make invalid states impossible at compile or typecheck time.
+3. **Linter or CI check:** add a check whose error names the exact replacement file, type, or function. Clean up existing violations across the repo when practical; if legacy debt is huge, gate new additions in CI instead of scattering inline ignore comments that others will copy.
+4. **Behavior test or script:** test the contract, fix or delete tests that stay green under broken code, and turn repeated manual verification steps into one command or a `verify-app` skill.
+5. **Short prose last:** keep written rules only for judgment calls checks cannot catch.
 
-Prove every new check fails on a real past violation, and run the same check locally and in CI—never rely solely on local editor or harness hooks that CI or other environments skip. When a check rejects clean code, fix or narrow the check rather than suppressing it; if an external tool forces a rare local override, follow the repository's policy.
+Prove every new check fails on a real past violation, and run it both locally and in CI (never rely only on local editor hooks). If a check rejects clean code, fix the check instead of working around it.
 
-Delete claims that restate code, types, scripts, or existing checks, and delete prose or constraint comments completely once their enforcing check passes—never leave duplicate prose beside a working check. **Safety rule:** never delete operational, runtime, or security guardrails based on a speculative fix you did not build and verify; keep them until real enforcing code exists and passes.
+Once a check works and passes, delete every instruction line and comment it replaces—and keep `AGENTS.md` / `CLAUDE.md` lean by moving task-specific details into opt-in skills and treating additions to root docs as zero-sum. Maintain a short **Rule → Enforced by** table in `AGENTS.md`; if a mistake repeats against a "prose" row, promote it to a code check, and drop the row once the bug is impossible. **Safety rule:** never delete operational, runtime, or security instructions based on an unbuilt or unverified fix.
 
-Maintain a compact **Rule → Enforced by** table in the repository's root `AGENTS.md` pairing each recurring rule with what actually enforces it (architecture, type, lint/CI, test, or prose). Whenever a mistake repeats against a row marked "prose", promote it to a higher enforcement level in the same change, and drop the row once the mistake is structurally impossible.
+If only short judgment rules remain, stop here and report concisely without running Step 3.
 
-Shrink always-on root files (`AGENTS.md`, `CLAUDE.md`) to concise, broadly needed survivors and move conditional or task-specific guidance into opt-in skills or scoped docs. Re-audit surviving prose periodically—especially as checks, tools, frameworks, or capabilities improve—to delete guidance that has become obsolete. Once a root instruction file is already populated, treat additions as zero-sum by default: every new rule must name what it deletes or extracts to pay for its context budget.
+## 3. Test whether large surviving docs earn their space (only when needed)
 
-If little or no questionable prose remains (for example, only concise unencodable guardrails), stop here and report concisely without running step 3.
-
-## 3. Check whether large surviving prose earns its cost (only when needed)
-
-When a large block of surviving prose still feels questionable, run 1–2 real representative tasks in fresh isolated runs with and without that prose against objective checks (ensuring no context leaks from prior runs). Delete every rule or doc that makes no measurable difference, and convert recurring failures into types, lints, or tests instead of new prose.
+When a large block of instructions still looks questionable, run 1–2 representative tasks in fresh isolated sessions with and without that text against objective checks. Delete rules that make no measurable difference, and turn recurring failures into types, lints, or tests.
 
 ## 4. Report
 
-List each mistake class, verification bottleneck, or prose group with its evidence, any misleading precedents removed, the enforcement level chosen (and why a higher level did not fit), the command proving each new check catches a real past mistake, dead or replaced prose removed, and any comparison results if step 3 ran.
+List each bug pattern, friction point, or doc group with its evidence, bad examples removed, the enforcement level chosen (and why a higher level did not fit), the command proving each new check fails on a past bug, dead prose deleted, and any Step 3 results.
+
+*(Inspired by ideas in `cursor/plugins`, MIT.)*

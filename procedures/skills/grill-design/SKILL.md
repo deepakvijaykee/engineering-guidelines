@@ -1,31 +1,37 @@
 ---
 name: grill-design
-description: Interview the user about a plan, feature, or architecture in structured decision-tree rounds until every open branch is resolved and shared understanding is confirmed. Looks up factual questions from the codebase instead of asking. Use before writing specs or code on an ambiguous design.
+description: Work through an unclear plan, feature, or new system design with the user in structured rounds until every open choice is settled, then capture a one-page design outline or hard-to-reverse decision record when warranted. Looks up code facts first instead of asking.
 ---
 
 # Grill Design
 
-Inspired by ideas in `mattpocock/skills` (MIT).
+Settle open design choices before writing code. Model choices as a tree where each settled answer unlocks the next round. Do not edit production code until the user confirms shared understanding.
 
-Resolve design ambiguity before building. Model the open choices as a **decision tree** where each settled decision unlocks downstream branches. Do not write production code until the user confirms shared understanding.
+## 1. Check the code and ask the right root question first
 
-## Look up facts yourself
+Never ask a factual question you can answer by reading the codebase, configs, tests, git history, or installed libraries. Inspect those first and bring only genuine *decisions* and unobservable constraints to the user.
 
-Never ask the user a factual question you can answer by reading the codebase, configs, tests, git history, or installed dependencies. Dispatch a read-only pass or inspect directly first; bring only genuine *decisions* and unobservable constraints to the user.
+Before proposing a fix or feature, check what broader problem this one request belongs to, where the system decides it today, and what old code a clean design lets you delete.
 
-## Work the frontier in rounds
+## 2. Work open choices in rounds
 
-- The **frontier** is every open decision whose prerequisites are already settled—choices you can settle now without guessing at earlier ones. Defer choices that depend on an open item in the current round to a later round.
-- Order the round **highest-impact first**, putting choices that would reshape the most downstream work at the top.
-- Present the frontier as one numbered batch (`1`, `2`, ...). Once codebase research gives you a strong opinion, lead each item with a concrete **proposal** (worded so "yes" or "accept" confirms it), paired with brief rationale and lettered alternatives (`A`, `B`, `C`) where real options exist. Keep rationale terse.
-- Wait for the user's reply and support terse answers (for example `accept` or `3b`). Open the next round by briefly confirming what is settled; if the user pushes back on item `N`, treat later items as unread and recompute or renumber downstream choices rather than assuming silent approval.
+- **Ask only what is ready now:** group open decisions whose prerequisites are already settled, and defer choices that depend on an answer in the current round.
+- **Highest impact first:** put decisions that reshape the most downstream work at the top.
+- **Lead with a concrete recommendation:** present one numbered batch (`1`, `2`, ...). Once your code read gives you a clear view, propose one concrete option (so "yes" or "accept" confirms it) with a short reason and lettered alternatives (`A`, `B`, `C`) where real options exist.
+- **Wait and respect pushback:** support short replies (`accept`, `3b`). Open the next round by confirming what is settled. If the user pushes back on item `N`, treat later items as unread and recalculate downstream choices instead of assuming silent approval.
 
-## Sharpen language and catch contradictions inline
+## 3. Catch fuzzy terms and edge cases inline
 
-- When a term is overloaded or conflicts with existing code or repository docs (or a glossary, if the repository keeps one), call it out immediately and settle on one canonical name.
-- Stress-test tricky domain relationships with realistic edge-case scenarios—settling which out-of-envelope cases to resolve via explicit operating assumptions rather than code—and check assumptions against what the code actually does.
-- Follow the repository's own decision-record or ADR policy when one exists (for example, recording every one-way door); otherwise offer a brief decision record only when a choice meets all three criteria: **hard to reverse**, **surprising without context**, and **the result of a genuine trade-off** with real rejected alternatives.
+- When a word is overloaded or conflicts with existing code or docs, call it out right away and pick one consistent name.
+- Walk through realistic edge cases to settle which unsupported cases belong in explicit operating assumptions rather than extra code, and verify every assumption against live code.
+
+## 4. Capture durable design docs only when earned
+
+- **New system or major subsystem (`docs/design.md`):** keep one short, version-controlled page covering: *Goal and non-goals*, *Core data and state transitions*, *Module ownership and dependencies*, *External boundaries and failure modes*, and *One rejected competing design*. Have an independent reviewer check the revised design before coding—never build from an unreviewed chat sketch.
+- **Hard-to-reverse decision record (`docs/decisions/NNN-<title>.md`):** follow the repo's policy if it has one; otherwise write a short record (Context, Options and choice, Assumptions, Impact) only when a choice is **hard to reverse** (persisted format, public API, core data model), **surprising without context**, and reflects a **real trade-off** with rejected alternatives.
 
 ## Stop condition
 
-Stop when the frontier is empty, every load-bearing fact has been verified against the codebase or environment, and the user confirms a brief summary of settled decisions, operating assumptions, domain terms, and explicit non-goals.
+Stop when no open choices remain, every key fact is verified against the codebase, and the user confirms a brief summary of settled decisions, operating assumptions, names, and non-goals.
+
+*(Inspired by ideas in `mattpocock/skills`, MIT.)*

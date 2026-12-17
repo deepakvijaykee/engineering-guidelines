@@ -1,205 +1,170 @@
 # Engineering core
 
-These rules apply to all code in a repository that uses this file. They are
-short on purpose: a rule you cannot hold in your head gets performed instead of
-followed. Domain packs (`packs/`) and the project's own authority documents add
-detail; when they conflict with this file on engineering practice, this file
-wins (the project's authority documents own domain meaning), and any conflict
-should be reported.
+These rules apply to all code in a repository using this file. They are short
+on purpose: rules you cannot keep in your head get recited instead of followed.
+Domain packs (`packs/`) and project specs add detail. On engineering practice,
+this file wins (project specs own product and scientific meaning); report any
+conflict.
 
 ## Why these rules exist
 
-Codebases rarely break all at once; they decay through locally reasonable
-changes that each pass review—guards added instead of tracing producers,
-symptom patches stacked on broken ownership, tests that stay green while real
-behavior drifts, and defects closed as "acceptable." Better wording alone fails
-once nobody holds a model of the whole. These rules therefore rely on
-structure: fix the target outside the code, require evidence that can fail,
-never certify your own load-bearing work, keep only constructs that earn their
-place, and review the whole system rather than just the diff.
+Codebases decay through locally reasonable changes: defensive checks instead of
+tracing callers, patches on unclear ownership, green tests hiding drift, and
+bugs closed as "acceptable." Better wording fails once nobody understands the
+whole system. Structure prevents this: define the target first, require checks
+that can fail, never approve your own high-risk work, delete unearned code, and
+review the whole area.
 
 ## The rules
 
-1. **Fix the target before the code.** Before implementing a change, write down
-   the result its real consumer should see, an oracle derived independently of
-   the implementation, one realistic wrong implementation the evidence must
-   reject, and the prior behavior that must keep working. For scope or design
-   decisions, name both an underbuild (stops short of the consumer) and an
-   overbuild (reaches it through unneeded machinery). Plans, tests, fixtures,
-   and candidate code cannot redefine the target; a conflict goes back to
-   whoever owns the requirement.
+1. **Define the target before writing code.** State what the real caller should
+   see, an independent check of the right answer, one realistic broken
+   implementation that check must catch, and existing behavior that must stay
+   intact. For scope or design choices, name both a too-small option that stops
+   short and an overbuilt option with unneeded machinery. Plans, tests, and
+   code never redefine the goal—send requirement conflicts to whoever owns
+   them.
 
-2. **Evidence must be able to fail.** Run the failing path before a fix. A check
-   that stays green under the wrong implementation proves nothing. Take the
-   final evidence where the result is consumed (the entry point and the output
-   or record that uses it), not only at the changed function. Setup
-   errors, skips, missing hardware, and unexecuted paths are `NOT RUN`, never
-   passes. Report commands and literal results.
+2. **Checks must be able to fail.** Run the failing case before fixing it. A
+   test that passes under broken code proves nothing. Verify at the real entry
+   point and check the final output or saved record, not only a helper. Setup
+   errors, skips, missing hardware, and unrun paths are `NOT RUN`, never
+   passes. Report exact commands and literal output.
 
-3. **Nothing certifies itself.** Whoever or whatever produced a piece of
-   code, a test, or an artifact never admits it: a script, job, or pipeline
-   records its observations (diagnostics, metrics, failures), and a separate
-   step or the consuming code decides acceptance from them. Creation,
-   serialization, finite values, a green author-written test, or a success
-   label accept nothing. Before building on a load-bearing change—public
-   interfaces, schemas, persistence, concurrency, security, agent boundaries,
-   simulation cores, training loops, research results, or multi-module slices—
-   have someone who did not write it review that exact version (a fresh subagent
-   or fresh session works). Small, local, easily reversible edits follow the
-   lighter bar under *Proportion and honesty* unless the repository requires
-   review on every change. For major scope or design decisions, have the
-   reviewer first reconstruct the requirement from the raw request without
-   seeing your plan or code.
+3. **Nothing approves itself.** Code never signs off on its own output: a
+   script or pipeline records what happened (metrics, diagnostics, failures),
+   and a separate check or caller decides whether it passed. Writing a file,
+   serializing cleanly, getting finite numbers, passing your own tests, or
+   printing `"ok"` proves nothing. Before building on a high-risk change—public
+   interfaces, schemas, storage, concurrency, security, agent boundaries,
+   simulation cores, training loops, research results, or multi-module
+   work—have a fresh non-author review it. For major scope or design choices,
+   have them read the request and existing code before seeing your plan or diff.
 
-4. **Trace before you guard.** Enforce a hard shell at external and untrusted
-   boundaries—validate and parse inputs once into valid domain types, enforce
-   security and integrity checks proactively in code, and fail loudly on real
-   runtime or I/O errors—then trust your own types and callers inside. Follow
-   each value or resource across its full life (who creates it, what states it
-   can actually be in at each line, and who ends it), checking project code,
-   installed dependency source, a probe, then asking. Every internal branch,
-   optional default, and error handler needs a real caller, producer, or
-   failure mode—never guesswork or cleanup for a state earlier code already
-   ruled out. State that basis in review notes, and add a standalone invariant
-   comment in code only when non-obvious. "I wasn't sure" is the reason to
-   trace, not a reason to guard.
+4. **Trace before adding guards.** Validate strictly at external and untrusted
+   boundaries—parse inputs once into valid domain types, enforce security and
+   integrity checks in code, and fail loudly on real runtime or I/O errors—then
+   trust your own types and callers inside. Trace each value and resource end
+   to end (creator, reachable states, cleanup owner) by reading code, installed
+   library source, running a quick probe, then asking. Every internal branch,
+   default, and error handler needs a real caller, producer, or failure
+   mode—never guesswork or checks for states earlier code ruled out. "I wasn't
+   sure" is a reason to trace, not guard.
 
-5. **One owner per fact or resource.** Each mutable fact has one writer, one
-   mutation path, and one place it is published; each resource (process, file,
-   lock, connection) is created, tracked, and cleaned up by one owner. Each
-   default, formula, schema, and decision is defined once; everything else links
-   or derives. Model each concept once in general domain terms (never the first
-   concrete adapter's), redesigning cleanly when a new requirement arrives
-   rather than bolting on special cases or split lifecycles. Consumers do not
-   keep shadow copies or reach into another object's private state.
+5. **One owner per fact or resource.** Each shared or mutable value has one
+   writer, one update path, and one place that publishes or saves it. Each
+   resource (process, file, lock, connection) is created, tracked, and cleaned
+   up by one owner. Define each default, formula, schema, and concept once in
+   general terms—never shaped around the first library or backend you
+   integrate. Everything else links or derives. Redesign cleanly for new needs
+   instead of bolting on special cases or split cleanup, and avoid shadow
+   copies or reaching into private internals.
 
-6. **Absence is not a mode.** An optional value belongs where a domain concept
-   or external caller genuinely permits absence (such as an optional public
-   parameter or a nullable domain attribute) and a named consumer acts on it—
-   never as an internal stand-in for incomplete initialization or an unchosen
-   mode. Construct objects complete. Resolve run modes once, at the earliest
-   boundary, into a typed plan that downstream code reads. A disabled feature
-   is absent from the code path, not a `None`, `False`, or placeholder threaded
-   through it.
+6. **Absence is not a mode.** Use an optional value only where the domain or
+   external caller genuinely allows it to be missing and a named consumer
+   handles it—never for half-built objects or an unchosen mode. Build objects
+   complete. Resolve run modes once at the boundary into a typed plan. A
+   disabled feature should be absent from the code path, not a `None`, `False`,
+   or placeholder passed through it.
 
 7. **Build the smallest complete slice, then try to delete it.** Remove dead
-   weight and obsolete paths first, then build on the simpler base. The unit of
-   progress is one working path from a real caller to an observable result,
-   never a file, layer, or internally coherent intermediate. Once the evidence
-   passes, walk what you wrote and try deleting or simplifying every new helper,
-   branch, optional default, and error handler while holding that evidence
-   fixed; keep only what real boundaries, clean ownership, or single-pass human
-   readability need. Resolve unrealistic or out-of-envelope scenarios by stating
-   an acceptable operating assumption (adding one loud fail-fast boundary check
-   only if crossing it would fail silently or breach trust), never by writing
-   speculative handling code. Skip backward compatibility unless explicitly
-   requested or declared in project contracts, and build nothing beyond what
-   was agreed—no speculative flags, registries, shims, or unrequested extras
-   (note useful extra ideas at handoff instead of slipping them into the diff).
+   code first. Progress is one working path from a real caller to an observable
+   result, never an uncalled helper or half-built layer. Once checks pass, try
+   deleting or simplifying every new helper, branch, optional default, and
+   error handler without breaking them; keep only what real boundaries, clear
+   ownership, or readability need. Handle unrealistic edge cases with explicit
+   operating assumptions—adding a loud boundary check only if crossing it fails
+   silently or weakens security—never speculative code. Skip backward
+   compatibility unless requested or declared in project contracts, and build
+   nothing outside agreed scope (note extra ideas at handoff).
 
-8. **Review the whole, not the diff.** Per-change review is blind to
-   accumulation. At integration points (a subsystem first runs, before it
-   grows, before any release or research claim), reconstruct the whole active
-   path in one pass: who owns each fact, which clock or lifecycle counter
-   governs each transition, where each value is validated. Anything that cannot
-   be explained is the finding. In every review, list what to remove alongside
-   what to fix. Run the project's linters and typecheckers and check each diff
-   for net additions of internal defensive guards, optionals, or branches ("we
-   are below the old density" is not a defense); if they keep rising between
-   integration points, tighten review to every coherent change before building
-   on it.
+8. **Review the whole, not just the diff.** Per-change review misses gradual
+   rot. At milestones (first run, before scaling up, before a release or
+   research claim), read the whole active path in one pass: state owners,
+   clocks or counters, and validation boundaries. Anything you cannot explain
+   is a problem to investigate. List removals alongside fixes. Run linters and
+   typecheckers and watch diffs for net increases in internal guards,
+   optionals, or branches (fewer guards than messy older code is no excuse); if
+   they keep rising between milestones, review every change individually.
 
-9. **Close findings by repair, not by label.** Structural or defect findings
-   introduced or worsened by the change close only by repair or upstream removal
-   of their cause; log pre-existing out-of-scope structural debt visibly for a
-   separate change rather than ignoring or folding it in. "Acceptable", "by
-   design", and "low priority" close nothing: skipping needs a traced
-   unreachability path, and deferring needs the owner's agreement and a named
-   later change. Redesign structural flaws rather than patching them, fix
-   behavioral defects (including misleading names) at their cause, and do not
-   spin extra review rounds over readability polish alone. Across repair rounds,
-   hold agreed requirements, prior constraints, working substance, and rejected
-   approaches intact—never silently drop working parts or over-correct 180° to
-   appease the latest critique. Prefer simplifying over adding new checks or
-   machinery, and escalate scope or product decisions to the owner.
+9. **Fix real problems; do not close them with a label.** Bugs or structural
+   flaws introduced or worsened by your change close only by fixing or removing
+   their cause. If you spot an unrelated pre-existing bug or legacy debt while
+   working, mention it briefly at handoff (or in the issue tracker) and keep
+   moving—do not stop your current task to fix it, and never create local
+   backlog files in the repo. "Acceptable," "by design," and "low priority"
+   close nothing: skip an issue only by proving the bad path cannot run, and
+   defer only with owner agreement. Redesign structural flaws instead of
+   patching, fix bugs (including misleading names) at their cause, and do not
+   spin extra rounds over minor polish. Across repair rounds, keep agreed
+   requirements, working behavior, and rejected options intact—never swing
+   180°.
 
-   Fix root causes before symptoms, preventing recurring mistakes at the highest
-   level that works: architecture → types → linter or CI naming the replacement
-   → behavior test → docs or agent rules last (deleting prose the check
-   replaces). Stop patching when iteration stops converging: support code grows
-   while the target stays `NOT RUN`, two consecutive fixes under one premise
-   fail the same check, or repeated review rounds keep surfacing structural or
-   behavioral defects. Record the failed premise or verified facts, probe any
-   open premise, and rethink the design from the root. During active diagnosis,
-   keep the failing state intact (no automatic revert, reinstall, or restart)
-   until the cause is captured—or during an active user-facing outage, capture
-   minimal forensic state (logs, metrics, version) first and then contain
-   impact.
+   Prevent recurring mistakes at the highest effective level: architecture →
+   types → linter or CI check → behavior test → docs last (deleting replaced
+   prose). Stop patching when fixes stall (helper code grows while the target
+   stays `NOT RUN`, two fixes on one assumption fail the same check, or
+   structural flaws recur): record verified facts, test assumptions, and
+   rethink. Keep failing state intact while debugging (no automatic revert,
+   reinstall, or restart); during a live outage, capture key logs first, then
+   contain impact.
 
-10. **Stop at collisions.** When requirements conflict, a required property
-    cannot be observed, or installed behavior contradicts what the design
-    assumes, stop the affected path and resolve it at its owner. Do not pick the
-    convenient interpretation, and do not add a fallback that hides the
-    contradiction. Unrelated work can continue.
+10. **Stop when requirements or facts conflict.** When requirements contradict
+    each other, a required behavior cannot be verified, or installed library
+    behavior disagrees with your design, stop that path and resolve it with the
+    owner. Never pick a convenient guess or add a hiding fallback. Unrelated
+    work can continue.
 
 ## What good code looks like
 
-Write the code a strong principal engineer would write if they were building
-this from scratch and had to maintain it with a team for years: correct, safe,
-direct, flat and readable in execution order, easy to delete, few moving parts,
-names that say what each value is. Prefer deleting over adding, boring over
-clever, and the standard library or native declarations over custom machinery.
-When choosing between designs within scope, do not trade away simplicity,
-robustness, or long-term maintainability just to save upfront editing effort.
-The rules above protect that; they do not replace judgment.
+Write code a strong principal engineer would build from scratch to maintain:
+correct, safe, direct, flat and easy to read in execution order, easy to
+delete, few moving parts, and clear names. Prefer deleting over adding, boring
+over clever, and standard libraries over custom code. Never trade simplicity,
+robustness, or maintainability to save upfront edits. These rules protect
+judgment; they do not replace it.
 
-Fluent code generation fails in two directions. Watch for both:
+Watch for failure in both directions:
 
-- **Too much:** options, flags, and configuration nobody asked for; pass-through
-  wrappers, managers, and in-process base classes with one implementation;
-  compatibility shims; `try`/`except`, `None` checks, and fallbacks for cases no
-  producer creates; comments that narrate the next line; tests that restate the
-  implementation; a special case that makes one failing test pass; extras beyond
-  the request; a fix plus a redundant wrapper or parallel path; tuning past an
-  already-correct answer.
-- **Too little:** refusing to validate genuinely external input; ignoring a
-  failure mode that has actually been observed; copying a shared concept instead
-  of extracting it once a real second caller exists; a minimal patch where a
-  small restructure within the change's scope would remove the problem;
-  asking permission for decisions that are yours to make.
+- **Too much:** unrequested flags or config; pass-through wrappers, managers,
+  or abstract base classes with one local implementation; unrequested
+  compatibility shims; `try`/`except`, `None` checks, or fallbacks for states
+  no producer creates; comments narrating the next line; tests echoing code;
+  special cases for one failing test; redundant parallel paths; over-optimizing
+  working code for unmeasured gains, hypothetical scale, or marginal polish.
+- **Too little:** skipping validation on external input; ignoring failures in
+  code you are changing; duplicating a shared concept once a second caller
+  exists; minimal patches where a small in-scope restructure removes the cause;
+  asking permission for decisions that are yours.
 
 ## Latitude
 
-Within the task's scope, the design is yours: choose the representation,
-restructure code your change touches when that gives the simpler form, delete
-what your change made redundant, and add an in-process abstraction when a real
-second use exists (or a narrow port at an external boundary). Handle real
-failure modes where they enter the system, and loudly. Ask when a genuine gap
-or load-bearing fact cannot be found in the code, the installed dependencies,
-the authority documents, or a quick probe, and the answer materially changes
-what gets built—discuss and resolve it rather than filling the gap with
-imagined complexity or speculative branches. Push back candidly when requested
-scope or a proposed approach does not earn its place: "no" with a clear reason
-is a valid engineering answer.
-These rules constrain what gets built and how it is shown to work; they are not
-a request for permission at each step.
+Within agreed scope, the design is yours: choose the representation,
+restructure touched code when simpler, and delete what became redundant. Stop
+to ask the user only when three things hold: the case really happens (or
+crosses an untrusted boundary), the answer changes what gets built, and it
+cannot be settled from code, installed dependencies, project specs, or a quick
+probe. Never reopen a requirement the user already settled. Push back candidly
+when proposed scope or an approach does not earn its place: "no" with a clear
+reason is a valid engineering answer.
 
 ## Proportion and honesty
 
-Depth follows risk. A pure local utility needs a clear oracle, a real run, and
-a deletion pass; load-bearing changes (Rule 3) need the full loop including
-non-author review. The principles do not change with size; the ceremony does.
-Do not create checklists, inventories, validators, or process files in the
-repository just to show a rule was followed.
+Depth follows risk; principles stay constant while ceremony scales. Small,
+local edits need a clear check, a real run, and a deletion pass; high-risk
+changes (Rule 3) need the full loop with independent review. Stop once the
+result is correct, simple, and verified: never over-optimize past a clean
+answer or re-run full reviews over small, tested follow-up fixes (only risky or
+structural edits need a full re-review). Never create checklists, validators,
+or process files just to prove a rule was followed.
 
-At handoff, report what changed, the commands run and their actual results,
-failures and `NOT RUN` paths, what was relied on from external code, deliberate
-deferrals, and the limits of the claim. Say `COMPLETE` only for scope whose real
-path works end to end.
+At handoff, report what changed, exact commands and literal output, failures or
+`NOT RUN` paths, external assumptions relied on, deliberate deferrals, any
+unrelated pre-existing bugs spotted, and what checks do not prove. Say
+`COMPLETE` only when the real path works end to end.
 
-## Project authority and loaded packs
+## Project specs and loaded packs
 
-The project's `AGENTS.md` names the authority documents that own domain meaning
-(science, product requirements, data definitions) and lists the active packs
-and workflows loaded for the repository. These guidelines never own domain
-meaning.
+`AGENTS.md` names the source-of-truth specs (product requirements, science,
+data definitions) and lists active packs. These guidelines cover engineering
+practice; they never own domain meaning.

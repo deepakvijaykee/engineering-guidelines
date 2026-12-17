@@ -1,85 +1,77 @@
 # {{PROJECT}}: agent instructions
 
-<!-- Canonical project instructions for every coding agent (Codex, Claude Code
+<!-- Shared project instructions for every coding tool (Codex, Claude Code
 via CLAUDE.md, Pi, OpenCode, Antigravity CLI, Cursor, etc.). Keep this file
-short. Replace every TODO; delete sections that do not apply. -->
+short. Replace every TODO and delete sections that do not apply. -->
 
 ## Before any work
 
-Read these files completely and follow them; they are this repository's
-engineering rules (skip re-reading any file already imported into context, such
-as via `CLAUDE.md`):
+Read and follow these engineering guidelines (skip re-reading any file already
+loaded into context, such as via `CLAUDE.md`):
 
 - `{{GUIDELINES_REF}}/core.md`
 {{PACK_LIST}}
 
-When one of them conflicts with a project authority below on domain meaning,
-the authority wins; on engineering practice, `core.md` wins. Report either kind
-of conflict rather than guessing.
-
 ## Mission
 
-TODO: one paragraph. What this repository must produce, for whom, and what is
-explicitly out of scope.
+TODO: one short paragraph stating what this project builds, who uses it, and
+what is explicitly out of scope.
 
 ## Architecture and ownership map
 
-TODO: brief map of the main modules or layers, which module owns each mutable
-state or persisted store, and where external I/O or third-party boundaries sit.
+TODO: brief map of the main modules, who owns each piece of mutable state or
+storage, and where external I/O or third-party boundaries live.
 
-## Authority
+## Source-of-truth specs
 
-One fact has one owner. These documents own domain meaning; code, tests, and
-plans never redefine it, and a conflict stops the affected work until it is
-resolved at the owner.
+These documents define what the software must do (code, tests, and plans follow
+them; stop and report any conflict):
 
-- TODO: `docs/...` owns the product / science / method requirements.
-- TODO: `docs/...` owns data definitions, schemas, and identities.
-- `requirements.txt` / `pyproject.toml` owns declared dependencies.
+- TODO: `docs/...` owns product, scientific, or method requirements.
+- TODO: `docs/...` owns data definitions, schemas, and IDs.
+- TODO: dependency manifest (for example `pyproject.toml`, `package.json`, or
+  `Cargo.toml`) owns declared dependencies.
 
-## Operating assumptions and compatibility contracts
+## Operating assumptions and compatibility
 
-- **Trust boundary and operating assumptions:** TODO: state what inputs are
-  trusted vs. untrusted and what real workflow cases guards must cover.
-- **Public interfaces and persisted data:** TODO: declare any public API, wire
-  format, live database, or rolling-deploy compatibility contract (or state
-  explicitly if internal-only with regenerable artifacts).
+- **Trust boundaries and assumptions:** TODO: list which inputs are untrusted
+  (validated at entry) and what operating assumptions internal code relies on.
+- **Backward compatibility:** TODO: list any public API, wire format, or live
+  database that must stay backward-compatible (or state that this repo is
+  internal-only and clean breaking changes are fine).
 
-## Workflow routing and review
+## Workflow and review
 
 - **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
-  multi-step changes), invoke the `swengstack` skill if installed so the right
-  workflow and verification gates run (otherwise follow `core.md`'s fit and
-  shape before code, post-green deletion and branch audit, fresh full
-  verification, and non-author review steps directly). Small, obvious, local,
-  reversible edits go straight through: trace the path, make the change, run
-  the static checks below, do a quick deletion/branch pass, and report literal
-  output.
-- **Non-author review:** load-bearing changes (see `core.md` Rule 3) are
-  reviewed by an agent that did not write them before they are built upon
-  (reviewer brief:
-  `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md`, run in a
-  fresh subagent or fresh session).
+  multi-step changes), use the `swengstack` skill if installed; otherwise follow
+  `core.md` directly. Small, local, reversible edits go straight through: trace
+  callers, make the change, trim unneeded code, run the check command below
+  fresh, and report exact output.
+- **Independent review:** high-risk or multi-module changes (`core.md` Rule 3)
+  must be reviewed in a fresh read-only subagent or session using
+  `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md` before building
+  on them (list any project-specific review questions here if needed).
 
-## Static checks and environment
+## Verification and environment
 
-Static checks hold the mechanical rules that must never depend on who ran the
-agent or which skill fired. Run this command fresh before claiming work is done:
+Run this command fresh after the final edit before claiming work is done:
 
-- TODO: interpreter / environment / hardware notes.
-- TODO: single verification command (linters, typecheckers, and tests—for
-  example `ruff`, `pyright`, `eslint`, `clippy`, and unit/integration suites).
+- TODO: runtime, interpreter, or hardware notes.
+- TODO: single verification command (linters, typecheckers, and tests).
 
 | Standing rule | Enforced by (architecture / type / lint / test / prose) |
 |---|---|
-| TODO: e.g. no cyclic imports or cross-layer reaches | TODO: e.g. linter / import-boundary test |
-| TODO: e.g. untrusted inputs validated at entry | TODO: e.g. boundary schema + contract tests |
+| TODO: e.g. no cyclic imports or layer violations | TODO: e.g. linter or import test |
+| TODO: e.g. untrusted inputs validated at entry | TODO: e.g. schema + contract tests |
 
 ## Stop conditions and safety
 
-- Keep secrets out of repositories and transcripts; never delete outside the
-  task's scoped files or your own scratch folder (verify the resolved path
-  first, and never run unquoted-variable or broad wildcard deletes); and never
-  stage, commit, or push without explicit user direction.
-- TODO: project-specific stop conditions (e.g., "never change the frozen
-  evaluation protocol", "ask before using paid compute").
+- Never read secret files (such as `.env`) into context or commit secrets.
+- Never delete files outside your task scope or scratch directory—verify the
+  resolved path first, avoid unquoted variables or broad wildcards in delete
+  commands, and keep destructive file operations separate from routine edits.
+- Never edit shared guideline files under `{{GUIDELINES_REF}}/` from this repo—
+  put project-specific rules in `AGENTS.md`.
+- Never stage, commit, or push without explicit user direction.
+- TODO: project-specific stop conditions (for example, "never change the frozen
+  evaluation protocol" or "ask before running paid compute").

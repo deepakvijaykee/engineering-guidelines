@@ -1,47 +1,43 @@
 ---
 name: verify-app
-description: Generate and prove a project-local verification skill that launches the real application, drives key user journeys programmatically, captures durable proof artifacts, and cleans up safely. Use when a repository lacks a scripted end-to-end way to prove UI, CLI, service, or simulation behavior.
+description: Create and prove a project-local verification skill that starts the real app, exercises key user workflows automatically, saves proof artifacts, and cleans up safely. Use when a repo lacks a scripted end-to-end check.
 ---
 
 # Verify App
 
-Inspired by ideas in `cursor/plugins` (MIT).
+Create a project-local verification skill so any future agent—reading it cold—can start the real app, run key user workflows automatically, save proof, and clean up safely.
 
-Create a project-local verification skill so any future agent—reading it cold, mid-task—can launch the real application, drive features the way a user does, capture durable proof, and clean up safely.
+Put the generated skill in the repo's local skills directory if one exists; otherwise use `.agents/skills/verify-<app>/` (and add a one-line pointer in `AGENTS.md` if your tool does not auto-discover project-local skills).
 
-Store the generated skill in the repository's existing local skills directory if one is configured; otherwise use `.agents/skills/verify-<app>/` (and add a one-line pointer in `AGENTS.md` if the repository's coding harness does not auto-discover project-local skills).
+## 1. Inspect the repository first
 
-## 1. Interview the repository first
+Find these facts in the codebase and ask the user only what cannot be observed:
+- **User surface:** web UI, CLI or terminal UI, desktop app, HTTP API, simulation, or library. Pick the primary surface and note any others.
+- **How to start it:** documented scripts, Makefile targets, or README quickstarts, including ports, environment variables, migrations, seed data, and auth.
+- **How to automate it:** reuse existing project tools (Playwright, Cypress, PTY or `tmux`, `curl`, CLI runners) before inventing a wrapper.
+- **Proof artifacts:** screenshots, terminal logs, response bodies, exit codes, output files, or database rows.
+- **Isolation:** whether two instances can run side by side with separate ports and data folders. If not, make the skill refuse to run against a shared live instance.
 
-Answer these from the codebase and ask the user only what cannot be observed:
+If the repo does not build or start cleanly as-is, stop and report that baseline failure before writing the skill (ask before fixing an unrelated broken setup). If only a missing non-essential file blocks startup, create it clearly marked as temporary test setup and remove it during cleanup.
 
-- **Surface:** what a user actually touches (web UI, CLI/TUI, desktop app, API/service, simulation, or library). Pick the primary surface and note any others.
-- **Run:** how the app starts locally (prefer documented scripts, Makefile targets, or README quickstarts), including ports, environment variables, migrations, seed data, and auth.
-- **Drive:** how to interact programmatically—prefer existing repository harnesses (Playwright, Cypress, expect/PTY/tmux, HTTP/curl, CLI runners) before inventing a generic wrapper.
-- **Observe:** what proof can be captured (screenshots, terminal transcripts, response bodies, logs, exit codes, files written, or database state).
-- **Isolate:** whether two instances can run side by side using separate ports, data directories, or profiles. If not, make the generated skill refuse to drive a shared live instance.
+## 2. Write `verify-<app>/SKILL.md`
 
-If the checkout does not build or start as-is, fix or report that first—a skill built on a broken baseline teaches wrong steps. If a missing non-essential asset blocks startup, the skill may create it clearly marked as verification scaffolding and remove it in cleanup.
+Include valid YAML frontmatter (`name: verify-<app>` and a clear `description`) and six concrete sections based on what you actually verified (zero placeholders):
+- **Launch:** exact command from an empty data folder (migrations and seed data included), plus how to confirm the app is *usable*, not just listening on a port. For short-lived CLIs, build once and run each check in an isolated PTY or `tmux` session.
+- **Health check:** one read-only check confirming the running instance serves the current build (not a stale server left on the port), owns its port, and passes auth.
+- **Actions:** real selectors, commands, or routes from the repo, preferring stable handles (ARIA labels, data attributes, flags, route paths) over coordinates or fragile order.
+- **Proof:** what to capture and where to save it. Exercise the real user path (never test-only hooks), capture both the action and its real side effects (files, rows, events), and mock only existing external boundaries.
+- **Cleanup:** stop only processes and temp folders started by this run (never kill by broad process name), leaving proof artifacts intact.
+- **Helper scripts:** make any shipped helper executable and show its exact command in `SKILL.md`.
 
-## 2. Generate `verify-<app>/SKILL.md`
+## 3. Document key user workflows
 
-Write valid YAML frontmatter (`name: verify-<app>` and a concise `description` naming the app, surface, and when to use it) and six concrete sections grounded in what you observed (no placeholders):
+List the top user workflows—how to reach them, run them, and any required preconditions. Keep them inline for small apps, or split into `features/` only when the app is large. If seed data lacks a precondition a workflow needs, let it fail and note the gap rather than weakening the check.
 
-- **Launch:** exact command starting from an empty data directory (including migrations and seed data), plus how to tell the app is *usable*, not merely accepting connections. For short-lived CLIs or TUIs, build or install once and run each drive in an isolated PTY or `tmux` session.
-- **Doctor:** one read-only check confirming the instance is healthy—serving the current build (not a stale process left on the port), port owned by this run, and auth valid.
-- **Drive:** real selectors, commands, or routes from the repository, preferring stable handles (ARIA labels, data attributes, prompt strings, flags, route paths) over coordinates or fragile order.
-- **Evidence:** what artifacts to capture and where they live. Exercise the real user path (not internal setters or test-only endpoints), capture both action and resulting state plus real side effects (files, rows, events), and mock only at existing external boundaries.
-- **Cleanup:** tear down only processes and scratch state started by this run (never kill by broad process name), and leave proof artifacts intact at their named location.
-- **Helpers:** make any helper script shipped with the skill executable and show its exact invocation in `SKILL.md`.
+## 4. Prove the skill end to end
 
-## 3. Document key journeys
+Run the generated skill once from scratch: launch, health check, run a documented workflow, save proof, and clean up (also verify cleanup after a failed run leaves no stray processes). Confirm proof artifacts still exist afterward. An unrun verification skill is a draft, not finished work.
 
-Record the top user-facing journeys—how to reach them, how to drive them, and any preconditions or gotchas. Keep them inline in `SKILL.md` for small apps, or split into a `features/` folder only when the app is large enough to need it.
+If you ran it in a stand-in environment (like a container or local stack) rather than the real target, list every setup step the stand-in covered; those steps remain `NOT RUN` on the real target.
 
-If seed data lacks a precondition a journey requires, let the journey fail and document the missing precondition—never weaken a journey to make it pass.
-
-## 4. Prove the skill before handing it over
-
-Execute the generated skill end to end once: launch, doctor, drive one documented journey, capture proof, and clean up (also running cleanup after any failed attempt so no stray processes remain). Confirm the proof artifacts still exist after cleanup. A generated skill that has never run is a draft, not a deliverable.
-
-If you proved it in a stand-in environment (such as a container or local stack) rather than the real target, list every setup step the stand-in satisfied that the target will not; those steps remain `NOT RUN` until verified on the real target.
+*(Inspired by ideas in `cursor/plugins`, MIT.)*

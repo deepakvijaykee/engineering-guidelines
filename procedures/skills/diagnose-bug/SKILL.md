@@ -1,55 +1,53 @@
 ---
 name: diagnose-bug
-description: Disciplined six-phase diagnosis loop for hard bugs, flaky failures, and performance regressions—build a tight red-capable repro loop first, minimize, form ranked falsifiable hypotheses, probe one variable at a time, fix with a regression test at the right seam, and clean up. Use when debugging an elusive, recurring, or flaky bug.
+description: Six-step debugging workflow for elusive, recurring, or flaky bugs—build a fast command that reliably reproduces the bug first, minimize it, rank testable hypotheses, probe one variable at a time, fix with a real regression test, and clean up.
 ---
 
 # Diagnose Bug
 
-Inspired by ideas in `mattpocock/skills` (MIT).
+Use this step-by-step workflow for hard, flaky, or recurring bugs. Skip a step only with a clear reason. Redact secrets (`<REDACTED>`) in commands, outputs, and logs, and keep credentials in environment variables instead of inline strings.
 
-A gated debugging loop for hard bugs. Skip phases only when explicitly justified. Redact every secret (`<REDACTED>`) in commands, outputs, and captured artifacts, and keep credentials in environment variables rather than inline strings.
+## Step 1: Build a fast failing reproduction
 
-## Phase 1: Build a tight, red-capable feedback loop
+Do not guess from reading code alone until you have one runnable command that triggers the exact reported bug. Put real effort here: pick the fastest direct check (a failing test at a real entry point, a tiny throwaway script, a CLI or HTTP replay, a browser check, a `git bisect run` script, or a repeated loop for intermittent bugs).
 
-For an elusive or flaky bug, do not speculate from reading code alone until you have one runnable command that reproduces the user's exact symptom. Spend disproportionate effort here—pick the fastest direct repro for the surface (for example: a failing test at a real seam, a minimal throwaway script, a CLI/HTTP/RPC replay, a headless browser check, a captured trace replay, a differential old-vs-new script, a `git bisect run` harness for regressions, or a property/fuzz loop for intermittent bugs).
+Make the command **fast** (seconds, not minutes), **exact** (asserts the reported symptom, not just "didn't crash"), and **repeatable** (pin seeds, clock, files). For flaky bugs, raise the failure rate first (loop 100×, add concurrency, tighten timing).
 
-Tighten the loop until it is **fast** (seconds, not minutes), **sharp** (asserts the exact reported symptom, not "didn't crash"), and **deterministic** (pin seeds, clock, filesystem). For flaky or nondeterministic bugs, raise the reproduction rate first (loop 100x, parallelize, add load, narrow timing windows).
+If you cannot reproduce the bug, stop, share what you tried, and ask for environment access, redacted logs, or permission to add temporary logging. Never jump to Step 3 without a failing command.
 
-If you cannot build a red-capable loop, stop, report what you tried, and ask for environment access, a redacted trace/log, or permission to add temporary instrumentation. Never jump to Phase 3 without a red-capable command.
+## Step 2: Capture failing state and minimize
 
-## Phase 2: Reproduce and minimize
+Keep failing state intact while debugging—never automatically restart, reinstall, or revert until you capture the logs, version, and state needed to debug it (during an active user outage, capture key logs first, then contain impact). Confirm the failing target is running your current build rather than a stale server or older package.
 
-Before restarting or rebuilding a failing target, capture minimal failing state (logs, metrics, version, or trace) so diagnostic evidence is not erased—then confirm the failing target is running your current build or checkout rather than a stale server left on the port or an older installed package. Run the loop and confirm it produces the exact symptom reported, not a nearby failure. Then shrink inputs, config, callers, and steps one cut at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes the loop pass).
+Run the reproduction and verify it shows the exact symptom. Then shrink inputs, config, callers, and steps one cut at a time until every remaining piece is needed (removing any one makes the failure vanish).
 
-## Phase 3: Form ranked falsifiable hypotheses
+## Step 3: Rank competing hypotheses
 
-List competing plausible hypotheses before testing any of them so you do not anchor on the first guess. State each as a falsifiable prediction:
+List competing explanations before testing any of them so you do not fixate on your first guess. State each as a clear, testable prediction:
 
-> "If X is the cause, then changing Y will eliminate the failure (or changing Z will make it worse)."
+> "If X is the cause, changing Y will stop the failure (or changing Z will make it worse)."
 
-Drop any hypothesis without a concrete prediction. When the user is present, share the ranked list before probing—domain knowledge often re-ranks or rules items out immediately.
+Drop any guess without a concrete prediction. When working interactively, share the ranked list before probing—user context often rules out half the list right away.
 
-## Phase 4: Probe one variable at a time
+## Step 4: Test one variable at a time
 
-Map every probe to a Phase 3 prediction and change one variable at a time:
+Tie every probe to a Step 3 prediction and change one variable at a time:
+- Prefer a short inspection script, targeted check, or debugger over scattershot prints.
+- If adding temporary logs, place them only at boundaries that separate hypotheses and tag every line uniquely (like `[DEBUG-a4f2]`) so cleanup is one search.
+- For slowdowns, profile and bisect rather than logging (pair with `benchmark-check`).
 
-- Prefer a non-interactive inspection script, targeted probe, or debugger over scattershot logging.
-- When adding temporary logs, place them only at boundaries that separate hypotheses, and prefix every debug line with a unique tag (for example `[DEBUG-a4f2]`) so cleanup is one search.
-- For performance regressions, profile and bisect rather than logging (pair with `benchmark-check`).
+## Step 5: Fix at the cause and add a regression test
 
-## Phase 5: Fix and lock down at the right seam
+Turn the minimized repro into a failing regression test at a real boundary before editing code. Watch it fail, fix the root cause, watch it pass, then re-run the full original Step 1 reproduction.
 
-Write a failing regression test from the minimized repro at a seam that exercises the real failure chain before applying the fix. Watch it fail, apply the root-cause fix, watch it pass, then re-run the original un-minimized Phase 1 loop.
+If no clean boundary exists to test the real failure chain, report that gap plainly instead of hiding it behind brittle mocks.
 
-If no clean seam exists to test the real failure chain, report that architectural gap explicitly rather than hiding it behind brittle mocks.
+## Step 6: Clean up and report
 
-## Phase 6: Clean up and record
+Before finishing:
+- Confirm the original Step 1 repro, the new regression test, and the repo's full check suite pass fresh after the final edit.
+- Remove every temporary debug log, throwaway script, and unnecessary guard added while debugging (check `git diff`).
+- For high-risk fixes (interfaces, schemas, storage, concurrency, security, core loops, or multi-module changes), run a fresh independent review on the exact final diff.
+- State the proven root cause clearly at handoff; if the same kind of bug keeps recurring, pair with `harden-repo` to block it structurally.
 
-Before declaring done, verify:
-
-- The original un-minimized Phase 1 repro passes.
-- The regression test and the repository's full verification suite (lint, typecheck, tests) pass fresh after the final edit.
-- Every temporary debug log, throwaway harness, and unneeded guard or wrapper added during debugging is removed (verify with `git diff` as part of the post-green deletion and branch check).
-- If the fix touches load-bearing surfaces (public interfaces, schemas, persistence, concurrency, security, agent boundaries, simulation cores, training loops, research results, or multi-module slices), run a fresh read-only non-author review on the exact version before handoff.
-- The proven root cause is stated concisely in the handoff, commit, or PR summary.
-- If the root cause reveals a broader mistake class, pair with `harden-repo` to prevent the class structurally.
+*(Inspired by ideas in `mattpocock/skills`, MIT.)*

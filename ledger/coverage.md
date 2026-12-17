@@ -10,10 +10,11 @@ Each row gives the unit's section or ID in its source file, a paraphrase of at
 most fifteen words, and exactly one disposition:
 
 - `kept: <IDs>`: covered by the cited rules.
-- `procedure: <name>`: covered by `engineer-closed-loop-changes`,
-  `orchestrate-closed-loop-work`, or the `independent-reviewer` role (note:
-  `tools/structure_metrics.py`, cited in historical rows below, was later
-  retired in favor of standard linters/typecheckers and `core-8`).
+- `procedure: <name>`: covered by the workflow skills or `independent-reviewer`
+  (note: historical rows below cite `engineer-closed-loop-changes`, later
+  merged into `swengstack`; `orchestrate-closed-loop-work`, renamed to
+  `orchestrate-work`; and `tools/structure_metrics.py`, retired in favor of
+  standard linters/typecheckers and `core-8`).
 - `project-specific: <what>`: belongs to one project's science, method,
   framework version, or machine.
 - `dropped: <reason>`: deliberately not carried. Units that are general but
@@ -32,7 +33,7 @@ in some way; the **Conflicts** section explains how.
 | `core-why` | `core.md` § Why these rules exist |
 | `core-P` | `core.md` § Proportion and honesty, first paragraph (depth follows risk; no process artifacts) |
 | `core-H` | `core.md` § Proportion and honesty, handoff paragraph (report honestly; `COMPLETE` only when the path works) |
-| `core-W` | `core.md` § Project authority and loaded packs (project authority documents own domain meaning) |
+| `core-W` | `core.md` § Project specs and loaded packs (project specs own domain meaning) |
 | `G1`–`G31` | `packs/general.md` |
 | `L1`–`L27`, `L-pre` | `packs/llm-training.md` rules and its preamble (version-specific facts live in project notes) |
 | `R1`–`R22` | `packs/rl-training.md` |
@@ -1472,9 +1473,10 @@ exhaustiveness belongs before preregistration; after it, the stop rule governs.
 **Conflict 14. Growing the rules per failure class.**
 The engineering-protocol walk and `GENERALIZED_AUDIT_RULES.md` add a new rule or
 group in the same pass whenever review finds an unnamed class. `README.md`
-(Changing the guidelines) requires a ledger entry and an eval scenario first and
-prefers sharpening an existing rule; `docs/FAILURE_MODEL.md` forbids a rule per
-symptom. Resolved in favor of the new process.
+(Changing the guidelines) requires a ledger entry first, prefers sharpening or
+deleting within word budgets over adding, and validates changes on real coding
+work; `docs/FAILURE_MODEL.md` forbids a rule per symptom. Resolved in favor of
+the new process.
 
 **Conflict 15. "Assertion" wording.**
 `ANTIPATTERN_CATALOGUE.md` D2 says "every load-bearing precondition is an
@@ -1504,7 +1506,7 @@ Applied after this map was built:
 | Gap 7 | G22: canonical names, execution-order control flow, equation-to-code comments. |
 | Gap 8 | E13: reproducible claims rerun from a committed snapshot; otherwise local-only. |
 | Gap 9 | E8: arms compared mechanically by resolved configuration. |
-| Gap 10 | G4: no type-dispatch probes, inline imports, or normalizer layers for stable typed inputs. |
+| Gap 10 | G4 (no type-dispatch probes or normalization layers on stable typed inputs) and G25 (no hiding import cycles behind inline imports). |
 | Gap 11 | G5: a gate covers every side channel. |
 | Gap 12 | G19: seeds pinned, real dispatch axes, invariant assertions, named artifacts. |
 | Gap 13 | L12: data-only decoding. |
@@ -1514,11 +1516,11 @@ Applied after this map was built:
 | Gap 17 | New E19 (check novelty before investing). |
 | Gap 18 | G11: reuse the repository's established shapes. |
 | Gap 19 | G8: merges never let missing markers overwrite values. |
-| Gap 20 | `orchestrate-closed-loop-work`: ask before hard-to-reverse or external actions unless already authorized. |
+| Gap 20 | `orchestrate-work`: ask before hard-to-reverse or external actions unless already authorized. |
 | Conflict 1 | Kept proportional review; core-8 now tightens review to every coherent change when net internal guards, optionals, or branches keep rising between integration points. |
 | Conflict 5 | L11–L14 apply once resume, publication, or a new-process consumer is a current requirement. |
 | Conflict 6 | E1: confirmatory runs take every behavior-affecting value from the run configuration; code holds no experiment defaults. |
 | Conflict 7 | L22: fallbacks should be rare; every declared one is counted. |
 | Conflict 9 | G15: the version-difference exception is limited to repositories that cannot pin their stack. |
-| Conflict 16 | `core.md` and `ledger/lessons.md` entry 1 now say the density built up over the first three months. |
+| Conflict 16 | `ledger/lessons.md` entry 1 records that the density built up over the first three months. |
 | Conflicts 2–4, 8, 10–15 | Resolved in favour of the new rules, for the reasons given above. |

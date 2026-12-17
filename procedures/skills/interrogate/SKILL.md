@@ -1,38 +1,40 @@
 ---
 name: interrogate
-description: Run an adversarial review where one or more fresh non-author reviewers try to break a change or design without modifying the main checkout, keeping only findings proven by executing real commands. Complementary to non-author architectural review and blast-radius. Use when asked to interrogate, stress-test, challenge, or adversarially review a diff or design.
+description: Run an adversarial review where one or more fresh reviewers try to break a change or design in isolated copies, keeping only bugs proven by running real commands.
 ---
 
 # Interrogate
 
-Inspired by ideas in `cursor/plugins` (MIT).
+Try to break a change or design instead of confirming it. A finding counts only when running a real command proves it. Do not edit production code during this review.
 
-Try to break a change or design rather than confirm it. A finding survives only when executing a real command proves it. Report verified findings; do not edit production code during this review.
+This complements standard independent review (which checks ownership, architecture, and completeness) and `blast-radius` (which traces downstream impact); `interrogate` focuses strictly on proving broken behavior with runnable reproductions.
 
-This skill complements non-author architectural review (which audits ownership, architecture, and completeness) and `blast-radius` (which traces downstream impact and proves the key safety fact); `interrogate` focuses strictly on falsifying behavior with runnable reproductions.
+## 1. Define scope and intent
 
-## 1. Frame scope and intent
+Use the scope the user named, or else the branch diff from its merge base plus uncommitted changes. Restate the intended behavior in plain words from the request, commits, and design notes. Ask the user if the intent is unclear.
 
-Use the scope the user named. Otherwise use the branch diff from its merge base with the base branch plus any uncommitted working-tree changes.
+## 2. Run fresh adversaries in isolated copies
 
-Restate the intended behavior in your own words from the user's request, commit messages, and PR or design notes. Ask the user if the intent is ambiguous.
+Launch one or more fresh reviewers who did not write the code—using different strong models when available. For a large change, split disjoint areas across reviewers so each area gets full attention. Never let an adversary edit the main checkout: give each one a disposable copy or `git worktree` (including uncommitted edits) so repro scripts stay isolated. If your tool has no subagents, run a fresh session in a disposable copy.
 
-## 2. Run fresh adversaries
+Give each adversary the scope, restated intent, and this brief:
 
-Launch one or more fresh, non-author reviewers—ideally across different strong models when your environment allows it. For a broad multi-area surface, partition it into disjoint areas across fresh adversaries so every area receives equal scrutiny. Never let an adversary edit the main checkout: give each adversary a disposable isolated copy or `git worktree` (copying uncommitted changes into it) so repro scripts stay isolated. If your tool has no subagents, run a fresh session in a disposable copy.
+> Break this change. Prove every finding with a real command against the real code—a failing test, repro script, or command output showing wrong behavior (for a design, run a probe against the current tree). Keep repros in your isolated checkout. For each bug, report a title, exact command, literal output, and what the output should have been. Leave out anything you did not run, including style, naming, structural opinions, and hypothetical future risks. Zero findings is a valid result.
 
-Give every adversary the scope, the restated intent, and this mandate:
+## 3. Verify every finding yourself
 
-> Break this change. Prove every finding with a real run against the real code—a failing test, a repro script, or command output showing wrong behavior (for a design or plan, run a probe against the current tree). Keep repros in your isolated checkout. For each finding, report a title, the exact command, its literal output, and the output required by the intent. Leave out anything you did not run, including style, naming, structural opinions, and risks that require future changes. Zero findings is a valid result.
+Re-run every reported command yourself against the actual code and try to disprove it. Drop any finding that:
+- fails to reproduce;
+- already fails identically on the unmodified base branch (note unrelated pre-existing bugs briefly instead of counting them against the diff);
+- relies on unreachable internal inputs or bypasses a real outer boundary check; or
+- does not actually break the stated intent.
 
-## 3. Independently verify and merge
-
-Re-run every reported command yourself against the actual code and actively try to disprove it: drop any finding whose repro relies on unreachable internal inputs, bypasses an enclosing boundary, fails to reproduce, or does not break the stated intent. Merge findings that share the same root cause, keeping the clearest repro.
-
-Because different reviewers catch different failure modes, keep every verified finding across all reviewers rather than picking one reviewer's list. Once verification finishes, remove all temporary worktrees or disposable copies you created.
+Merge duplicates sharing one root cause, keeping the clearest repro. Keep every verified bug found by any reviewer, then delete all temporary worktrees or copies.
 
 ## 4. Report
 
 - **Intent:** the restated requirement.
-- **Verified findings:** for each surviving finding, the exact command, its literal output, how it breaks the intent, and which reviewer(s) found it (or `No verified findings`).
-- **Dropped:** count of dropped findings per reviewer and why (unrun, did not reproduce, unreachable input or bypassed boundary, does not break intent, or style/speculation).
+- **Verified bugs:** for each surviving finding, the exact command, literal output, how it breaks intent, and which reviewer found it (or `No verified bugs`).
+- **Dropped:** count dropped per reviewer and why (unrun, failed to reproduce, pre-existing on base, unreachable input, does not break intent, or opinion/style).
+
+*(Inspired by ideas in `cursor/plugins`, MIT.)*

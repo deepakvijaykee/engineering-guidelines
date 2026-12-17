@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install skills, reviewer roles, and project wiring across coding harnesses
-# (Codex, Claude Code, Pi, OpenCode, Antigravity CLI, etc.).
+# Install skills, the independent reviewer, and project wiring across coding
+# tools (Codex, Claude Code, Pi, OpenCode, Antigravity CLI, Cursor, etc.).
 set -euo pipefail
 unset CDPATH
 shopt -u patsub_replacement 2>/dev/null || true
@@ -16,22 +16,30 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
+available_packs() {
+  local p out=""
+  for p in "$GUIDELINES"/packs/*.md; do
+    out+="${out:+, }$(basename "$p" .md)"
+  done
+  printf '%s\n' "$out"
+}
+
 usage() {
-  cat <<'EOF'
+  cat <<EOF
 Usage:
   ./install.sh user [--agents] [--claude] [--codex] [--all]
-      Install skills into user agent directories (default: --agents):
-        --agents  ~/.agents/skills (Codex, Pi, OpenCode, Antigravity CLI, etc.)
-        --claude  ~/.claude/skills and ~/.claude/agents (adds Claude frontmatter)
-        --codex   ~/.codex/skills
+      Install skills into user tool directories (default: --agents):
+        --agents  ~/.agents/skills (shared skills folder: Pi, OpenCode, Antigravity CLI, etc.)
+        --claude  ~/.claude/skills and ~/.claude/agents/independent-reviewer.md
+        --codex   ~/.codex/skills (Codex-specific skills folder)
         --all     all of the above
       Existing entries with the same name are backed up first.
 
-  ./install.sh project [--copy | --link] [--process] <repo-dir> [packs...]
-      Render AGENTS.md (single source of truth) and a thin CLAUDE.md pointer.
-        --copy     (default) copy selected files into <repo-dir>/.guidelines/
-        --link     reference this checkout by absolute path (local machine only)
-        --process  include the optional owner-led multi-role workflow (process/)
+  ./install.sh project [--copy | --link] <repo-dir> [packs...]
+      Create AGENTS.md (shared agent instructions) and a small CLAUDE.md that imports it.
+        --copy  (default) copy selected files into <repo-dir>/.guidelines/
+        --link  reference this checkout by absolute path (local machine only)
+      Available packs: $(available_packs)
       Never overwrites existing AGENTS.md or CLAUDE.md (writes *.guidelines-template).
 EOF
 }
@@ -95,7 +103,7 @@ install_claude_agent() {  # <src-md> <backup-root>
 }
 
 cmd_user() {
-  local agents=0 claude=0 codex=0 stamp a r
+  local agents=0 claude=0 codex=0 stamp a
   [ $# -eq 0 ] && agents=1
   for a in "$@"; do
     case "$a" in
@@ -110,15 +118,13 @@ cmd_user() {
   stamp="$(date +%Y%m%d-%H%M%S)-$$"
   [ $agents -eq 1 ] && install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp"
   if [ $claude -eq 1 ]; then
-    install_skills_into "Claude Code" "$HOME/.claude/skills" "$HOME/.claude/skill-backups/$stamp"
+    install_skills_into "Claude Code skills" "$HOME/.claude/skills" "$HOME/.claude/skill-backups/$stamp"
+    echo "Claude Code agents ($HOME/.claude/agents):"
     install_claude_agent "$GUIDELINES/procedures/agents/independent-reviewer.md" "$HOME/.claude/skill-backups/$stamp"
-    for r in "$GUIDELINES"/process/roles/*.md; do
-      install_claude_agent "$r" "$HOME/.claude/skill-backups/$stamp"
-    done
   fi
-  [ $codex -eq 1 ] && install_skills_into "Codex" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp"
+  [ $codex -eq 1 ] && install_skills_into "Codex skills" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp"
   if [ $agents -eq 1 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ]; then
-    echo "Tip: pass --claude for ~/.claude (skills + subagents), --codex for ~/.codex, or --all."
+    echo "Tip: pass --claude for ~/.claude (skills + reviewer agent), --codex for ~/.codex, or --all."
   fi
 }
 
@@ -130,16 +136,15 @@ target_path_for() {  # <desired-path>
   fi
 }
 
-render_template() {  # <template> <out-path> <project> <ref> <pack_list> <pack_imports> <proc_import>
-  local tmpl="$1" out="$2" project="$3" ref="$4" pack_list="$5" pack_imports="$6" proc_import="$7" tmp line
+render_template() {  # <template> <out-path> <project> <ref> <pack_list> <pack_imports>
+  local tmpl="$1" out="$2" project="$3" ref="$4" pack_list="$5" pack_imports="$6" tmp line
   tmp="$out.tmp.$$"
   _CLEANUP_PATHS+=("$tmp")
   {
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in
-        "{{PACK_LIST}}")      if [ -n "$pack_list" ]; then printf '%s' "$pack_list"; fi ;;
-        "{{PACK_IMPORTS}}")   if [ -n "$pack_imports" ]; then printf '%s' "$pack_imports"; fi ;;
-        "{{PROCESS_IMPORT}}") if [ -n "$proc_import" ]; then printf '%s' "$proc_import"; fi ;;
+        "{{PACK_LIST}}")    if [ -n "$pack_list" ]; then printf '%s' "$pack_list"; fi ;;
+        "{{PACK_IMPORTS}}") if [ -n "$pack_imports" ]; then printf '%s' "$pack_imports"; fi ;;
         *)
           line="${line//\{\{PROJECT\}\}/$project}"
           line="${line//\{\{GUIDELINES_REF\}\}/$ref}"
@@ -151,24 +156,17 @@ render_template() {  # <template> <out-path> <project> <ref> <pack_list> <pack_i
   echo "  wrote $out"
 }
 
-copy_guidelines_tree() {  # <repo-dir> <use-process> [packs...]
-  local repo="$1" use_process="$2"
-  shift 2
+copy_guidelines_tree() {  # <repo-dir> [packs...]
+  local repo="$1"
+  shift
   local dst="$repo/.guidelines" stage="$repo/.guidelines.tmp.$$" rev p
   _CLEANUP_PATHS+=("$stage")
-  mkdir -p "$stage"
+  mkdir -p "$stage/procedures/agents"
   cp "$GUIDELINES/core.md" "$stage/core.md"
+  cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
   if [ $# -gt 0 ]; then
     mkdir -p "$stage/packs"
     for p in "$@"; do cp "$GUIDELINES/packs/$p.md" "$stage/packs/$p.md"; done
-  fi
-  if [ "$use_process" -eq 1 ]; then
-    mkdir -p "$stage/process/roles"
-    cp "$GUIDELINES/process/README.md" "$GUIDELINES/process/principles.md" "$GUIDELINES/process/templates.md" "$stage/process/"
-    cp "$GUIDELINES"/process/roles/*.md "$stage/process/roles/"
-  else
-    mkdir -p "$stage/procedures/agents"
-    cp "$GUIDELINES/procedures/agents/independent-reviewer.md" "$stage/procedures/agents/independent-reviewer.md"
   fi
   rev="$(git -C "$GUIDELINES" rev-parse --short HEAD 2>/dev/null || echo unknown)"
   if [ "$rev" != "unknown" ] && [ -n "$(git -C "$GUIDELINES" status --porcelain 2>/dev/null || true)" ]; then
@@ -176,7 +174,6 @@ copy_guidelines_tree() {  # <repo-dir> <use-process> [packs...]
   fi
   {
     printf 'source=%s\n' "$rev"
-    printf 'process=%s\n' "$use_process"
     printf 'packs=%s\n' "$*"
   } > "$stage/VERSION"
   publish_path "$stage" "$dst"
@@ -184,13 +181,12 @@ copy_guidelines_tree() {  # <repo-dir> <use-process> [packs...]
 }
 
 cmd_project() {
-  local mode="" use_process=0 seen_repo=0 repo="" raw_packs=()
+  local mode="" seen_repo=0 repo="" raw_packs=()
   while [ $# -gt 0 ]; do
     case "$1" in
       -h|--help) usage; exit 0 ;;
       --copy) [ -n "$mode" ] && [ "$mode" != "copy" ] && { echo "conflicting options: --copy and --link" >&2; exit 2; }; mode="copy"; shift ;;
       --link) [ -n "$mode" ] && [ "$mode" != "link" ] && { echo "conflicting options: --copy and --link" >&2; exit 2; }; mode="link"; shift ;;
-      --process) use_process=1; shift ;;
       -*) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
       *)
         if [ $seen_repo -eq 0 ]; then
@@ -208,18 +204,13 @@ cmd_project() {
   local packs=() seen=" " has_general=0 has_llm=0 has_rl=0 p
   for p in "${raw_packs[@]+"${raw_packs[@]}"}"; do
     case "$p" in ""|*[!a-zA-Z0-9_-]*) echo "invalid pack name: $p" >&2; exit 2 ;; esac
-    [ -f "$GUIDELINES/packs/$p.md" ] || { echo "unknown pack: $p (see packs/)" >&2; exit 2; }
+    [ -f "$GUIDELINES/packs/$p.md" ] || { echo "unknown pack: $p (available: $(available_packs))" >&2; exit 2; }
     case "$seen" in *" $p "*) continue ;; esac
     seen+="$p "; packs+=("$p")
     [ "$p" = "general" ] && has_general=1
     [ "$p" = "llm-training" ] && has_llm=1
     [ "$p" = "rl-training" ] && has_rl=1
   done
-  if [ $use_process -eq 1 ] && [ $has_general -eq 0 ]; then
-    packs=("general" "${packs[@]+"${packs[@]}"}")
-    has_general=1
-    echo "  note: added 'general' pack (default code standard for --process)"
-  fi
   if [ $has_rl -eq 1 ]; then
     local missing=()
     [ $has_general -eq 0 ] && missing+=("general")
@@ -234,29 +225,30 @@ cmd_project() {
   project="$(basename "$repo")"
   if [ "$mode" = "copy" ]; then
     ref=".guidelines"
-    copy_guidelines_tree "$repo" "$use_process" "${packs[@]+"${packs[@]}"}"
+    copy_guidelines_tree "$repo" "${packs[@]+"${packs[@]}"}"
   elif [ -e "$repo/.guidelines" ] || [ -L "$repo/.guidelines" ]; then
     echo "  note: existing $repo/.guidelines is not referenced in --link mode (remove it if unused)"
   fi
 
-  local imports="" list="" proc_import="" agents_tmpl="$GUIDELINES/templates/AGENTS.md.tmpl"
+  local imports="" list=""
   for p in "${packs[@]+"${packs[@]}"}"; do
     imports+="@$ref/packs/$p.md"$'\n'
     list+="- \`$ref/packs/$p.md\`"$'\n'
   done
-  if [ $use_process -eq 1 ]; then
-    proc_import="@$ref/process/principles.md"$'\n'
-    agents_tmpl="$GUIDELINES/templates/AGENTS.process.md.tmpl"
-  fi
   local agents_out claude_out
   agents_out="$(target_path_for "$repo/AGENTS.md")"
   claude_out="$(target_path_for "$repo/CLAUDE.md")"
-  render_template "$agents_tmpl" "$agents_out" "$project" "$ref" "$list" "$imports" "$proc_import"
-  render_template "$GUIDELINES/templates/CLAUDE.md.tmpl" "$claude_out" "$project" "$ref" "$list" "$imports" "$proc_import"
+  render_template "$GUIDELINES/templates/AGENTS.md.tmpl" "$agents_out" "$project" "$ref" "$list" "$imports"
+  render_template "$GUIDELINES/templates/CLAUDE.md.tmpl" "$claude_out" "$project" "$ref" "$list" "$imports"
   if [ "$agents_out" != "$repo/AGENTS.md" ] || [ "$claude_out" != "$repo/CLAUDE.md" ]; then
     echo "Existing AGENTS.md or CLAUDE.md kept intact; merge the written *.guidelines-template file(s) as needed."
   else
-    echo "Fill in the TODO sections in AGENTS.md (CLAUDE.md imports it automatically), then commit the files you keep."
+    echo "Fill in the TODO sections in AGENTS.md (CLAUDE.md imports it automatically)."
+  fi
+  if [ "$mode" = "link" ]; then
+    echo "Note: --link wrote local-machine paths; keep them local or re-run with --copy before committing."
+  else
+    echo "Commit the files you keep once ready."
   fi
 }
 
