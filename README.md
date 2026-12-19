@@ -55,37 +55,20 @@ mission, architecture and ownership map, source-of-truth specs, compatibility
 contracts, single verification command, and safety stop conditions. Keeping
 that file short and concrete is what grounds every future session.
 
-## Day-to-day workflow
+## End-to-end workflow
 
-Match depth to risk—keep small edits fast, and pull in heavier steps only when
-the task calls for them:
+Match depth to risk—keep small local edits fast (trace callers, edit, trim
+unneeded code, run checks fresh), and pull in heavier stages only when the task
+calls for them:
 
-- **Small, local fix** (typo, config tweak, localized bug with no interface,
-  schema, ownership, concurrency, or security change): ask the agent normally.
-  It traces callers, edits, trims unneeded code, runs your verification command
-  fresh, and reports literal output.
-- **Unclear scope, greenfield system, or hard-to-reverse decision:** start with
-  `grill-design`. It checks existing code first, interviews you in short rounds
-  to settle open choices, and writes a 1-page `docs/design.md` (plus a decision
-  record under `docs/decisions/` if hard to undo). For big bets, run a Mode 1
-  Design review with `independent-reviewer.md` before writing code.
-- **Feature, non-trivial bug fix, or risky change:** use `swengstack`. It builds
-  one vertical slice from real caller to final output and enforces four checks:
-  1. Trace callers, state single owners, and run a failing check before fixing.
-  2. Build the smallest working slice, then trim unneeded guards, wrappers, and
-     dead paths once tests pass.
-  3. Run the repo's full check command fresh after the final edit, reporting
-     exact commands, literal output, and any `NOT RUN` paths.
-  4. On high-risk or multi-module changes, run a fresh read-only review using
-     `independent-reviewer.md` (fixing real root causes; small, tested follow-up
-     fixes need only a targeted check rather than another full re-review).
-- **Refactoring messy code:** run `deepen-architecture` first if module
-  boundaries are tangled, then follow `swengstack`'s refactor loop—lock outer
-  behavior with a passing test, delete dead weight first, migrate callers in
-  small green steps, and confirm the result is easier to read.
-- **Milestones and recurring mistakes:** run `independent-reviewer.md` (Mode 3
-  whole-area audit) alongside `harden-repo` to turn repeated mistakes into
-  types, lints, or tests and trim stale prose.
+| Stage | What handles it | What it enforces |
+|---|---|---|
+| **0. Repo setup & standing guardrails** | `install.sh` → `AGENTS.md` + `core.md` + `packs/` | Repo-owned linters, typecheckers, and tests hold mechanical rules; `core.md` (~1,500 words) and chosen packs hold engineering judgment across every session and subagent. |
+| **1. Clarify & design** | `grill-design` + `independent-reviewer.md` (Mode 1) + `show-me` | Checks live code before asking, settles open choices and operating assumptions, writes a 1-page `docs/design.md` (plus `docs/decisions/` for one-way doors), and runs blind design review on big bets. |
+| **2. Build & refactor** | `swengstack` + `deepen-architecture` + `orchestrate-work` | Scales depth by risk: direct path for small fixes, vertical slice + four checks for features, pinned behavior-preserving refactor loop for cleanups, and clean handoffs and pauses for long runs. |
+| **3. Debug & measure** | `diagnose-bug` + `benchmark-check` | Fast failing repro first (keeping failing state intact) and bottleneck, tail-latency, and repeatability checks before claiming speedups. |
+| **4. Verify & stress-test** | `verify-app` + `blast-radius` + `interrogate` + `independent-reviewer.md` (Mode 2) | Scripted end-to-end app proof, runnable downstream impact proofs, isolated adversarial bug-hunting, and read-only non-author code review (checking both new guards and deleted safeguards). |
+| **5. Prevent rot & tighten** | `independent-reviewer.md` (Mode 3) + `harden-repo` | Whole-area structural audits at milestones plus turning recurring bugs into types, lints, or tests and deleting replaced prose. |
 
 When steering an agent, three habits pay off most: keep `AGENTS.md` current,
 ask for literal command output (and honest `NOT RUN` notes) instead of prose
