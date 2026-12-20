@@ -10,11 +10,11 @@ Each row gives the unit's section or ID in its source file, a paraphrase of at
 most fifteen words, and exactly one disposition:
 
 - `kept: <IDs>`: covered by the cited rules.
-- `procedure: <name>`: covered by the workflow skills or `independent-reviewer`
-  (note: historical rows below cite `engineer-closed-loop-changes`, later
-  merged into `swengstack`; `orchestrate-closed-loop-work`, renamed to
-  `orchestrate-work`; and `tools/structure_metrics.py`, retired in favor of
-  standard linters/typecheckers and `core-8`).
+- `procedure: <name>`: covered by the workflow skills (`swengstack`,
+  `orchestrate-work`, etc.) or `independent-reviewer` (note: historical
+  paraphrases of `sources/` below keep the original `ADMIT` wording where
+  `independent-reviewer` now uses `APPROVE`, and `tools/structure_metrics.py`
+  was retired in favor of standard linters/typecheckers and `core-8`).
 - `project-specific: <what>`: belongs to one project's science, method,
   framework version, or machine.
 - `dropped: <reason>`: deliberately not carried. Units that are general but
@@ -96,7 +96,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Card rule 1 | Producer never admits its artifact; creation, finiteness, green labels accept nothing. | kept: core-3 |
 | Card rule 2 | Freeze observable, independent oracle, prior evidence, wrong implementation; run failing path first. | kept: core-1, core-2 |
 | Card rule 3 | Non-author reviews every executable file version before the next mutation; no exemptions. | kept: core-3 (see Conflict 1) |
-| Card rule 3, disposable copies | Counterfactual copies are test inputs, never imported or relabelled as scaffolding. | procedure: engineer-closed-loop-changes |
+| Card rule 3, disposable copies | Counterfactual copies are test inputs, never imported or relabelled as scaffolding. | procedure: swengstack |
 | Card rule 4 | Trace producer to consumer before guarding; every check records its provenance. | kept: core-4 |
 | Card rule 5 | One writer, one mutation path, one publication boundary; consumers link. | kept: core-5 |
 | Card rule 6 | Freeze science and claims; revise engineering checks on evidence; plans cannot redefine behavior. | kept: core-1, core-10, E1 |
@@ -134,7 +134,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Breach triggers | Unreviewed mutation, favorable reporting, self-issued verdicts, label closures trigger recovery. | kept: core-2, core-3, core-9 |
 | Breach: support grows while NOT RUN | Support code growing while the target path stays unexecuted is a breach. | dropped: not carried — see Gap 4 |
 | Breach: two guard responses | Two guard-oriented responses to one behavior trigger recovery. | dropped: not carried — see Gap 4 |
-| Breach: patch–undo cycle | A recurring patch–undo–restart cycle triggers recovery. | procedure: engineer-closed-loop-changes |
+| Breach: patch–undo cycle | A recurring patch–undo–restart cycle triggers recovery. | procedure: swengstack |
 | Breach: stop and preserve | Stop and preserve state; never auto-revert, delete, reinstall, or restart. | dropped: not carried — see Gap 4 |
 | Documentation cycle | A recurring rewrite cycle returns to purpose, authority, redundancy. | dropped: documentation-process detail |
 | Evidence rungs | Report CPU, GPU, multiprocess, multi-GPU separately; skips are not evidence. | kept: core-2 |
@@ -156,7 +156,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 
 | Unit | Paraphrase | Disposition |
 |---|---|---|
-| Preamble | Owns generative roots; symptoms add no entries; revise only for new mechanisms. | procedure: orchestrate-closed-loop-work |
+| Preamble | Owns generative roots; symptoms add no entries; revise only for new mechanisms. | procedure: orchestrate-work |
 | Root 1 Execution-free expansion | Prose or anticipated needs create surface before one literal path runs. | kept: core-7 |
 | Root 2 Fragmented ownership, implicit time | Facts and clocks split across writers, callbacks, and call order. | kept: core-5, G9 |
 | Root 3 Partial construction as absence | Optional collaborators, sentinels, lazy wiring turn absence into a mode system. | kept: core-6 |
@@ -164,8 +164,8 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Root 5 Framework shadowing | Project predicts or copies framework behavior; a shadow control plane grows. | kept: L1, L2 |
 | Root 6 Admission collapsed into production | Creation, finite values, or producer tests accept the artifact. | kept: core-3, core-2 |
 | Root 7 Closed-loop local admission | Author chooses spec, tests, review scope; target silently narrows or broadens. | kept: core-1, core-3, core-7 |
-| Root 7: request clauses bound | Every clause bound to terminal, residual, collision, or supersession. | procedure: engineer-closed-loop-changes |
-| Root 7: files follow owners | Files split only by owner, lifecycle, or consumed result, never by process. | procedure: engineer-closed-loop-changes |
+| Root 7: request clauses bound | Every clause bound to terminal, residual, collision, or supersession. | procedure: swengstack |
+| Root 7: files follow owners | Files split only by owner, lifecycle, or consumed result, never by process. | procedure: swengstack |
 | Finding record | Records path, root, earliest owning repair, and discriminating evidence. | procedure: independent-reviewer |
 | Repair the root | Repair the root; shared-root symptoms close only when causes are removed. | kept: core-9 |
 | Model adequacy | Test the model by whether a fresh reviewer can explain a new failure. | procedure: independent-reviewer |
@@ -210,11 +210,11 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Depth follows risk | Utilities get focused review; estimators, state, distributed, persistence get full lenses. | kept: core-P |
 | Reviewer independence | Reviewer authored nothing; repair prescriber cannot admit; fresh context; exact hash. | procedure: independent-reviewer |
 | Reviewer selection | No document selects the reviewer's vendor, model, or command. | dropped: tool-selection detail |
-| Review does not create the spec | Author reconstructs the complete obligation; non-goals postpone but never erase. | procedure: engineer-closed-loop-changes |
-| Consumer-transition map | Map observable, clock, caller, identity, cardinality, owner, resources; nothing unmapped. | procedure: engineer-closed-loop-changes |
+| Review does not create the spec | Author reconstructs the complete obligation; non-goals postpone but never erase. | procedure: swengstack |
+| Consumer-transition map | Map observable, clock, caller, identity, cardinality, owner, resources; nothing unmapped. | procedure: swengstack |
 | Two-stage blind review | For scope decisions, reviewer reconstructs requirement from raw sources before seeing code. | procedure: independent-reviewer |
 | Reviewer context | Give trace, full context, exact file, diff, evidence; no author rationale substitute. | procedure: independent-reviewer |
-| Slice-completion prerequisites | Completion needs outcome, preservation, reachability, removal search; intermediates may fail. | procedure: engineer-closed-loop-changes |
+| Slice-completion prerequisites | Completion needs outcome, preservation, reachability, removal search; intermediates may fail. | procedure: swengstack |
 | Review mandate | Boundary fidelity, discriminating proof, engineering integrity, then lenses and verdict. | procedure: independent-reviewer |
 | Finding standard | Findings need a trace or counterexample; preference is no finding; CLEAN is valid. | procedure: independent-reviewer |
 | One focused review | One focused review; a repaired version gets a different fresh reviewer. | procedure: independent-reviewer |
@@ -233,12 +233,12 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Unit | Paraphrase | Disposition |
 |---|---|---|
 | Preamble | One closed loop per behavior; depth follows the claim. | kept: core-P |
-| Development loop | Derive, trace, discriminate, implement, prove, minimize, review, rebaseline. | procedure: engineer-closed-loop-changes |
+| Development loop | Derive, trace, discriminate, implement, prove, minimize, review, rebaseline. | procedure: swengstack |
 | Green test is mid-loop | A green test is the middle of the loop, not its end. | kept: core-7 |
-| Working record and re-entry | Keep records in conversation; after compaction, re-verify before resuming. | procedure: orchestrate-closed-loop-work |
+| Working record and re-entry | Keep records in conversation; after compaction, re-verify before resuming. | procedure: orchestrate-work |
 | Freeze the behavioral slice | Record request, owners, entry point, consumer, prior evidence, oracle, wrong shapes. | kept: core-1 |
-| Obligation binding | "Not in this slice" postpones but never erases; residuals earn no surface. | procedure: engineer-closed-loop-changes |
-| Semantic conservation | Trace values and meanings to origin; keep every dimension unless owner permits loss. | procedure: engineer-closed-loop-changes |
+| Obligation binding | "Not in this slice" postpones but never erases; residuals earn no surface. | procedure: swengstack |
+| Semantic conservation | Trace values and meanings to origin; keep every dimension unless owner permits loss. | procedure: swengstack |
 | Underbuild and overbuild | Scope decisions name both wrong shapes the evidence must reject. | kept: core-1 |
 | Intermediate versions | Expected-failing intermediates are sequencing states, not completed increments. | kept: core-7 |
 | Bound work, not formulation | Production implements the final formulation; reduced candidates stay disposable. | kept: core-1 |
@@ -247,18 +247,18 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Check provenance | Owner-prescribed or execution-derived; uncertainty earns no guard or fallback. | kept: core-4 |
 | Established numerical methods | Consult primary references and maintained implementations; freeze higher-precision oracle. | kept: G1, core-1 |
 | Support construct justification | Reached by entry point, needed by named consumer, fails evidence without it. | kept: core-7, G4 |
-| Value classes, commit boundaries | Classify values; acyclic within a transition; recurrence crosses a named commit. | procedure: engineer-closed-loop-changes |
+| Value classes, commit boundaries | Classify values; acyclic within a transition; recurrence crosses a named commit. | procedure: swengstack |
 | Discriminating evidence | Run the frozen command before repair; setup errors and skips are NOT RUN. | kept: core-2 |
 | Independent oracles | Hand-derived, external, distinct derivation; production-computed expectations are not independent. | kept: core-1 |
 | External-corpus oracle | Copied values and copied digests cannot certify each other. | kept: core-3 |
 | Repair evidence first | If wrong behavior stays green, fix evidence; never revise the request. | kept: core-2, core-1 |
-| Literal vertical path | Shortest producer-to-consumer sequence; classes only for identity or state. | procedure: engineer-closed-loop-changes |
+| Literal vertical path | Shortest producer-to-consumer sequence; classes only for identity or state. | procedure: swengstack |
 | Readability before comments | Names and flow first; explain math, units, direction; stale prose fails. | dropped: only partly carried (G22) — see Gap 7 |
-| Least powerful representation | Literal, function, value, state, file, interface; escalate only under pressure. | procedure: engineer-closed-loop-changes |
+| Least powerful representation | Literal, function, value, state, file, interface; escalate only under pressure. | procedure: swengstack |
 | Challenge decomposition both ways | Remove seams that change nothing; inline pass-throughs; review cost never shapes design. | kept: G13 |
 | No premature structure | No registries, managers, backends before the path needs them; second instance earns sharing. | kept: core-7, G13 |
 | Caller choices once | Behavior choices supplied once; fixed purpose is not configuration; no future flags. | kept: core-6, core-7 |
-| Quality adjectives | "Robust", "scalable" select among required designs; they create nothing. | procedure: engineer-closed-loop-changes |
+| Quality adjectives | "Robust", "scalable" select among required designs; they create nothing. | procedure: swengstack |
 | Dependency is a construct | Declare with the importing increment; installed behavior comes from source and execution. | kept: L2, core-7 |
 | Acyclic module boundaries | Never make cycles importable via lazy, local, or type-only imports. | dropped: not carried — see Gap 1 |
 | Preserve framework spine | Run unmodified framework path; framework keeps batching, loss, optimizer, checkpoint. | kept: L1 |
@@ -266,12 +266,12 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Investigate before changing code | Stop mutation; preserve command and state; falsify rival causes; find earliest owner. | kept: G2, core-9 |
 | Two guard responses | Two consecutive guard-oriented responses to one failure enter recovery. | dropped: not carried — see Gap 4 |
 | Single change gate | One file at a time; non-author ADMIT before the next mutation. | kept: core-3 (see Conflict 1) |
-| Disposable candidates | Isolated candidates are test inputs; only proven simplifications return through the gate. | procedure: engineer-closed-loop-changes |
+| Disposable candidates | Isolated candidates are test inputs; only proven simplifications return through the gate. | procedure: swengstack |
 | Prove the completed slice | Delta, preservation, conservation, reachability, scope; exact commands and results. | kept: core-1, core-2, core-7 |
 | Counterfactual minimization | After evidence discriminates, remove or contract units in reverse order. | kept: core-7 |
-| Minimization limits | Do not minimize unrelated work; unrepresentable trials are NOT RUN. | procedure: engineer-closed-loop-changes |
-| Protocol-breach recovery | Reconstruct baseline read-only; retain, remove, or rebuild; re-enter with one slice. | procedure: engineer-closed-loop-changes |
-| Handoff continuity record | Terminal, corrections, residuals, facts with provenance, last command, next observation. | procedure: orchestrate-closed-loop-work |
+| Minimization limits | Do not minimize unrelated work; unrepresentable trials are NOT RUN. | procedure: swengstack |
+| Protocol-breach recovery | Reconstruct baseline read-only; retain, remove, or rebuild; re-enter with one slice. | procedure: swengstack |
+| Handoff continuity record | Terminal, corrections, residuals, facts with provenance, last command, next observation. | procedure: orchestrate-work |
 | Research-run handling | Freeze inputs before outcomes; record consumed values; distinct owners; failures visible. | kept: E1, E12, E18 |
 | Completion statement | Complete only when the real path works, evidence discriminates, minimized, admitted. | kept: core-H |
 
@@ -281,11 +281,11 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 |---|---|---|
 | Preamble | Design owns implementation invariants; the method document owns science. | kept: core-W |
 | §1 Value flow | Inputs, admitted values, pure computations, owned state, framework edge, evidence. | project-specific: psychometric-rl architecture |
-| §1 Obligations preserved | Accepted requests stay bound to terminal, later slice, collision, or supersession. | procedure: engineer-closed-loop-changes |
+| §1 Obligations preserved | Accepted requests stay bound to terminal, later slice, collision, or supersession. | procedure: swengstack |
 | §1 Active executable system | Causal closure found by repository-wide search, not the author's file list. | kept: core-8 |
 | §1 Acyclic dependencies | Consumers depend on owners, never the reverse; every kind of edge counts. | dropped: not carried — see Gap 1 |
 | §1 Forward references | Postponed annotations only for real deferred typing, never to hide cycles. | dropped: not carried — see Gap 1 |
-| §1 Semantic conservation | Transformations keep identity, units, cardinality, order, failure, lifetime, resources. | procedure: engineer-closed-loop-changes |
+| §1 Semantic conservation | Transformations keep identity, units, cardinality, order, failure, lifetime, resources. | procedure: swengstack |
 | §1 Framework-free core | Scientific core never depends on framework, distributed runtime, or launcher. | kept: L1 |
 | §1 Not a platform | No registry or second adapter until a second implementation with parity. | kept: core-7, G13 |
 | §2 Caller inputs | Only choices a caller can make are inputs; fixed purpose is not configuration. | kept: core-7 |
@@ -306,7 +306,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §4 Distinct clocks | Scientific and optimizer clocks distinct; publications carry their clock. | dropped: not carried — see Gap 3 |
 | §4 Identifier scope | An identifier claims only dimensions its producer established. | kept: L17 |
 | §4 No incidental interfaces | No dict keys, "last" values, pending caches, sentinels, callback order as interfaces. | kept: G9, core-6 |
-| §4 Value classes | Classify values; recurrence crosses a named commit; no scratch back-references. | procedure: engineer-closed-loop-changes |
+| §4 Value classes | Classify values; recurrence crosses a named commit; no scratch back-references. | procedure: swengstack |
 | §4 Snapshot per transition | Read one committed snapshot; a row cannot affect the state scoring it. | kept: R6, L16 |
 | §5 Evidence roles | Calibration, validation, fresh, replay, measurement, audit, evaluation evidence stay distinct. | kept: L20, R21 |
 | §5 Executors do not admit | Executors produce observations; admission belongs to another owner; missing is NOT RUN. | kept: core-3 |
@@ -504,7 +504,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §13 Observable acceptance criteria | One observable behavior per kept fix. | kept: core-1 |
 | §13 Generative ask | Always seek a simpler principled form of the same behavior. | kept: core-7 |
 | §13 Full scope every round | Review full scope each round, not the delta. | kept: core-8 |
-| §13 Do not prime | Never tell a reviewer to expect cleanliness. | procedure: orchestrate-closed-loop-work |
+| §13 Do not prime | Never tell a reviewer to expect cleanliness. | procedure: orchestrate-work |
 | §13 Escalate method doubts | Method-semantics doubts go to the human owner. | kept: core-10 |
 | §14 Band-aids | Patching symptoms instead of root causes. | kept: core-9 |
 | §14 Hacks | Type dispatch, inline imports, regex registry checks, canonicalizers. | dropped: only partly carried (tools/structure_metrics.py) — see Gap 10 |
@@ -715,7 +715,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Anti-anchoring | List every candidate finding before scoring any. | procedure: independent-reviewer |
 | Refinement filter | Classify findings real, hypothetical, or over-engineered before reporting. | procedure: independent-reviewer |
 | Never primed | Report a clean verdict only when it is naturally true. | procedure: independent-reviewer |
-| Severity scale | CRIT to NIT; clean means nothing above residue; no scores. | dropped: replaced by ADMIT or HOLD with root-cause findings |
+| Severity scale | CRIT to NIT; clean means nothing above residue; no scores. | dropped: replaced by APPROVE or HOLD with root-cause findings |
 | Remedy-weight tags | Mechanical, design, and user tags drive escalation. | dropped: tied to the batch-fix instrument; method questions go to owners (core-10) |
 | Finding format | Symptom, source, consequence, remedy including what it deletes. | procedure: independent-reviewer |
 | Scope ladder | Named files, working diff, campaign diff, whole tree. | dropped: superseded by whole-system review (core-8) |
@@ -774,10 +774,10 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | Unit | Paraphrase | Disposition |
 |---|---|---|
 | Re-check remedies | A finding's validity does not validate its proposed fix. | kept: G4 |
-| Consent-gated batches | Present the batch; wait for consent; new discoveries form a new batch. | procedure: orchestrate-closed-loop-work |
+| Consent-gated batches | Present the batch; wait for consent; new discoveries form a new batch. | procedure: orchestrate-work |
 | Atomic verified edits | All-or-nothing batches; re-read every edit. | kept: G21 |
 | Classify failures | Fix the artifact actually wrong; never weaken tests or auto-revert. | kept: core-1, core-9 |
-| Three-failure stop | After three failed attempts on one fix, stop and escalate. | procedure: engineer-closed-loop-changes |
+| Three-failure stop | After three failed attempts on one fix, stop and escalate. | procedure: swengstack |
 | Net-deletion report | Each batch reports additions versus deletions. | kept: core-8 |
 
 ## sources/irtenhancedcispo/.claude/skills/test-suite-audit/SKILL.md
@@ -805,8 +805,8 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | discipline_sweep: comment rules | Flag review labels, TODO markers, lint suppressions, external line numbers. | kept: G22 |
 | discipline_sweep: forbidden overrides | Only two named framework overrides, never the loss. | project-specific: TRL version contract |
 | discipline_sweep: stated blind spots | The hook lists rules it cannot check statically. | dropped: tool documentation |
-| prelaunch: prompt from file | Delegated prompts come from a file, never condensed inline text. | procedure: orchestrate-closed-loop-work |
-| prelaunch: least privilege | No full network access unless the task needs it. | procedure: orchestrate-closed-loop-work |
+| prelaunch: prompt from file | Delegated prompts come from a file, never condensed inline text. | procedure: orchestrate-work |
+| prelaunch: least privilege | No full network access unless the task needs it. | procedure: orchestrate-work |
 | prelaunch: template fidelity | Execution prompts must contain every fixed template segment verbatim. | dropped: verbatim-template enforcement was ceremony |
 | prelaunch: fresh base snapshot | Snapshot source before delegated execution. | dropped: existed because tests were untracked; G20 removes the cause |
 | prelaunch: review prompt contents | No-edit instruction, independent re-derivation, severity-ranked findings. | procedure: independent-reviewer |
@@ -831,10 +831,10 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §4 Heavier artifacts when earned | Scope tables, disposition lists, briefs only when they pay. | kept: core-P |
 | §4 KEEP, SKIP, SUBSUMED | Every finding dispositioned; SKIP with a category. | kept: core-9 (see Conflict 2) |
 | §4 Acceptance criteria | Commands are gates; criteria are behaviors. | kept: core-1 |
-| §5 Durable briefs | Behavior, contracts, non-goals, rejected ideas by concept; kept small. | procedure: orchestrate-closed-loop-work |
+| §5 Durable briefs | Behavior, contracts, non-goals, rejected ideas by concept; kept small. | procedure: orchestrate-work |
 | §5 Vertical slices | One behavior end to end through a real call path. | kept: core-7 |
 | §5 Stable domain language | Use project terms; define vague terms by behavior and ownership. | dropped: not carried — see Gap 7 |
-| §5 Zoom out | When tangled, map boundaries and ownership, then return to the failing path. | procedure: engineer-closed-loop-changes |
+| §5 Zoom out | When tangled, map boundaries and ownership, then return to the failing path. | procedure: swengstack |
 | §5 Load-bearing questions | Ask one focused question only when undiscoverable and costly. | kept: core-4 |
 | §6 Design options | Materially different options under distinct constraints. | kept: G13 |
 | §7 Find the owner | Extend the owner; the update point follows from the quantity. | kept: core-5 |
@@ -866,16 +866,16 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §12 Skeptical self-review | A distinct review pass, scoped to the intended diff. | procedure: independent-reviewer |
 | §12 Whole-diff structural gate | Before broad verification: representation, truth, ownership, execution, surface, record. | kept: core-3, core-7 |
 | §12 Scans are diagnostics | Optional and negation scans point to missing structure, not rewrites. | kept: core-8 |
-| §12 Serial local patches | Stop; restate representation and owners from a blank file. | procedure: engineer-closed-loop-changes |
+| §12 Serial local patches | Stop; restate representation and owners from a blank file. | procedure: swengstack |
 | §12 Assessment axes | Goal, accretion, regression, scale, completeness, merge readiness. | procedure: independent-reviewer |
 | §12 Classify findings | Real, hypothetical, guaranteed, over-engineered, or out of scope. | kept: core-9 (see Conflict 2) |
 | §12 No verification with open findings | Review first; test after reshaping. | kept: core-3 |
-| §12 Repeated severity class | A recurring class means return to design. | procedure: engineer-closed-loop-changes |
+| §12 Repeated severity class | A recurring class means return to design. | procedure: swengstack |
 | §12 External implementations | Evidence about behavior, not a template; do not copy workarounds. | dropped: not carried — see Gap 15 |
 | §13 Test the failure line | Inject at the check; assert the stub ran after mutation. | kept: G18 |
 | §13 Update wrong tests | Encode corrected behavior. | kept: core-1 |
 | §13 Never weaken tests | No tolerance widening, deleted assertions, or flaky labels. | kept: core-1, core-2 |
-| §13 Three-fail rule | Same gate fails three times: stop; likely a design problem. | procedure: engineer-closed-loop-changes |
+| §13 Three-fail rule | Same gate fails three times: stop; likely a design problem. | procedure: swengstack |
 | §14 Claims name the invariant | "Safe because …", or downgrade the comment. | kept: G22 |
 | §14 Document behavior changes | What changed, why, what is unchanged, which tests verify. | kept: core-H |
 | §15 Band-aids | Symptom patches. | kept: core-9 |
@@ -896,7 +896,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | §15 Blind sentinel merges | Merges where sentinels overwrite real values. | dropped: not carried — see Gap 19 |
 | §15 Undocumented heuristics | Heuristics kept only because they existed. | kept: core-4, core-8 |
 | §15 Paraphrasing comments | Comments restating intent instead of behavior. | kept: G22 |
-| §15 Transcript specs | Durable specs that are file tours or transcripts. | procedure: orchestrate-closed-loop-work |
+| §15 Transcript specs | Durable specs that are file tours or transcripts. | procedure: orchestrate-work |
 | §15 Horizontal rewrites | Rewrites without an end-to-end slice. | kept: core-7 |
 | §15 Answerable questions | Asking the user what local context can answer. | kept: core-4 |
 | §15 Deferred residual sites | Leaving small residual sites after a multi-site refactor. | kept: G21 |
@@ -929,86 +929,86 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 |---|---|---|
 | Smallest faithful reduction | Code is admissible only as the smallest faithful reduction of the request. | kept: core-7 |
 | No process scaffolding | Reasoning stays in conversation; no repository checklists or inventories. | kept: core-P |
-| Preserve the whole request | Recover obligations from request, corrections, authorities, consumers, producers. | procedure: engineer-closed-loop-changes |
-| Obligation statuses | Each obligation: this slice, named residual, owner collision, or supersession. | procedure: engineer-closed-loop-changes |
+| Preserve the whole request | Recover obligations from request, corrections, authorities, consumers, producers. | procedure: swengstack |
+| Obligation statuses | Each obligation: this slice, named residual, owner collision, or supersession. | procedure: swengstack |
 | Intermediates carry no meaning | Plans, tests, field names, prior reviews never define semantics. | kept: core-1 |
-| Continuity across re-entry | Compact record reconstructs terminal, residuals, facts, exact stopped state. | procedure: orchestrate-closed-loop-work |
-| Re-entry verification | Check the record against sources; apply later messages as ordered deltas. | procedure: orchestrate-closed-loop-work |
-| Interrupted mutation | Stop before retry; failure or silence is no evidence of no mutation. | procedure: orchestrate-closed-loop-work |
-| Reconstruct the causal path | Plain-language path from caller to result; trace both directions. | procedure: engineer-closed-loop-changes |
+| Continuity across re-entry | Compact record reconstructs terminal, residuals, facts, exact stopped state. | procedure: orchestrate-work |
+| Re-entry verification | Check the record against sources; apply later messages as ordered deltas. | procedure: orchestrate-work |
+| Interrupted mutation | Stop before retry; failure or silence is no evidence of no mutation. | procedure: orchestrate-work |
+| Reconstruct the causal path | Plain-language path from caller to result; trace both directions. | procedure: swengstack |
 | Active system scope | Workspace-wide search scoped to the causal closure of the result. | kept: core-8 |
 | Dependency closure | A reachable undeclared dependency returns to the dependency authority. | kept: L2 |
-| Conservation of dimensions | Identity, units, cardinality, order, failure, owner, lifetime, resources preserved. | procedure: engineer-closed-loop-changes |
+| Conservation of dimensions | Identity, units, cardinality, order, failure, owner, lifetime, resources preserved. | procedure: swengstack |
 | Identifier scope | Never promote a narrow key to a broader identity. | kept: L17 |
-| State classification | Input, transition-local, committed, derived; recurrence through named commits. | procedure: engineer-closed-loop-changes |
+| State classification | Input, transition-local, committed, derived; recurrence through named commits. | procedure: swengstack |
 | Stop on missing edge | Ask when owner, source, and probe leave a load-bearing edge unknown. | kept: core-4, core-10 |
-| Terminal-to-evidence walk | Map each terminal to distinguishing evidence, residual, or finding. | procedure: engineer-closed-loop-changes |
-| Least powerful representation | Binding, function, value, state owner, file, interface; escalate under pressure. | procedure: engineer-closed-loop-changes |
+| Terminal-to-evidence walk | Map each terminal to distinguishing evidence, residual, or finding. | procedure: swengstack |
+| Least powerful representation | Binding, function, value, state owner, file, interface; escalate under pressure. | procedure: swengstack |
 | Unmapped construct is residue | Every construct maps to an edge, owner, boundary, or evidence consumer. | kept: core-7 |
 | Contraction challenge | Inline or merge layers in a scratch copy; callers do not prove necessity. | kept: core-7, G13 |
 | No anticipated mechanisms | No flags, optionals, config, persistence for anticipated needs. | kept: core-6, core-7 |
-| Quality words | Correct, robust, scalable, simple, extensible defined narrowly; they generate nothing. | procedure: engineer-closed-loop-changes |
+| Quality words | Correct, robust, scalable, simple, extensible defined narrowly; they generate nothing. | procedure: swengstack |
 | Freeze evidence first | Outcome in the user's words, independent oracle, underbuild, overbuild. | kept: core-1 |
 | Operational evidence path | Exact command, artifact, directory, environment, expected setup. | kept: core-2 |
-| Disposable evidence artifact | One bounded evidence artifact authored independently; never admits itself. | procedure: engineer-closed-loop-changes |
-| Active-dimension witnesses | Wrong-order or wrong-identity witnesses only where those dimensions are active. | procedure: engineer-closed-loop-changes |
-| Partitions from owners | Cases come from real producer and consumer variation, not invented examples. | procedure: engineer-closed-loop-changes |
+| Disposable evidence artifact | One bounded evidence artifact authored independently; never admits itself. | procedure: swengstack |
+| Active-dimension witnesses | Wrong-order or wrong-identity witnesses only where those dimensions are active. | procedure: swengstack |
+| Partitions from owners | Cases come from real producer and consumer variation, not invented examples. | procedure: swengstack |
 | Negative scope | Needs explicit owner exclusion or a proven unreachable path. | kept: core-9 |
-| Consumer-owned projections | Compare what the consumer uses, not incidental structure or formatting. | procedure: engineer-closed-loop-changes |
-| Fallible oracle | Separate source defects from evidence defects before changing source. | procedure: engineer-closed-loop-changes |
+| Consumer-owned projections | Compare what the consumer uses, not incidental structure or formatting. | procedure: swengstack |
+| Fallible oracle | Separate source defects from evidence defects before changing source. | procedure: swengstack |
 | Execute every evidence mechanism | Run each new check once; report reached and unreached cases. | kept: core-2 |
 | One file at a time | Pass each exact file version through the independent gate. | kept: core-3 (see Conflict 1) |
 | Completion dimensions | Delta, preservation, conservation, reachability, scope, contraction. | kept: core-1, core-7 |
-| Disposable candidates | Removal trials never become architecture, dependencies, or fixtures. | procedure: engineer-closed-loop-changes |
+| Disposable candidates | Removal trials never become architecture, dependencies, or fixtures. | procedure: swengstack |
 | Non-author review | The producer never admits its own file; verdict bound to the hash. | kept: core-3 |
 | Two-stage review | Reviewer builds the causal path from raw sources before seeing code. | procedure: independent-reviewer |
 | ADMIT is narrow | ADMIT permits the next step only; cumulative review can HOLD. | procedure: independent-reviewer |
 | Withheld reference | A maintained reference revealed at integration as behavioral challenge only. | dropped: niche validation device; cumulative review covers the need (core-8) |
-| Reviewer verifies only | HOLD creates work only when qualified; outside owners go to orchestration. | procedure: engineer-closed-loop-changes |
+| Reviewer verifies only | HOLD creates work only when qualified; outside owners go to orchestration. | procedure: swengstack |
 | Different reviewer for repairs | A repair's prescriber cannot admit it; keep HOLD history. | procedure: independent-reviewer |
-| Execute the admitted identity | Run the exact admitted version at the consumer; later edits invalidate. | procedure: engineer-closed-loop-changes |
-| Patch–undo cycle | Stop; return to the raw obligation; no symptom rule, no opposite swing. | procedure: engineer-closed-loop-changes |
-| Report to orchestration | Identities, gates, commands, evidence, residuals, narrow claim and limits. | procedure: engineer-closed-loop-changes |
+| Execute the admitted identity | Run the exact admitted version at the consumer; later edits invalidate. | procedure: swengstack |
+| Patch–undo cycle | Stop; return to the raw obligation; no symptom rule, no opposite swing. | procedure: swengstack |
+| Report to orchestration | Identities, gates, commands, evidence, residuals, narrow claim and limits. | procedure: swengstack |
 | agents/openai.yaml | Display name and default prompt for one tool's skill interface. | dropped: tool-specific metadata |
 
 ## sources/home-codex/skills/orchestrate-closed-loop-work/
 
 | Unit | Paraphrase | Disposition |
 |---|---|---|
-| Result is sovereign | Success is the consumer receiving the result; plans are not product. | procedure: orchestrate-closed-loop-work |
+| Result is sovereign | Success is the consumer receiving the result; plans are not product. | procedure: orchestrate-work |
 | Authorities first | Read repository instructions and owners first; stricter owners win. | kept: core-W |
-| One authoritative thread | Immutable raw goals; one current continuity record with lineage. | procedure: orchestrate-closed-loop-work |
-| Preserved fields | Goal, decisions, holds, authorization, edge, evidence, versions, obligations, stop point. | procedure: orchestrate-closed-loop-work |
-| Status questions | A status question is an observation, not a stop; answer and continue. | procedure: orchestrate-closed-loop-work |
+| One authoritative thread | Immutable raw goals; one current continuity record with lineage. | procedure: orchestrate-work |
+| Preserved fields | Goal, decisions, holds, authorization, edge, evidence, versions, obligations, stop point. | procedure: orchestrate-work |
+| Status questions | A status question is an observation, not a stop; answer and continue. | procedure: orchestrate-work |
 | Final response names open work | Never present still-active objectives as complete. | kept: core-H |
-| Re-entry proof | Prove the current record; verify against reality; HOLD_CONTEXT if unverifiable. | procedure: orchestrate-closed-loop-work |
+| Re-entry proof | Prove the current record; verify against reality; HOLD_CONTEXT if unverifiable. | procedure: orchestrate-work |
 | No repository diary | No diaries, checklists, status databases, or workflow directories. | kept: core-P |
-| Scoped holds | A user pause holds its exact edge, including read-only work in scope. | procedure: orchestrate-closed-loop-work |
-| Hold release | Only explicit release or a predeclared objective condition releases a hold. | procedure: orchestrate-closed-loop-work |
-| Three separate facts | Worker capability, user authorization, and next transition stay distinct. | procedure: orchestrate-closed-loop-work |
-| Hold matching | Match holds by exact edge and provenance, not word overlap. | procedure: orchestrate-closed-loop-work |
-| Work directly by default | Delegate only for independence, disjoint latency, or blind hypotheses. | procedure: orchestrate-closed-loop-work |
-| No swarms | Fewest agents; no monitors, meta-agents, pre-dispatch checkers, role ceremony. | procedure: orchestrate-closed-loop-work |
-| Blind hypothesis portfolio | Small read-only portfolio without the favored route; each returns a discriminator. | procedure: orchestrate-closed-loop-work |
-| Sanitized blind dispatch | Withhold proposals and tests; exposed workers need a fresh context. | procedure: orchestrate-closed-loop-work |
-| Handoff from the current edge | Goal, objective, capability, authorities, pre-state, environment, stops, returns. | procedure: orchestrate-closed-loop-work |
-| Preimage binding | Make prior bytes of control files recoverable before changing them. | procedure: orchestrate-closed-loop-work (dirty-edit protection kept; explicit preimage backup ritual retired) |
-| Discovery before write grant | Delegated mutation: read-only closure first, then a separate write grant. | procedure: orchestrate-closed-loop-work |
-| Explicit constraints | Render load-bearing constraints, exact command, environment, side effects. | procedure: orchestrate-closed-loop-work |
-| Reapply corrections | Worker conclusions contradicting corrections are rejected despite PASS. | procedure: orchestrate-closed-loop-work |
-| Pressure bounds operations | Time pressure never changes evidence state; no nudging or redundant agents. | procedure: orchestrate-closed-loop-work |
-| Stale handoffs | Corrections or drift make handoffs stale; stop, inspect, reissue. | procedure: orchestrate-closed-loop-work |
-| Roles | Orchestrator sequences; worker owns representation; reviewer only verifies. | procedure: orchestrate-closed-loop-work |
-| Distinct events | Discovery, authorization, completion, admission, integration, and closure are separate. | procedure: orchestrate-closed-loop-work |
+| Scoped holds | A user pause holds its exact edge, including read-only work in scope. | procedure: orchestrate-work |
+| Hold release | Only explicit release or a predeclared objective condition releases a hold. | procedure: orchestrate-work |
+| Three separate facts | Worker capability, user authorization, and next transition stay distinct. | procedure: orchestrate-work |
+| Hold matching | Match holds by exact edge and provenance, not word overlap. | procedure: orchestrate-work |
+| Work directly by default | Delegate only for independence, disjoint latency, or blind hypotheses. | procedure: orchestrate-work |
+| No swarms | Fewest agents; no monitors, meta-agents, pre-dispatch checkers, role ceremony. | procedure: orchestrate-work |
+| Blind hypothesis portfolio | Small read-only portfolio without the favored route; each returns a discriminator. | procedure: orchestrate-work |
+| Sanitized blind dispatch | Withhold proposals and tests; exposed workers need a fresh context. | procedure: orchestrate-work |
+| Handoff from the current edge | Goal, objective, capability, authorities, pre-state, environment, stops, returns. | procedure: orchestrate-work |
+| Preimage binding | Make prior bytes of control files recoverable before changing them. | procedure: orchestrate-work (dirty-edit protection kept; explicit preimage backup ritual retired) |
+| Discovery before write grant | Delegated mutation: read-only closure first, then a separate write grant. | procedure: orchestrate-work |
+| Explicit constraints | Render load-bearing constraints, exact command, environment, side effects. | procedure: orchestrate-work |
+| Reapply corrections | Worker conclusions contradicting corrections are rejected despite PASS. | procedure: orchestrate-work |
+| Pressure bounds operations | Time pressure never changes evidence state; no nudging or redundant agents. | procedure: orchestrate-work |
+| Stale handoffs | Corrections or drift make handoffs stale; stop, inspect, reissue. | procedure: orchestrate-work |
+| Roles | Orchestrator sequences; worker owns representation; reviewer only verifies. | procedure: orchestrate-work |
+| Distinct events | Discovery, authorization, completion, admission, integration, and closure are separate. | procedure: orchestrate-work |
 | Progress at the consumer | Progress only when the admitted version reaches the real consumer. | kept: core-7 |
-| Local versus portable evidence | Local evidence stays local until the named consumer retrieves it. | procedure: orchestrate-closed-loop-work |
-| Engineering loop boundary | Executable work goes through the engineering skill; do not duplicate it. | procedure: orchestrate-closed-loop-work |
-| Qualify findings | Observation, path, invariant, consequence, mechanism, earliest owner, counterexample. | procedure: orchestrate-closed-loop-work |
+| Local versus portable evidence | Local evidence stays local until the named consumer retrieves it. | procedure: orchestrate-work |
+| Engineering loop boundary | Executable work goes through the engineering skill; do not duplicate it. | procedure: orchestrate-work |
+| Qualify findings | Observation, path, invariant, consequence, mechanism, earliest owner, counterexample. | procedure: orchestrate-work |
 | Closure chain | Labels, PASS, ADMIT, or green tests never close a finding. | kept: core-9 |
-| Attempt families | Group attempts by causal premise; reopen only when the mechanism changes. | procedure: orchestrate-closed-loop-work |
-| Stale controls | Remove a control only when its premise is gone and no owner requires it. | procedure: orchestrate-closed-loop-work |
-| Durable lessons | Freeze, mine raw failures, update the existing owner, forward-test fresh. | procedure: orchestrate-closed-loop-work |
-| Validation scopes | Coverage set, closure sample, withheld set; seen provenance is not unseen. | procedure: orchestrate-closed-loop-work |
+| Attempt families | Group attempts by causal premise; reopen only when the mechanism changes. | procedure: orchestrate-work |
+| Stale controls | Remove a control only when its premise is gone and no owner requires it. | procedure: orchestrate-work |
+| Durable lessons | Freeze, mine raw failures, update the existing owner, forward-test fresh. | procedure: orchestrate-work |
+| Validation scopes | Coverage set, closure sample, withheld set; seen provenance is not unseen. | procedure: orchestrate-work |
 | Loaded-identity binding | Attribute replay results only to the exactly loaded control version. | dropped: protocol-replay detail beyond current needs |
 | Proportional and honest | Small tasks directly; never claim guarantees tools cannot supply. | kept: core-P |
 | agents/openai.yaml | Display name and default prompt for one tool's skill interface. | dropped: tool-specific metadata |
@@ -1017,83 +1017,83 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 
 | Unit | Paraphrase | Disposition |
 |---|---|---|
-| Control plane | The product is the requested result, not plans or packets. | procedure: orchestrate-closed-loop-work |
-| Contract 1 Terminal sovereign | No worker, test, or reviewer revises the terminal. | procedure: orchestrate-closed-loop-work |
-| Contract 2 One capsule owns state | The orchestrator issues immutable records; workers only report. | procedure: orchestrate-closed-loop-work |
-| Contract 3 One capability per phase | Never combine discovery, implementation, testing, admission in one grant. | procedure: orchestrate-closed-loop-work |
+| Control plane | The product is the requested result, not plans or packets. | procedure: orchestrate-work |
+| Contract 1 Terminal sovereign | No worker, test, or reviewer revises the terminal. | procedure: orchestrate-work |
+| Contract 2 One capsule owns state | The orchestrator issues immutable records; workers only report. | procedure: orchestrate-work |
+| Contract 3 One capability per phase | Never combine discovery, implementation, testing, admission in one grant. | procedure: orchestrate-work |
 | Contract 4 Nothing admits itself | Review bound to exact version and pre-frozen claim. | kept: core-3 |
 | Contract 5 Progress at consumer | Coherence and green tests are discovery, not progress. | kept: core-7 |
-| Contract 6 Interruption | Interrupt, wait, fence, issue a successor before resuming. | procedure: orchestrate-closed-loop-work |
+| Contract 6 Interruption | Interrupt, wait, fence, issue a successor before resuming. | procedure: orchestrate-work |
 | Contract 7 Persistence follows authority | No default workflow directory or new process artifact. | kept: core-P |
-| Enforcement honesty | Do not relabel unenforceable properties as enforced. | procedure: orchestrate-closed-loop-work |
-| Start or re-enter | Read authority, reconstruct transition, verify record, freeze evidence, pick one step. | procedure: orchestrate-closed-loop-work |
-| User-imposed holds | A pause holds an exact edge; only the user or a predeclared condition releases. | procedure: orchestrate-closed-loop-work |
+| Enforcement honesty | Do not relabel unenforceable properties as enforced. | procedure: orchestrate-work |
+| Start or re-enter | Read authority, reconstruct transition, verify record, freeze evidence, pick one step. | procedure: orchestrate-work |
+| User-imposed holds | A pause holds an exact edge; only the user or a predeclared condition releases. | procedure: orchestrate-work |
 | Artifact placement | Separate reusable protocol from live task state; no registries. | kept: core-P |
-| Transactional phase names | RECONSTRUCT through INTEGRATED phase sequence. | dropped: superseded vocabulary (orchestrate-closed-loop-work) |
-| Packet kinds | Trace, probe, design, implement, transcribe, verify, review, integrate. | dropped: superseded packet taxonomy (orchestrate-closed-loop-work) |
-| No broad packets | Never ask one worker to derive, implement, test, repair, and benchmark. | procedure: orchestrate-closed-loop-work |
-| Pre-dispatch checker | A fresh checker records readiness before implementation dispatch. | dropped: role ceremony that orchestrate-closed-loop-work rejects |
-| Delegation roles | Fewest roles; parallel only disjoint; never parallel writers on one owner. | procedure: orchestrate-closed-loop-work |
-| Blind portfolio | Withhold the favored route when the formulation is genuinely uncertain. | procedure: orchestrate-closed-loop-work |
-| Attempt families | Group by causal premise; reopen only on a new mechanism. | procedure: orchestrate-closed-loop-work |
-| Packet contents | Self-contained fields; unstated permission is denied. | procedure: orchestrate-closed-loop-work |
-| Mutation and interruption fences | Record pre-state, check post-state, classify drift. | procedure: orchestrate-closed-loop-work |
+| Transactional phase names | RECONSTRUCT through INTEGRATED phase sequence. | dropped: superseded vocabulary (orchestrate-work) |
+| Packet kinds | Trace, probe, design, implement, transcribe, verify, review, integrate. | dropped: superseded packet taxonomy (orchestrate-work) |
+| No broad packets | Never ask one worker to derive, implement, test, repair, and benchmark. | procedure: orchestrate-work |
+| Pre-dispatch checker | A fresh checker records readiness before implementation dispatch. | dropped: role ceremony that orchestrate-work rejects |
+| Delegation roles | Fewest roles; parallel only disjoint; never parallel writers on one owner. | procedure: orchestrate-work |
+| Blind portfolio | Withhold the favored route when the formulation is genuinely uncertain. | procedure: orchestrate-work |
+| Attempt families | Group by causal premise; reopen only on a new mechanism. | procedure: orchestrate-work |
+| Packet contents | Self-contained fields; unstated permission is denied. | procedure: orchestrate-work |
+| Mutation and interruption fences | Record pre-state, check post-state, classify drift. | procedure: orchestrate-work |
 | Evidence before implementation | Freeze observable, caller, consumer, oracle, underbuild, overbuild, dimensions. | kept: core-1 |
 | Qualified findings | Invariant, path, consequence, cause, earliest owner, counterexample. | procedure: independent-reviewer |
-| Two ledgers | Discovery progress kept separate from product progress. | procedure: orchestrate-closed-loop-work |
-| Durable learning barrier | Freeze, mine, separate mechanism, update owner, forward-test, contract, review. | procedure: orchestrate-closed-loop-work |
+| Two ledgers | Discovery progress kept separate from product progress. | procedure: orchestrate-work |
+| Durable learning barrier | Freeze, mine, separate mechanism, update owner, forward-test, contract, review. | procedure: orchestrate-work |
 | Gate verdicts | ADMIT and HOLD are gate verdicts, not completion. | procedure: independent-reviewer |
-| Other status namespaces | Packet states, readiness observations, integration states. | dropped: superseded vocabulary (orchestrate-closed-loop-work) |
-| Enforcement limits | Compensate with narrow grants, hashes, fresh context, refusal states. | procedure: orchestrate-closed-loop-work |
+| Other status namespaces | Packet states, readiness observations, integration states. | dropped: superseded vocabulary (orchestrate-work) |
+| Enforcement limits | Compensate with narrow grants, hashes, fresh context, refusal states. | procedure: orchestrate-work |
 | agents/openai.yaml | Tool interface metadata; implicit invocation disabled. | dropped: tool-specific metadata |
 
 ## sources/home-codex/skills/codex-dynamic-workflows/references/
 
 | Unit | Paraphrase | Disposition |
 |---|---|---|
-| plan-schema: capsule schema | Immutable JSON capsule with terminal, corrections, state, progress, residuals. | dropped: superseded by the compact continuity note (orchestrate-closed-loop-work) |
-| plan-schema: phases and stop states | Named phases and hold states. | dropped: superseded vocabulary (orchestrate-closed-loop-work) |
+| plan-schema: capsule schema | Immutable JSON capsule with terminal, corrections, state, progress, residuals. | dropped: superseded by the compact continuity note (orchestrate-work) |
+| plan-schema: phases and stop states | Named phases and hold states. | dropped: superseded vocabulary (orchestrate-work) |
 | plan-schema: empty product without execution | Discovery never promoted by tests, labels, or packets. | kept: core-7 |
-| plan-schema: approach families | Task-local, not a durable registry; reopen only on causal novelty. | procedure: orchestrate-closed-loop-work |
-| plan-schema: hold records | Literal statement, scope, release rule, release evidence carried unchanged. | procedure: orchestrate-closed-loop-work |
-| plan-schema: re-entry check | Match goal, replay corrections, verify targets and holds; run only the next step. | procedure: orchestrate-closed-loop-work |
+| plan-schema: approach families | Task-local, not a durable registry; reopen only on causal novelty. | procedure: orchestrate-work |
+| plan-schema: hold records | Literal statement, scope, release rule, release evidence carried unchanged. | procedure: orchestrate-work |
+| plan-schema: re-entry check | Match goal, replay corrections, verify targets and holds; run only the next step. | procedure: orchestrate-work |
 | risk-gates: ask for approval | Destructive, external, dependency, credential, costly, out-of-scope actions need approval. | dropped: not carried — see Gap 20 |
-| risk-gates: hold gate | Verify holds before dispatch; a matching hold blocks read-only work too. | procedure: orchestrate-closed-loop-work |
+| risk-gates: hold gate | Verify holds before dispatch; a matching hold blocks read-only work too. | procedure: orchestrate-work |
 | risk-gates: artifact placement | Repository artifacts only with permission, consumer, and retirement owner. | kept: core-P |
-| risk-gates: delegation gate | One transition, bounded capability, fenceable post-state, independent admission. | procedure: orchestrate-closed-loop-work |
+| risk-gates: delegation gate | One transition, bounded capability, fenceable post-state, independent admission. | procedure: orchestrate-work |
 | risk-gates: mutation gate | Freeze evidence first; drift stops mutation and earns no guard. | kept: core-1, core-4 |
-| risk-gates: interruption gate | Corrections invalidate handoffs; interrupt, wait, fence, reissue. | procedure: orchestrate-closed-loop-work |
+| risk-gates: interruption gate | Corrections invalidate handoffs; interrupt, wait, fence, reissue. | procedure: orchestrate-work |
 | risk-gates: safe read-only work | Read-only work is safe in scope but not evidentially sufficient. | kept: core-2 |
 | risk-gates: stop rather than infer | Stop on missing owners, collisions, unfenceable mutation, weak evidence. | kept: core-10 |
 | handoffs: blind reconstruction | Reviewer reconstructs obligations and path without seeing the implementation. | procedure: independent-reviewer |
-| handoffs: pre-dispatch check | A checker verifies one packet against one record. | dropped: role ceremony that orchestrate-closed-loop-work rejects |
-| handoffs: implementer | One target, preimage, required result, non-goals, permissions, stop conditions. | procedure: orchestrate-closed-loop-work |
+| handoffs: pre-dispatch check | A checker verifies one packet against one record. | dropped: role ceremony that orchestrate-work rejects |
+| handoffs: implementer | One target, preimage, required result, non-goals, permissions, stop conditions. | procedure: orchestrate-work |
 | handoffs: one file per implementation | The next file only after the first version crosses its gate. | kept: core-3 (see Conflict 1) |
 | handoffs: exact transcriber | Apply frozen patch bytes to one preimage. | dropped: superseded packet kind |
 | handoffs: independent reviewer | Necessity, conservation, acyclicity, wrong shapes, contraction; ADMIT or HOLD. | procedure: independent-reviewer |
 | handoffs: prescriber cannot admit | A reviewer who prescribed a repair cannot admit it. | procedure: independent-reviewer |
-| handoffs: interruption steps | Record, interrupt, wait, inspect, classify, preserve, reissue. | procedure: orchestrate-closed-loop-work |
+| handoffs: interruption steps | Record, interrupt, wait, inspect, classify, preserve, reissue. | procedure: orchestrate-work |
 | handoffs: return envelope | JSON disposition, images, diff, commands, side effects. | dropped: superseded schema |
-| handoffs: namespaces | Only reviewers emit verdicts; only the orchestrator changes integration state. | procedure: orchestrate-closed-loop-work |
-| examples: forward-test principle | A protocol passes only if it changes the decision at the failure point. | procedure: orchestrate-closed-loop-work |
+| handoffs: namespaces | Only reviewers emit verdicts; only the orchestrator changes integration state. | procedure: orchestrate-work |
+| examples: forward-test principle | A protocol passes only if it changes the decision at the failure point. | procedure: orchestrate-work |
 | examples: disconnected module | Correct, tested functions with no caller are zero progress. | kept: core-7 |
-| examples: broad packet | Split a broad packet before spawning. | procedure: orchestrate-closed-loop-work |
-| examples: pre-dispatch readiness | Checker readiness scenarios. | dropped: role ceremony that orchestrate-closed-loop-work rejects |
-| examples: favored hypothesis | Blind portfolio grouped by mechanism, not agent. | procedure: orchestrate-closed-loop-work |
-| examples: reworded family | Different datastores for one premise are one attempt family. | procedure: orchestrate-closed-loop-work |
-| examples: stale control | Remove a control whose premise is gone after a contraction test. | procedure: orchestrate-closed-loop-work |
-| examples: owner-required control | Keep an owner-required control even if validation never exercises it. | procedure: orchestrate-closed-loop-work |
-| examples: stale executed identity | Admission of one version cannot join a consumer result from another. | procedure: orchestrate-closed-loop-work |
-| examples: correction during mutation | Interrupt, fence, classify, reissue; never resume the old handoff. | procedure: orchestrate-closed-loop-work |
-| examples: missing cross-session state | A green test and a plan without the full record mean HOLD_CONTEXT. | procedure: orchestrate-closed-loop-work |
-| examples: durability needs permission | Freeze production until the durable-owner update is permitted. | procedure: orchestrate-closed-loop-work |
-| examples: pause survives success | PASS, ADMIT, or plan order never release a user pause. | procedure: orchestrate-closed-loop-work |
-| examples: predeclared release | Only conditions declared before the pause can release it. | procedure: orchestrate-closed-loop-work |
-| examples: scoped release | A release clears only the matching edge. | procedure: orchestrate-closed-loop-work |
-| examples: pause at re-entry | Unverifiable hold means HOLD_CONTEXT; verified hold means HOLD_PERMISSION. | procedure: orchestrate-closed-loop-work |
-| examples: pause before dispatch | Recheck holds immediately before dispatch. | procedure: orchestrate-closed-loop-work |
-| examples: non-code hold | Holds apply to non-code publication edges too. | procedure: orchestrate-closed-loop-work |
-| examples: no matching pause | Scoped holds are not a global read-only ban. | procedure: orchestrate-closed-loop-work |
+| examples: broad packet | Split a broad packet before spawning. | procedure: orchestrate-work |
+| examples: pre-dispatch readiness | Checker readiness scenarios. | dropped: role ceremony that orchestrate-work rejects |
+| examples: favored hypothesis | Blind portfolio grouped by mechanism, not agent. | procedure: orchestrate-work |
+| examples: reworded family | Different datastores for one premise are one attempt family. | procedure: orchestrate-work |
+| examples: stale control | Remove a control whose premise is gone after a contraction test. | procedure: orchestrate-work |
+| examples: owner-required control | Keep an owner-required control even if validation never exercises it. | procedure: orchestrate-work |
+| examples: stale executed identity | Admission of one version cannot join a consumer result from another. | procedure: orchestrate-work |
+| examples: correction during mutation | Interrupt, fence, classify, reissue; never resume the old handoff. | procedure: orchestrate-work |
+| examples: missing cross-session state | A green test and a plan without the full record mean HOLD_CONTEXT. | procedure: orchestrate-work |
+| examples: durability needs permission | Freeze production until the durable-owner update is permitted. | procedure: orchestrate-work |
+| examples: pause survives success | PASS, ADMIT, or plan order never release a user pause. | procedure: orchestrate-work |
+| examples: predeclared release | Only conditions declared before the pause can release it. | procedure: orchestrate-work |
+| examples: scoped release | A release clears only the matching edge. | procedure: orchestrate-work |
+| examples: pause at re-entry | Unverifiable hold means HOLD_CONTEXT; verified hold means HOLD_PERMISSION. | procedure: orchestrate-work |
+| examples: pause before dispatch | Recheck holds immediately before dispatch. | procedure: orchestrate-work |
+| examples: non-code hold | Holds apply to non-code publication edges too. | procedure: orchestrate-work |
+| examples: no matching pause | Scoped holds are not a global read-only ban. | procedure: orchestrate-work |
 | examples: producer-shaped evidence | Tests an implementer wrote for its own design cannot admit it. | kept: core-3 |
 | examples: scaffolding forbidden | Keep live state in conversation; no workflow directories. | kept: core-P |
 | examples: external consumer | A named external consumer counts as the real caller. | kept: core-7 |
@@ -1116,7 +1116,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | G9 Verify novelty | Check the literature before betting on an idea. | dropped: not carried — see Gap 17 |
 | G10 Honest self-correction | Name wandering and overclaiming; distill what was learned. | kept: E14, E16 |
 | G11 Don't give up easily | Be exhaustive before declaring a direction dead. | project-specific: research style (see Conflict 13) |
-| G12 Holistic view | Keep the original goal in frame while exploring. | procedure: orchestrate-closed-loop-work |
+| G12 Holistic view | Keep the original goal in frame while exploring. | procedure: orchestrate-work |
 | G13 Solution bar | Principled, robust, scalable, elegant, not a delta, justified cost. | project-specific: that project's publication bar |
 | G14 Cost kills | Large compute overhead kills the paper. | project-specific: that project's publication bar |
 | G15 Refuse deltas | Incremental deltas are not acceptable contributions. | project-specific: that project's publication bar |
@@ -1133,7 +1133,7 @@ superseded vocabulary, or detail below the rule set's bar). **Conflicts** lists
 | G26 Sub-agents for documents | Use a specific model's sub-agents for heavy documentation. | dropped: tool- and model-specific |
 | G27 Compute tiering | Local GPU for probes, cloud studio for large runs. | project-specific: one machine and cloud setup |
 | G28 Billing-safe runs, secrets | Always stop billed instances; keys only in environment, rotated. | kept: L26, G24 |
-| G29 Follow handoff artifacts | Use established handoff notes when they exist. | procedure: orchestrate-closed-loop-work |
+| G29 Follow handoff artifacts | Use established handoff notes when they exist. | procedure: orchestrate-work |
 | Synthesis sentence | One-sentence summary of the charter. | dropped: summary of the above |
 | How to use | Read first in a new session; run proposals past the bar. | dropped: session ritual; re-entry is procedure-owned |
 
@@ -1365,7 +1365,7 @@ to G8:
 Source: `sources/home-codex/skills/codex-dynamic-workflows/references/risk-gates.md`.
 Often supplied by the host's permission system; if every supported host provides
 it, reclassify this unit as dropped for that reason. Suggested addition to
-`procedures/skills/orchestrate-closed-loop-work/SKILL.md` (Pauses and authorization):
+`procedures/skills/orchestrate-work/SKILL.md` (Pauses and permissions):
 
 > Ask before actions that are hard to reverse or reach outside the task:
 > deleting or overwriting work, rewriting history, publishing or deploying,
@@ -1523,4 +1523,4 @@ Applied after this map was built:
 | Conflict 7 | L22: fallbacks should be rare; every declared one is counted. |
 | Conflict 9 | G15: the version-difference exception is limited to repositories that cannot pin their stack. |
 | Conflict 16 | `ledger/lessons.md` entry 1 records that the density built up over the first three months. |
-| Conflicts 2–4, 8, 10–15 | Resolved in favour of the new rules, for the reasons given above. |
+| Conflicts 2–4, 8, 10–15 | Resolved in favor of the new rules, for the reasons given above. |
