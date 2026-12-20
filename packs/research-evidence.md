@@ -23,9 +23,13 @@ are designed, run, and reported so results mean what they say. Use with
   majority-class, or constant predictor scores before interpreting results.
   *Why:* 93.75% token accuracy turned out to be the all-zeros predictor.
 - **E4 Validate your measurement tool.** Check any verifier, probe, value
-  estimate, or judge against ground truth before trusting its numbers. *Why:* a
-  headline correlation of `+0.42` flipped to `−0.22` after two verifier bugs
-  were fixed.
+  estimate, or judge against ground truth before trusting its numbers. For
+  LLM-as-judge evaluators, compute deterministic facts in code and keep the
+  judge read-only with decisive facts first and reference material last, judge
+  with a different model family from the system under test, and report per-item
+  consistency and judge dissent rather than collapsing repeats or disagreements
+  into one average. *Why:* a headline correlation of `+0.42` flipped to `−0.22`
+  after two verifier bugs were fixed.
 - **E5 Check reachability.** Confirm the model can produce the target behavior
   at all before optimizing for it.
 
@@ -48,9 +52,13 @@ are designed, run, and reported so results mean what they say. Use with
   from the same frozen inputs and reject the comparison if arms differ in
   anything besides the declared ingredient.
 - **E9 Use a fixed evaluation set.** Evaluate all arms on one fixed evaluation
-  set with its own seeded RNG, disjoint from training. Evaluate the final
-  checkpoint explicitly, and compute "final" from each run's last completed
-  step rather than the highest step reached by any run.
+  set with its own seeded RNG, disjoint from training. Strip synthetic
+  evaluation tells (marker prefixes, unreset metadata counters) that let a
+  system shortcut the task, pre-probe environment setup under the evaluated
+  credentials before running, and prefer interventional checks (perturbing the
+  cause and observing the response) over pure observational correlation.
+  Evaluate the final checkpoint explicitly, and compute "final" from each run's
+  last completed step rather than the highest step reached by any run.
 - **E10 Use enough seeds and enough horizon.** Run three or more seeds (or
   label the result exploratory), run long enough for the reference baseline to
   finish, and record why each setting was chosen. One-step runs test plumbing,

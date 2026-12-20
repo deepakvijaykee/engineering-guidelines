@@ -57,17 +57,17 @@ that file short and concrete is what grounds every future session.
 
 ## End-to-end workflow
 
-Match depth to risk—keep small local edits fast (trace callers, edit, trim
-unneeded code, run checks fresh), and pull in heavier stages only when the task
-calls for them:
+Match depth to risk—keep small local edits fast (check callers, the ownership
+map, and `docs/design.md` if present, edit cleanly, trim unneeded code, run
+checks fresh), and pull in heavier stages only when the task calls for them:
 
 | Stage | What handles it | What it enforces |
 |---|---|---|
-| **0. Repo setup & standing guardrails** | `install.sh` → `AGENTS.md` + `core.md` + `packs/` | Repo-owned linters, typecheckers, and tests hold mechanical rules; `core.md` (~1,500 words) and chosen packs hold engineering judgment across every session and subagent. |
-| **1. Clarify & design** | `grill-design` + `independent-reviewer.md` (Mode 1) + `show-me` | Checks live code before asking, settles open choices and operating assumptions, writes a 1-page `docs/design.md` (plus `docs/decisions/` for one-way doors), and runs blind design review on big bets. |
+| **0. Repo setup & standing guardrails** | `install.sh` → `AGENTS.md` + `core.md` + `packs/` | Repo-owned linters, typecheckers, and tests hold mechanical rules; `core.md` and chosen packs hold engineering judgment across every session and subagent. |
+| **1. Clarify & design** | `grill-design` + `independent-reviewer.md` (Mode 1) + `show-me` | Checks live code before asking, settles open choices and operating assumptions, builds zero-context plain-language HTML briefings with proactive caveats for major decisions, writes a 1-page `docs/design.md` (plus `docs/decisions/` for one-way doors), and runs blind design review on big bets. |
 | **2. Build & refactor** | `swengstack` + `deepen-architecture` + `orchestrate-work` | Scales depth by risk: direct path for small fixes, vertical slice + four checks for features, pinned behavior-preserving refactor loop for cleanups, and clean handoffs and pauses for long runs. |
 | **3. Debug & measure** | `diagnose-bug` + `benchmark-check` | Fast failing repro first (keeping failing state intact) and bottleneck, tail-latency, and repeatability checks before claiming speedups. |
-| **4. Verify & stress-test** | `verify-app` + `blast-radius` + `interrogate` + `independent-reviewer.md` (Mode 2) | Scripted end-to-end app proof, runnable downstream impact proofs, isolated adversarial bug-hunting, and read-only non-author code review (checking both new guards and deleted safeguards). |
+| **4. Verify & stress-test** | `verify-app` + `blast-radius` + `interrogate` + `independent-reviewer.md` (Mode 2) | Scripted end-to-end app proof, runnable downstream impact proofs, isolated adversarial bug-hunting, and read-only non-author code review (checking whole-loop fit, full lifecycles, and deleted safeguards). |
 | **5. Prevent rot & tighten** | `independent-reviewer.md` (Mode 3) + `harden-repo` | Whole-area structural audits at milestones plus turning recurring bugs into types, lints, or tests and deleting replaced prose. |
 
 When steering an agent, three habits pay off most: keep `AGENTS.md` current,
@@ -79,7 +79,7 @@ summaries, and stop once the solution is correct, simple, and verified.
 | Group | Skills | When to use them |
 |---|---|---|
 | **Entry workflow** | `swengstack` | Start here for non-trivial work: scales depth by risk, covers end-to-end building and safe refactoring, and routes to specialist skills |
-| **Design & explain** | `grill-design`, `deepen-architecture`, `show-me` | Settle unclear requirements and write 1-page designs, simplify messy module boundaries, or explain code visually |
+| **Design & explain** | `grill-design`, `deepen-architecture`, `show-me` | Settle unclear requirements and write 1-page designs, simplify messy module boundaries, or explain code and major decisions with plain-language visuals and offline HTML briefings |
 | **Debug & measure** | `diagnose-bug`, `benchmark-check` | Repro-first debugging for hard or flaky bugs, or vetting speedups and slowdowns |
 | **Verify, stress-test & harden** | `verify-app`, `blast-radius`, `interrogate`, `harden-repo` | Build scripted end-to-end checks, prove what else a diff could break, run adversarial reviews in isolated copies, or turn recurring bugs into code checks and trim bloated docs |
 | **Long runs** | `orchestrate-work` | Keep one goal intact across multi-session or multi-agent work with clean handoffs and honored user pauses |
@@ -88,7 +88,7 @@ summaries, and stop once the solution is correct, simple, and verified.
 
 | Path | What it is | How it is used |
 |---|---|---|
-| `core.md` | Ten universal engineering rules, code quality bar, autonomy, and honesty (~1,500 words) | Loaded in every adopting repo |
+| `core.md` | Ten universal engineering rules, code quality bar, autonomy, and honesty | Loaded in every adopting repo |
 | `packs/general.md` | Everyday architecture, boundaries, errors, security, types, state, concurrency, tests, readability, and logging | Loaded in every code repo |
 | `packs/llm-training.md` | Framework ownership, distributed training, checkpoints, numerics, tokenization, evaluation, and metrics | Add for model training repos |
 | `packs/rl-training.md` | Behavior vs. scored policy, advantages, baselines, loss aggregation, KL anchors, verifiers, and replay | Add for RL on LLMs (with `general` and `llm-training`) |
@@ -99,7 +99,7 @@ summaries, and stop once the solution is correct, simple, and verified.
 | `ledger/lessons.md` | Real past failures, their root causes, and the rules preventing them | Read before changing or removing a rule |
 | `ledger/coverage.md` | Record of every rule from the original source docs and where it landed | Audit trail showing nothing was silently dropped |
 | `AGENTS.md`, `CLAUDE.md` | Self-wiring instructions for agents working on this repo | Loaded automatically in this repo |
-| `tests/test_repo.py` | Lean installer, skill-wiring, rule-ID, word-budget, and tool-neutrality checks | Self-tests for this repo |
+| `tests/test_repo.py` | Lean installer, skill-wiring, rule-ID, and tool-neutrality checks | Self-tests for this repo |
 | `analysis/` | Historical evidence reports behind the ledger | Reference only; never edited |
 | `sources/` | Read-only archive of original source docs with checksums | Reference only; never edited |
 
@@ -109,7 +109,7 @@ Rules change only from real failures seen in working repositories:
 
 1. Record the failure, root cause, and proposed rule in `ledger/lessons.md`.
 2. Update the single rule that best covers it (prefer sharpening or deleting
-   over adding, and stay within the word budgets checked by `tests/test_repo.py`).
+   over adding, and keep every rule in clear, complete plain English).
 3. Run the verification check below and validate the change on real coding work.
 
 Removing or weakening a rule requires checking its entry in `ledger/lessons.md`

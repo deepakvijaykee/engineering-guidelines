@@ -9,29 +9,29 @@ Settle open design choices before writing code. Model choices as a tree where ea
 
 ## 1. Check the code and ask the right root question first
 
-Never ask a factual question you can answer by reading the codebase, configs, tests, git history, or installed libraries. Inspect those first and bring only genuine *decisions* and unobservable constraints to the user.
+Never ask a factual question you can answer by reading the codebase, configs, tests, git history, installed libraries, or prior decision records touching the same concept (read those records in full before proposing changes). Inspect those first and bring only genuine *decisions* and unobservable constraints to the user.
 
-Before proposing a fix or feature, check what broader problem this one request belongs to, where the system decides it today, and what old code a clean design lets you delete.
+Before proposing a fix or feature, check what broader problem this one request belongs to, where the system decides it today, and what old code a clean design lets you delete. When several related design gaps exist, lay all of them out side by side before solving any one so you do not patch symptoms one at a time.
 
 ## 2. Work open choices in rounds
 
 - **Ask only what is ready now:** group open decisions whose prerequisites are already settled, and defer choices that depend on an answer in the current round.
-- **Highest impact first:** put decisions that reshape the most downstream work at the top.
-- **Lead with a concrete recommendation:** present one numbered batch (`1`, `2`, ...). Once your code read gives you a clear view, propose one concrete option (so "yes" or "accept" confirms it) with a short reason and lettered alternatives (`A`, `B`, `C`) where real options exist.
-- **Wait and respect pushback:** support short replies (`accept`, `3b`). Open the next round by confirming what is settled. If the user pushes back on item `N`, treat later items as unread and recalculate downstream choices instead of assuming silent approval.
+- **Highest impact first:** separate hard-to-reverse choices (core data model, IDs, storage format, public APIs—think these through carefully) from easily reversible internals (start simple and relax later), and put decisions that reshape the most downstream work at the top.
+- **Lead with a concrete recommendation:** present one numbered batch (`1`, `2`, ...). Once your code read gives you a clear view, propose one concrete option (so "yes" or "accept" confirms it) with a short reason and lettered alternatives (`A`, `B`, `C`) where real options exist. For major multi-option rounds, share a zero-context plain-language briefing (using `show-me`'s standalone HTML view when dense) covering the end-to-end loop, options and design/loop impact, proactive disclosure of downsides, lock-in, code surprises, and simplifying assumptions, and your what/why/how recommendation.
+- **Wait and respect pushback:** support short replies (`accept`, `3b`). Open the next round by confirming what is settled. If the user pushes back on item `N`, treat later items as unread and recalculate downstream choices instead of assuming silent approval; parking an open question until more evidence arrives is a valid outcome.
 
 ## 3. Catch fuzzy terms and edge cases inline
 
 - When a word is overloaded or conflicts with existing code or docs, call it out right away and pick one consistent name.
-- Walk through realistic edge cases to settle which unsupported cases belong in explicit operating assumptions rather than extra code, and verify every assumption against live code.
+- Start with explicit simplifying assumptions on a clean, general core so you can relax assumptions later without rewriting everything: simplifying assumptions may narrow guards, knobs, or extra features, never how general a core domain concept is. Record what future need will trigger revisiting each assumption, verify every assumption against live code, and avoid looping on unrealistic edge cases outside today's scope.
 
 ## 4. Capture durable design docs only when earned
 
-- **New system or major subsystem (`docs/design.md`):** keep one short, version-controlled page covering: *Goal and non-goals*, *Core data and state transitions*, *Module ownership and dependencies*, *External boundaries and failure modes*, and *One rejected competing design*. Have an independent reviewer check the revised design before coding—never build from an unreviewed chat sketch.
-- **Hard-to-reverse decision record (`docs/decisions/NNN-<title>.md`):** follow the repo's policy if it has one; otherwise write a short record (Context, Options and choice, Assumptions, Impact) only when a choice is **hard to reverse** (persisted format, public API, core data model), **surprising without context**, and reflects a **real trade-off** with rejected alternatives.
+- **New system or major subsystem (`docs/design.md`):** keep one short, version-controlled page covering: *Goal and non-goals*, *Canonical vocabulary*, *End-to-end flow and stage interactions*, *Core data and state transitions*, *Module ownership and dependencies*, *External boundaries and failure modes*, *Standing future demands* (known future needs the design leaves room for without adding premature hooks), and *One rejected competing design*. Have an independent reviewer check the revised design before coding—never build from an unreviewed chat sketch.
+- **Hard-to-reverse decision record (`docs/decisions/NNN-<title>.md`):** follow the repo's policy if it has one; otherwise write a short record (Context, Options and choice, Assumptions and what relaxes each, Impact, and a short pre-mortem of how this choice is likeliest to fail later) only when a choice is **hard to reverse** (persisted format, public API, core data model), **surprising without context**, and reflects a **real trade-off** with rejected alternatives.
 
 ## Stop condition
 
-Stop when no open choices remain, every key fact is verified against the codebase, and the user confirms a brief summary of settled decisions, operating assumptions, names, and non-goals.
+Stop when no open choices remain, every key fact is verified against the codebase, and the user confirms a brief summary of settled decisions, operating assumptions, names, and non-goals (for major designs, present the final summary as a zero-context plain-language briefing using `show-me`'s standalone HTML view when dense).
 
 *(Inspired by ideas in `mattpocock/skills`, MIT.)*

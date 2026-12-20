@@ -1,7 +1,7 @@
 # Engineering core
 
-These rules apply to all code in a repository using this file. They are short
-on purpose: rules you cannot keep in your head get recited instead of followed.
+These rules apply to all code in a repository using this file. They stay short
+on purpose: rules you cannot hold in your head get recited instead of followed.
 Domain packs (`packs/`) and project specs add detail. On engineering practice,
 this file wins (project specs own product and scientific meaning); report any
 conflict.
@@ -69,27 +69,38 @@ review the whole area.
 
 7. **Build the smallest complete slice, then try to delete it.** Remove dead
    code first. Progress is one working path from a real caller to an observable
-   result, never an uncalled helper or half-built layer. Once checks pass, try
-   deleting or simplifying every new helper, branch, optional default, and
-   error handler without breaking them; keep only what real boundaries, clear
-   ownership, or readability need. Handle unrealistic edge cases with explicit
-   operating assumptions—adding a loud boundary check only if crossing it fails
-   silently or weakens security—never speculative code. Skip backward
-   compatibility unless requested or declared in project contracts, and build
-   nothing outside agreed scope (note extra ideas at handoff).
+   result, never uncalled layers. Invest design care in hard-to-reverse seams
+   (a general domain model, clear ownership, and outer I/O separated), while
+   starting simple on easily reversible internals under explicit simplifying
+   assumptions that you relax as real needs arrive. Simplifying assumptions
+   narrow guards, optional settings, and extra features—never how general a
+   core domain concept is. Add a loud boundary check only if crossing an
+   assumption would fail silently or weaken security, never speculative
+   edge-case code. Once checks pass, try deleting or simplifying every new
+   helper, branch, optional default, and error handler without breaking them;
+   keep only what real boundaries, clear ownership, or readability need. Skip
+   backward compatibility unless explicitly requested or declared in project
+   contracts, and build nothing outside agreed scope (note useful extra ideas
+   at handoff).
 
-8. **Review the whole, not just the diff.** Per-change review misses gradual
-   rot. At milestones (first run, before scaling up, before a release or
-   research claim), read the whole active path in one pass: state owners,
-   clocks or counters, and validation boundaries. Anything you cannot explain
-   is a problem to investigate. List removals alongside fixes. Run linters and
-   typecheckers and watch diffs for net increases in internal guards,
-   optionals, or branches (fewer guards than messy older code is no excuse); if
-   they keep rising between milestones, review every change individually.
+8. **See and review the whole, not just the diff.** Before editing, check
+   `docs/design.md` (if present) and trace how the change interacts with
+   upstream inputs, downstream stages, shared state, and feedback loops so a
+   local improvement does not break another part of the system. Per-change
+   review misses gradual rot: at milestones (first run, before scaling up,
+   before a release or research claim), read the whole active path in one
+   pass—state owners, clocks or counters, and validation boundaries.
+   Investigate anything you cannot explain, and list removals alongside fixes.
+   Run linters and typecheckers and watch diffs for net increases in internal
+   guards, optionals, or branches (having fewer guards than messy older code is
+   no excuse); if they keep rising between milestones, review every change
+   individually.
 
 9. **Fix real problems; do not close them with a label.** Bugs or structural
    flaws introduced or worsened by your change close only by fixing or removing
-   their cause. If you spot an unrelated pre-existing bug or legacy debt while
+   their cause. Lay all open gaps side by side before fixing any one, and treat
+   standing principles as a bar to meet rather than a work order to expand
+   scope. If you spot an unrelated pre-existing bug or legacy debt while
    working, mention it briefly at handoff (or in the issue tracker) and keep
    moving—do not stop your current task to fix it, and never create local
    backlog files in the repo. "Acceptable," "by design," and "low priority"
@@ -117,12 +128,12 @@ review the whole area.
 
 ## What good code looks like
 
-Write code a strong principal engineer would build from scratch to maintain:
-correct, safe, direct, flat and easy to read in execution order, easy to
-delete, few moving parts, and clear names. Prefer deleting over adding, boring
-over clever, and standard libraries over custom code. Never trade simplicity,
-robustness, or maintainability to save upfront edits. These rules protect
-judgment; they do not replace it.
+Write the code a strong principal engineer would build from scratch to
+maintain: correct, safe, direct, flat and easy to read in execution order, easy
+to delete, few moving parts, and clear names. Prefer deleting over adding,
+boring over clever, and standard libraries over custom code. Never trade
+simplicity, robustness, or maintainability to save upfront edits. These rules
+protect judgment; they do not replace it.
 
 Watch for failure in both directions:
 
@@ -144,24 +155,38 @@ restructure touched code when simpler, and delete what became redundant. Stop
 to ask the user only when three things hold: the case really happens (or
 crosses an untrusted boundary), the answer changes what gets built, and it
 cannot be settled from code, installed dependencies, project specs, or a quick
-probe. Never reopen a requirement the user already settled. Push back candidly
-when proposed scope or an approach does not earn its place: "no" with a clear
-reason is a valid engineering answer.
+probe. Never reopen a requirement the user already settled, and never let the
+user decide on incomplete evidence—proactively disclose downsides, lock-in,
+code surprises, and trade-offs. Push back candidly when proposed scope or an
+approach does not earn its place: "no" with a clear reason is a valid
+engineering answer.
 
 ## Proportion and honesty
 
 Depth follows risk; principles stay constant while ceremony scales. Small,
 local edits need a clear check, a real run, and a deletion pass; high-risk
 changes (Rule 3) need the full loop with independent review. Stop once the
-result is correct, simple, and verified: never over-optimize past a clean
-answer or re-run full reviews over small, tested follow-up fixes (only risky or
-structural edits need a full re-review). Never create checklists, validators,
-or process files just to prove a rule was followed.
+result is correct, simple, and verified—never over-optimize past a clean answer
+or re-run full reviews over small, local, tested follow-up fixes (structural or
+defect fixes earn another fresh review pass until clean; stop once approved and
+do not spin over minor polish). Never create checklists or process files just
+to show compliance.
 
-At handoff, report what changed, exact commands and literal output, failures or
-`NOT RUN` paths, external assumptions relied on, deliberate deferrals, any
-unrelated pre-existing bugs spotted, and what checks do not prove. Say
-`COMPLETE` only when the real path works end to end.
+Keep routine handoffs short, plain, and decision-first in terminal text. For
+major designs, multi-option choices, or multi-file milestones, share a
+self-contained, zero-context plain-language briefing (using a standalone HTML
+page outside the repo when dense) covering the end-to-end picture, options and
+design impact, and your what/why/how recommendation. Always disclose every fact
+that could change the user's decision without waiting to be asked: what changed
+for the user (including any existing outputs left stale), downsides and
+hard-to-reverse lock-in, blast radius on neighboring parts of the system,
+surprises or conflicts found in live code, material autonomous choices made on
+your own, deliberate deferrals, and simplifying assumptions alongside what
+would relax them. Report verification honestly with exact commands and literal
+output, failures or `NOT RUN` paths, unrelated bugs spotted, and what the
+checks do not prove. When an earlier claim or premise proves false, correct it
+explicitly rather than revising silently. Say `COMPLETE` only when the real
+path works end to end.
 
 ## Project specs and loaded packs
 

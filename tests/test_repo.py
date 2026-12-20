@@ -2,6 +2,7 @@
 import glob
 import os
 import re
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -28,25 +29,15 @@ def _skills() -> list[str]:
 
 
 class RepoSanityTests(unittest.TestCase):
-    def test_rules_and_word_budgets(self):
+    def test_rule_ids(self):
         core_text = _read("core.md")
         core_nums = re.findall(r"^(\d+)\.\s+\*\*", core_text, re.M)
         self.assertEqual(core_nums, [str(i) for i in range(1, 11)])
 
-        pack_texts = {rel: _read(rel) for rel in PACK_RULES}
         for rel, (pat, want) in PACK_RULES.items():
-            found = re.findall(pat, pack_texts[rel], re.M)
+            found = re.findall(pat, _read(rel), re.M)
             self.assertEqual(len(found), len(set(found)), rel)
             self.assertEqual(set(found), want, rel)
-
-        budgets = (
-            ("core.md", len(core_text.split()), 1500),
-            ("packs/general.md", len(pack_texts["packs/general.md"].split()), 3000),
-            ("procedures/skills/swengstack/SKILL.md", len(_read("procedures/skills/swengstack/SKILL.md").split()), 850),
-            ("procedures/agents/independent-reviewer.md", len(_read("procedures/agents/independent-reviewer.md").split()), 950),
-        )
-        for path, words, limit in budgets:
-            self.assertLessEqual(words, limit, f"{path} grew past budget: {words} > {limit} words")
 
     def test_skills_frontmatter_and_wiring(self):
         skills = _skills()
@@ -148,6 +139,27 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(len(backups), 1)
             self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", backups[0], "agents/independent-reviewer.md")))
 
+    def test_user_same_second_backups_do_not_collide(self):
+        with tempfile.TemporaryDirectory(prefix="eg-bak-") as tmp:
+            home = os.path.join(tmp, "home")
+            fake_bin = os.path.join(tmp, "bin")
+            os.makedirs(home)
+            os.makedirs(fake_bin)
+            fake_date = os.path.join(fake_bin, "date")
+            with open(fake_date, "w", encoding="utf-8") as fh:
+                fh.write("#!/bin/sh\necho 20260101-000000\n")
+            os.chmod(fake_date, os.stat(fake_date).st_mode | stat.S_IXUSR)
+            env = dict(os.environ, HOME=home, PATH=f"{fake_bin}:{os.environ['PATH']}")
+
+            for _ in range(3):
+                subprocess.run([INSTALL, "user", "--claude"], env=env, check=True, capture_output=True, text=True)
+            backups = sorted(os.listdir(os.path.join(home, ".claude", "skill-backups")))
+            self.assertEqual(len(backups), 2)
+            for b in backups:
+                self.assertTrue(b.startswith("20260101-000000-"), b)
+                self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", b, "harden-repo/SKILL.md")))
+                self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", b, "agents/independent-reviewer.md")))
+
     def test_project_install_preserves_existing_instructions(self):
         with tempfile.TemporaryDirectory(prefix="eg-proj-") as tmp:
             bare = os.path.join(tmp, "bare")
@@ -219,6 +231,37 @@ class InstallerTests(unittest.TestCase):
             for fn in ("AGENTS.md.guidelines-template", "CLAUDE.md"):
                 with open(os.path.join(linked, fn), encoding="utf-8") as fh:
                     self._assert_rendered_refs_exist(linked, fh.read())
+
+    def test_project_edge_cases_cdpath_special_chars_and_dangling_symlink(self):
+        with tempfile.TemporaryDirectory(prefix="eg-edge-") as tmp:
+            bare = os.path.join(tmp, "bare")
+            os.makedirs(bare)
+            os.symlink(os.path.join(tmp, "missing-target"), os.path.join(bare, ".guidelines"))
+            subprocess.run([INSTALL, "project", bare], check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.isfile(os.path.join(bare, ".guidelines/core.md")))
+            self.assertFalse(os.path.exists(os.path.join(bare, ".guidelines/packs")))
+
+            cd_repo = os.path.join(tmp, "myproj")
+            os.makedirs(cd_repo)
+            subprocess.run([INSTALL, "project", "myproj", "general"], cwd=tmp,
+                           env=dict(os.environ, CDPATH="."), check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.isfile(os.path.join(cd_repo, "AGENTS.md")))
+            self.assertFalse(any("\n" in entry for entry in os.listdir(tmp)))
+
+            special = os.path.join(tmp, "a&b\\c$d")
+            os.makedirs(special)
+            subprocess.run([INSTALL, "project", special, "general"], check=True, capture_output=True, text=True)
+            with open(os.path.join(special, "AGENTS.md"), encoding="utf-8") as fh:
+                self.assertEqual(fh.readline(), "# a&b\\c$d: agent instructions\n")
+
+            linked = os.path.join(tmp, "linked")
+            os.makedirs(linked)
+            os.symlink(os.path.join(tmp, "nowhere"), os.path.join(linked, ".guidelines"))
+            res = subprocess.run([INSTALL, "project", "--link", linked, "general"],
+                                 check=True, capture_output=True, text=True)
+            self.assertIn("not referenced in --link mode", res.stdout)
+            with open(os.path.join(linked, "AGENTS.md"), encoding="utf-8") as fh:
+                self._assert_rendered_refs_exist(linked, fh.read())
 
     def test_invalid_arguments(self):
         with tempfile.TemporaryDirectory(prefix="eg-cli-") as tmp:

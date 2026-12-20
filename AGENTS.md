@@ -25,7 +25,7 @@ grounded in real root causes rather than symptom patches.
 - `procedures/`: unified read-only `agents/independent-reviewer.md` and 11 skills (`skills/`, routed through `swengstack`).
 - `templates/`: shared `AGENTS.md` template and small `CLAUDE.md` import adapter rendered by `install.sh`.
 - `install.sh`: user skill/agent installer and project wiring (Bash 3.2 `set -euo pipefail` compatible).
-- `tests/test_repo.py`: checks `install.sh`, rendered template paths, skill wiring, rule IDs, word budgets, ledger links, and tool neutrality.
+- `tests/test_repo.py`: checks `install.sh`, rendered template paths, skill wiring, rule IDs, ledger links, and tool neutrality.
 - `ledger/lessons.md` and `ledger/coverage.md`: observed failure history and provenance.
 - `sources/` and `analysis/`: frozen historical provenance; never edited.
 
@@ -38,7 +38,7 @@ grounded in real root causes rather than symptom patches.
 ## Workflow, checks, and review
 
 - **Entry workflow:** use `swengstack` (when installed) for non-trivial changes.
-- **Independent review:** important changes to `install.sh`, `tests/test_repo.py`, `core.md`, `packs/`, `procedures/`, or `templates/` need two final steps: trim unneeded code and prose after checks pass, then run a fresh read-only review (`procedures/agents/independent-reviewer.md`) on that exact commit or diff. Small, local, tested follow-up fixes need only a targeted check or test run; structural or risky edits need a fresh review.
+- **Independent review:** important changes to `install.sh`, `tests/test_repo.py`, `core.md`, `packs/`, `procedures/`, or `templates/` need two final steps: trim unneeded code and prose after checks pass, then run a fresh read-only review (`procedures/agents/independent-reviewer.md`) on that exact commit or diff. Small, local, tested follow-up fixes need only a targeted check or test run; structural or defect fixes earn another fresh review pass until approved.
 - **Verification command** (must exit `0` with zero warnings):
   ```bash
   bash -n install.sh && PYTHONDONTWRITEBYTECODE=1 python3 -W error -O -m unittest tests/test_repo.py -v
@@ -47,11 +47,11 @@ grounded in real root causes rather than symptom patches.
 | Standing rule | Enforced by |
 |---|---|
 | Bash 3.2 `set -euo pipefail` syntax, safe installs, valid rendered paths, clean agent frontmatter, and no overwrite of `AGENTS.md`/`CLAUDE.md` | `bash -n install.sh` + `InstallerTests` in `tests/test_repo.py` |
-| Stable rule IDs, word budgets (`core.md`, `packs/general.md`, `swengstack`, `independent-reviewer.md`), skill frontmatter and wiring, ledger links, and tool neutrality | `RepoSanityTests` in `tests/test_repo.py` |
+| Stable rule IDs, skill frontmatter and wiring, ledger links, and tool neutrality | `RepoSanityTests` in `tests/test_repo.py` |
 | Plain human language, root-cause framing, and clean design | `swengstack` checks + fresh read-only `independent-reviewer.md` |
 
 ## Stop conditions
 
 - Never edit files under `sources/` or `analysis/`.
 - Never commit, push, or overwrite user installs without explicit direction.
-- Treat additions to `core.md` and `packs/general.md` as zero-sum unless a genuine gap earns the space.
+- Keep `core.md` and `packs/general.md` lean and clear—add to them only when a genuine gap earns the space, and never compress rules into cryptic shorthand to hit an arbitrary word count.

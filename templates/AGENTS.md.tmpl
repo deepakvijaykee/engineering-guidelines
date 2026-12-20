@@ -19,8 +19,9 @@ what is explicitly out of scope.
 
 ## Architecture and ownership map
 
-TODO: brief map of the main modules, who owns each piece of mutable state or
-storage, and where external I/O or third-party boundaries live.
+TODO: brief map (or link to `docs/design.md`) showing the main modules, how the
+stages interact end to end, who owns each piece of mutable state or storage,
+and where external I/O or third-party boundaries live.
 
 ## Source-of-truth specs
 
@@ -45,8 +46,9 @@ them; stop and report any conflict):
 - **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
   multi-step changes), use the `swengstack` skill if installed; otherwise follow
   `core.md` directly. Small, local, reversible edits go straight through: trace
-  callers, make the change, trim unneeded code, run the check command below
-  fresh, and report exact output.
+  callers, check the ownership map and `docs/design.md` (if present), make the
+  change, trim unneeded code, run the check command below fresh, and report
+  exact output.
 - **Independent review:** high-risk or multi-module changes (`core.md` Rule 3)
   must be reviewed in a fresh read-only subagent or session using
   `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md` before building
@@ -66,7 +68,14 @@ Run this command fresh after the final edit before claiming work is done:
 
 ## Stop conditions and safety
 
-- Never read secret files (such as `.env`) into context or commit secrets.
+- Never read secret files (such as `.env`) into context or commit secrets. Back
+  irreversible rules (secret denies, destructive deletes, pushes) in tool
+  permissions or sandbox configuration rather than relying on prose alone, and
+  avoid repo-wide ignore patterns that also blind developer agents to real
+  source files.
+- Never store standing rules, design decisions, or shared work state inside one
+  coding tool's private memory—keep them in repo-visible files so every tool and
+  fresh session sees the same truth.
 - Never delete files outside your task scope or scratch directory—verify the
   resolved path first, avoid unquoted variables or broad wildcards in delete
   commands, and keep destructive file operations separate from routine edits.

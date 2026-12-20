@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: Explain how something works, or what a proposed change looks like, visually. Uses the smallest fitting view (pseudocode, call tree, file tree, component tree, diff sketch, Mermaid diagram, or one focused HTML page). Use when the user asks to visualize, diagram, sketch, or "show me how/what" something works or changes. Not for requests that just want output ("show me the logs/diff/file"). For charts of data, use a data-visualization skill.
+description: Explain how something works, what a change looks like, or a major design decision visually in plain language. Uses the smallest fitting view (pseudocode, call tree, file tree, component tree, diff sketch, Mermaid diagram, or a standalone plain-language HTML briefing). Use when asked to visualize or diagram something, or when a multi-file change, end-to-end loop, or major decision is clearer visually than as paragraphs of prose. Not for requests that just want raw logs/diffs/files or data charts.
 ---
 
 # Show Me
@@ -79,9 +79,25 @@ sequenceDiagram
 
 A terminal shows Mermaid as source text. That is fine for small diagrams. For anything larger, or when the layout itself is the point, use the HTML route below.
 
-## HTML view (for dense or visual topics)
+## HTML view (for dense, visual, or decision-heavy topics)
 
-For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused HTML page: a diagram, an infographic, or a short slide deck. Use real labels and data, match the product's look when it is a UI topic, and make it work at desktop and phone widths. Mermaid can render in the page (load it from cdnjs or jsDelivr); if external scripts cannot load, draw inline SVG instead. For charts of real data, follow a data-visualization skill if one is available.
+For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused, self-contained HTML page: a diagram, an infographic, a short slide deck, or a decision briefing. Use real labels and data, match the product's look when it is a UI topic, and make it work offline with zero external script or font CDNs (use inline SVG, CSS Grid/Flexbox, and light plus dark CSS variables) at desktop and phone widths. For charts of real data, follow a data-visualization skill if one is available.
+
+### Zero-context plain-language briefings (major designs, choices, or milestones)
+
+For major designs, multi-option decisions, or multi-file milestones (keep routine small updates as short terminal text, and never commit throwaway briefings into the repository), build a calm, single-column HTML briefing that a reader with **zero knowledge of the codebase, implementation, or history** can understand and decide from without opening a source file:
+
+- **Top decision box (or correction banner) and plain-English glossary:** open with what decision is needed right now and whether anything has been built yet. If an earlier premise proved false or a prior decision is changing, put a clear correction banner at the very top that quotes the earlier decision verbatim and reopens approval. Follow with a short plain-English glossary explaining any unfamiliar domain or system terms before they appear, and always explain what a part does in everyday words before naming files or symbols.
+- **Whole end-to-end system diagram:** include one clean, single-idea inline SVG or flow diagram showing how the full system works, how stages interact, and where this change sits (before/after when structure changes).
+- **Self-contained cards per topic or decision:** walk each point through *Today (with a real example)* → *What goes wrong* → *Proposed change and what gets deleted* → *Real options (including doing nothing, with each option's benefits, costs, and impact on neighboring stages and the full end-to-end loop)* → *Clear recommendation (**what**, **why**, and **how**)*.
+- **Proactive disclosure so the user never decides on incomplete evidence:** include brief, explicit sections for:
+  - *What could change your mind:* concrete downsides, hard-to-reverse lock-in, surprises uncovered in existing code, blast radius on neighboring stages, and any existing user outputs or saved state that become stale.
+  - *What I decided on my own and why:* material autonomous choices made without asking, plus explicit simplifying assumptions and what future need will trigger revisiting each one.
+  - *What was cut or left out of scope:* deferred work and any untracked user files found on disk, listed explicitly for the user to decide (never silently deleted).
+  - *What we can and cannot promise:* label concrete snippets clearly as `REAL` (observed on disk or from live runs) versus `EXAMPLE` (illustrative), separate code-computed facts from author judgment, and list unrun checks (`NOT RUN`) alongside what it would take to prove them.
+- **Cold-reader check on high-stakes briefings:** before handing over a major decision briefing, read it from line 1 as someone who has never seen the repository (or have a fresh read-only reviewer check it) to catch unexplained terms, hidden caveats, or missing options.
+
+### Delivery
 
 Deliver it in whichever way the session supports, in this order:
 1. If the session provides a built-in artifact or HTML preview tool, publish the page with it and share the link.

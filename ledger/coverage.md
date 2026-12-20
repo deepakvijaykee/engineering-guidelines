@@ -1474,9 +1474,9 @@ exhaustiveness belongs before preregistration; after it, the stop rule governs.
 The engineering-protocol walk and `GENERALIZED_AUDIT_RULES.md` add a new rule or
 group in the same pass whenever review finds an unnamed class. `README.md`
 (Changing the guidelines) requires a ledger entry first, prefers sharpening or
-deleting within word budgets over adding, and validates changes on real coding
-work; `docs/FAILURE_MODEL.md` forbids a rule per symptom. Resolved in favor of
-the new process.
+deleting over adding (keeping rules in clear, complete plain English), and
+validates changes on real coding work; `docs/FAILURE_MODEL.md` forbids a rule
+per symptom. Resolved in favor of the new process.
 
 **Conflict 15. "Assertion" wording.**
 `ANTIPATTERN_CATALOGUE.md` D2 says "every load-bearing precondition is an

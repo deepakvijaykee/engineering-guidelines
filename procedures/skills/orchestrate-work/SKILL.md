@@ -11,9 +11,9 @@ Read `AGENTS.md` and project specs first; stricter repo rules always win.
 
 ## 1. Keep one clear thread
 
-Treat the user's original request and later corrections (in order) as the source of truth. Never reopen a requirement the user already settled, and never attribute a reviewer's or tool's suggestion to the user.
+Treat the user's original request and later corrections (in order) as the source of truth. Quote settled user requirements verbatim rather than paraphrasing them into new rules, never reopen a requirement the user already settled, and never attribute a reviewer's or tool's suggestion to the user.
 
-Keep one compact **continuity note** in the conversation (or a user-approved gitignored file if work spans sessions—never invent workflow directories in the repo). Point to files instead of copying them:
+Keep one compact **continuity note** in the conversation (or a user-approved gitignored file if work spans sessions—never invent workflow directories in the repo or store standing rules and work state inside one coding tool's private memory). Point to files instead of copying them:
 - current goal, ordered corrections, key decisions, ruled-out options, and open conflicts;
 - active user pauses (exact scope and what lifts them) and hard constraints;
 - verified state on disk (commit or diff, exact commands and outputs, side effects, active tasks);
@@ -36,12 +36,13 @@ Ask before hard-to-reverse or out-of-scope actions unless already authorized: de
 
 ## 4. Delegate cleanly
 
-Prefer doing the work yourself. Spawn subagents or fresh sessions only for: (1) independent review, (2) parallel read-only work or bulky searches on separate areas, or (3) parallel implementation on strictly disjoint files (keep shared files and shared state serial).
+Prefer doing the work yourself. Spawn subagents or fresh sessions only for: (1) independent review, (2) parallel read-only work or bulky searches on separate areas, or (3) parallel implementation on strictly disjoint files (keep shared files and shared state serial, and run a cross-seam consistency check afterward so interfaces, names, and assumptions still line up end to end).
 
-- **Complete handoffs:** give every subagent the goal, relevant corrections and pauses, `AGENTS.md` / repo rules / standing safety rules (scoped deletes, no committing/pushing, no secret reads), exact files it owns (or read-only mode), and required literal outputs. Link files instead of pasting bulky history.
+- **Complete handoffs:** give every subagent the goal, a 2–3 line whole-system picture (where its slice sits in the end-to-end loop and which adjacent stages or invariants it must not break), relevant corrections and pauses, `AGENTS.md` / repo rules / standing safety rules (scoped deletes, no committing/pushing, no secret reads), exact files it owns (or read-only mode), and required literal outputs. Link files instead of pasting bulky history.
 - **Blind work and staged writes:** when independence matters (blind design review or competing hypotheses), pass only the raw goal, specs, and pre-change context—never your plan, diff, or favored answer (if leaked, start fresh). For uncertain or high-risk delegated edits, run read-only discovery first, then a bounded write pass.
 - **Stay in scope:** workers stick strictly to the handoff bar—no inventing extra gates or spawning duplicate reviewers. Note unrelated pre-existing bugs briefly instead of stopping or blocking on them. Never tell a reviewer what to ignore.
 - **Protect uncommitted edits:** never run `git checkout -- <file>` or `git restore` on a file with uncommitted edits just to undo a probe—re-edit back, or commit/stash first. Before accepting a worker's result, check `git status`, `git diff` (including tests, so assertions were not weakened), and exact command outputs yourself. If a user correction or pause invalidates a worker's handoff, stop that worker and inspect for partial edits first.
+- **Shield the user from multi-agent chatter and disclose proactively:** synthesize worker and reviewer outputs into one calm, decision-first update and batch open choices instead of streaming parallel worker logs at the user. Proactively surface what could change the user's mind (downsides, lock-in, code surprises, blast radius, stale user outputs), material choices made on your own and why, and an explicit correction if an earlier claim proved false. For major milestones or multi-option decisions, use a zero-context plain-language briefing (standalone offline HTML via `show-me` when dense) explaining the end-to-end picture, choices and design impact, proactive caveats, and your what/why/how recommendation.
 
 ## 5. Close honestly
 
