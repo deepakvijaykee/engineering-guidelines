@@ -97,11 +97,8 @@ summaries, and stop once the solution is correct, simple, and verified.
 | `procedures/agents/independent-reviewer.md` | Read-only review brief covering design review, code review, and whole-area audits (`APPROVE` / `CLEAN` / `HOLD`) | Copied into `.guidelines/` and installed as a Claude subagent |
 | `templates/` | Shared `AGENTS.md` template and small `CLAUDE.md` import adapter | Rendered by `./install.sh project` |
 | `ledger/lessons.md` | Real past failures, their root causes, and the rules preventing them | Read before changing or removing a rule |
-| `ledger/coverage.md` | Record of every rule from the original source docs and where it landed | Audit trail showing nothing was silently dropped |
 | `AGENTS.md`, `CLAUDE.md` | Self-wiring instructions for agents working on this repo | Loaded automatically in this repo |
 | `tests/test_repo.py` | Lean installer, skill-wiring, rule-ID, and tool-neutrality checks | Self-tests for this repo |
-| `analysis/` | Historical evidence reports behind the ledger | Reference only; never edited |
-| `sources/` | Read-only archive of original source docs with checksums | Reference only; never edited |
 
 ## Changing the guidelines
 

@@ -26,8 +26,7 @@ grounded in real root causes rather than symptom patches.
 - `templates/`: shared `AGENTS.md` template and small `CLAUDE.md` import adapter rendered by `install.sh`.
 - `install.sh`: user skill/agent installer and project wiring (Bash 3.2 `set -euo pipefail` compatible).
 - `tests/test_repo.py`: checks `install.sh`, rendered template paths, skill wiring, rule IDs, ledger links, and tool neutrality.
-- `ledger/lessons.md` and `ledger/coverage.md`: observed failure history and provenance.
-- `sources/` and `analysis/`: frozen historical provenance; never edited.
+- `ledger/lessons.md`: observed failure history behind the rules.
 
 ## Operating contracts
 
@@ -52,6 +51,5 @@ grounded in real root causes rather than symptom patches.
 
 ## Stop conditions
 
-- Never edit files under `sources/` or `analysis/`.
 - Never commit, push, or overwrite user installs without explicit direction.
 - Keep `core.md` and `packs/general.md` lean and clear—add to them only when a genuine gap earns the space, and never compress rules into cryptic shorthand to hit an arbitrary word count.

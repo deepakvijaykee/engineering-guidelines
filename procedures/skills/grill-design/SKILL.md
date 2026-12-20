@@ -9,7 +9,7 @@ Settle open design choices before writing code. Model choices as a tree where ea
 
 ## 1. Check the code and ask the right root question first
 
-Never ask a factual question you can answer by reading the codebase, configs, tests, git history, installed libraries, or prior decision records touching the same concept (read those records in full before proposing changes). Inspect those first and bring only genuine *decisions* and unobservable constraints to the user.
+Never ask a factual question you can answer by reading the codebase, configs, tests, git history, installed libraries, or prior decision records touching the same concept (read those records in full before proposing changes). Inspect those first and bring only genuine *decisions* and unobservable constraints to the user. When real technical uncertainty remains after reading the code, run a quick probe instead of spinning through another round of abstract debate.
 
 Before proposing a fix or feature, check what broader problem this one request belongs to, where the system decides it today, and what old code a clean design lets you delete. When several related design gaps exist, lay all of them out side by side before solving any one so you do not patch symptoms one at a time.
 

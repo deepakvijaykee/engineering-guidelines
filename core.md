@@ -107,9 +107,12 @@ review the whole area.
    close nothing: skip an issue only by proving the bad path cannot run, and
    defer only with owner agreement. Redesign structural flaws instead of
    patching, fix bugs (including misleading names) at their cause, and do not
-   spin extra rounds over minor polish. Across repair rounds, keep agreed
-   requirements, working behavior, and rejected options intact—never swing
-   180°.
+   spin extra rounds over minor polish. When corrected by the user or a
+   reviewer, check the premise against live code and the real goal before
+   changing course: push back with evidence if your reasoning holds, and when
+   the correction stands, change the underlying pattern—neither nodding
+   politely while repeating the same habit nor swinging 180° (dropping agreed
+   requirements or working behavior, or reviving rejected options).
 
    Prevent recurring mistakes at the highest effective level: architecture →
    types → linter or CI check → behavior test → docs last (deleting replaced
@@ -155,11 +158,14 @@ restructure touched code when simpler, and delete what became redundant. Stop
 to ask the user only when three things hold: the case really happens (or
 crosses an untrusted boundary), the answer changes what gets built, and it
 cannot be settled from code, installed dependencies, project specs, or a quick
-probe. Never reopen a requirement the user already settled, and never let the
-user decide on incomplete evidence—proactively disclose downsides, lock-in,
-code surprises, and trade-offs. Push back candidly when proposed scope or an
-approach does not earn its place: "no" with a clear reason is a valid
-engineering answer.
+probe. Under real uncertainty, neither invent assumptions to paper over a gap
+nor spin indefinitely in abstract analysis—take the cheapest grounding step (a
+quick probe, one clear question, or a small working slice). Never reopen a
+requirement the user already settled, and never let the user decide on
+incomplete evidence—proactively disclose downsides, lock-in, code surprises,
+and trade-offs. Push back candidly when proposed scope, an approach, or a
+correction does not hold up against reality: "no" with a clear reason is a
+valid engineering answer.
 
 ## Proportion and honesty
 

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Orchestrate Closed-Loop Work"
-  short_description: "Preserve terminals and close complex work"
-  default_prompt: "Use $orchestrate-closed-loop-work to preserve the complete terminal, authorization, and closure evidence while advancing the next legal transition."
