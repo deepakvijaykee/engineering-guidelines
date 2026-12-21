@@ -31,7 +31,7 @@ Wait for two real callers before abstracting local variants; use a thin wrapper 
 
 ## 4. Present candidates before sketching interfaces
 
-For each candidate (using `show-me` for a small before/after diagram when helpful), list:
+Start with an interactive dependency map of the surveyed area via `show-me` when the module graph is dense. Then for each candidate (using a small before/after diagram when helpful), list:
 - **Files**, **Problem**, and **Proposed simplification** (plain English)
 - **Expected payoff** (simpler callers, localized edits, cleaner tests)
 - **Dependency type** and any past decision it would reopen

@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: Explain how something works, what a change looks like, or a major design decision visually in plain language. Uses the smallest fitting view (pseudocode, call tree, file tree, component tree, diff sketch, Mermaid diagram, or a standalone plain-language HTML briefing). Use when asked to visualize or diagram something, or when a multi-file change, end-to-end loop, or major decision is clearer visually than as paragraphs of prose. Not for requests that just want raw logs/diffs/files or data charts.
+description: Explain how something works, what a change looks like, an application's architecture and dependencies, or a major design decision visually in plain language. Uses the smallest fitting view (pseudocode, call tree, file tree, component tree, diff sketch, Mermaid diagram, interactive offline HTML architecture map, or a standalone plain-language HTML briefing). Use when asked to visualize, map dependencies, review architecture visually, or explain a multi-file change, end-to-end loop, or major decision. Not for requests that just want raw logs/diffs/files or data charts.
 ---
 
 # Show Me
@@ -81,7 +81,18 @@ A terminal shows Mermaid as source text. That is fine for small diagrams. For an
 
 ## HTML view (for dense, visual, or decision-heavy topics)
 
-For UI layouts, state comparisons, architecture overviews, or anything too dense for text, build one focused, self-contained HTML page: a diagram, an infographic, a short slide deck, or a decision briefing. Use real labels and data, match the product's look when it is a UI topic, and make it work offline with zero external script or font CDNs (use inline SVG, CSS Grid/Flexbox, and light plus dark CSS variables) at desktop and phone widths. For charts of real data, follow a data-visualization skill if one is available.
+For UI layouts, state comparisons, architecture and dependency overviews, or anything too dense for text, build one focused, self-contained HTML page: a diagram, an interactive architecture map, an infographic, a short slide deck, or a decision briefing. Use real labels and data, match the product's look when it is a UI topic, and make it work offline with zero external script or font CDNs (use inline SVG, CSS Grid/Flexbox, light plus dark CSS variables, and minimal vanilla JS only when interactivity directly improves comprehension) at desktop and phone widths. For charts of real data, follow a data-visualization skill if one is available.
+
+### Interactive architecture and dependency maps (exploring or reviewing a codebase)
+
+When the user wants to grasp or review an application's architecture and dependencies without getting overwhelmed or lost (never commit throwaway maps into the repository):
+
+- **Verify real structure before drawing:** for any repository size, gather actual modules, entry points, state owners, external boundaries, and import or call edges directly from live code, and run structural checks (import cycles, layer violations, shared mutable state, and external I/O)—use a quick static or import check where cheap rather than guessing edges from folder names, and label dynamic or indirect dependencies explicitly. On small or medium repositories, inspect the code directly yourself. On large multi-subsystem codebases, fan out parallel read-only subagents across disjoint subsystems when available (otherwise inspect subsystem by subsystem) to gather local modules, internal and outgoing edges, and local findings, then merge everything into one verified model and run a **cross-seam and leftover pass** (checking cross-subsystem cycles, layer violations, shared state, and root or shared files outside the split) before rendering.
+- **Start high-level and reveal detail progressively:**
+  - **Clean overview first:** open on 3–7 clear layers or subsystems showing the main end-to-end flow—never dump every file and edge into one static hairball.
+  - **Click to focus and inspect:** clicking any subsystem or module spotlights only its direct upstream callers and downstream dependencies (dimming unrelated nodes) and opens a plain-English detail panel explaining what it owns before listing key files, entry points, mutable state, external boundaries, and review notes, with an easy one-click reset back to the overview.
+  - **Purposeful toggles only:** allow drilling from a subsystem into its key modules, tracing one end-to-end flow path at a time (for example, request, write, or background loop), and toggling **architecture review overlays** (import cycles, layer violations, shared mutable state, and external I/O boundaries) directly on the map.
+- **Keep interactivity calm and reliable:** stick to lightweight offline controls (no heavy graph frameworks or erratic force-directed physics simulations), and clearly note any gaps not verified statically (such as runtime plugins or dynamic dispatch) so the map never pretends to show more than the code proves.
 
 ### Zero-context plain-language briefings (major designs, choices, or milestones)
 

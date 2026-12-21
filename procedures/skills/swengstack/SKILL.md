@@ -18,7 +18,7 @@ Match depth to risk: skip heavy ceremony on tiny edits, never skip checks on hig
 | **Behavior-preserving refactor** | Run the **Refactor loop** below (start with `deepen-architecture` if module boundaries are messy). |
 | **Unclear scope, greenfield system, or hard-to-reverse design** | Run `grill-design` to settle open decisions and draft a one-page design outline before coding. |
 | **Elusive, recurring, or flaky bug** | Run `diagnose-bug`. |
-| **Visual explanation or plain-language briefing** | Run `show-me`. |
+| **Visual explanation, architecture map, or plain-language briefing** | Run `show-me`. |
 | **Missing automated end-to-end check** | Run `verify-app`. |
 | **Performance or speedup claim** | Run `benchmark-check`. |
 | **Check what else a risky diff could break** | Run `blast-radius` (downstream impact) or `interrogate` (isolated adversarial breaking). |
