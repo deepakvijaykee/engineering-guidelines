@@ -114,30 +114,51 @@ class InstallerTests(unittest.TestCase):
             for skill in skills:
                 self.assertTrue(os.path.isfile(os.path.join(home_default, ".agents/skills", skill, "SKILL.md")))
             self.assertFalse(os.path.exists(os.path.join(home_default, ".claude")))
+            self.assertFalse(os.path.exists(os.path.join(home_default, ".pi")))
 
             home = os.path.join(tmp, "home")
             os.makedirs(home)
             env = dict(os.environ, HOME=home)
             res = subprocess.run([INSTALL, "user", "--all"], env=env, check=True, capture_output=True, text=True)
             self.assertIn("Claude Code agents", res.stdout)
+            self.assertIn("Pi agents", res.stdout)
+            self.assertFalse(os.path.exists(os.path.join(home, ".agents", "skill-backups")))
             for base in (".agents/skills", ".claude/skills", ".codex/skills"):
                 for skill in skills:
                     self.assertTrue(os.path.isfile(os.path.join(home, base, skill, "SKILL.md")), f"{base}/{skill}")
-            agents_dir = os.path.join(home, ".claude", "agents")
-            self.assertEqual(os.listdir(agents_dir), ["independent-reviewer.md"])
-            with open(os.path.join(agents_dir, "independent-reviewer.md"), encoding="utf-8") as fh:
-                agent_txt = fh.read()
-            m = re.match(r'^---\nname: independent-reviewer\ndescription: "([^"\n]+)"\ntools: Read, Grep, Glob, Bash\n---\n\n', agent_txt)
-            self.assertIsNotNone(m, agent_txt[:200])
-            desc = m.group(1)
-            self.assertLessEqual(len(desc), 200)
-            self.assertNotIn("**", desc)
-            self.assertNotIn("`", desc)
+            for agents_dir, extra_pat in (
+                (os.path.join(home, ".claude", "agents"), r"tools: Read, Grep, Glob, Bash"),
+                (os.path.join(home, ".pi", "agent", "agents"), r"tools: read, grep, find, ls, bash\nacceptanceRole: read-only"),
+            ):
+                self.assertEqual(os.listdir(agents_dir), ["independent-reviewer.md"])
+                with open(os.path.join(agents_dir, "independent-reviewer.md"), encoding="utf-8") as fh:
+                    agent_txt = fh.read()
+                m = re.match(rf'^---\nname: independent-reviewer\ndescription: "([^"\n]+)"\n{extra_pat}\n---\n\n', agent_txt)
+                self.assertIsNotNone(m, agent_txt[:220])
+                desc = m.group(1)
+                self.assertLessEqual(len(desc), 200)
+                self.assertNotIn("**", desc)
+                self.assertNotIn("`", desc)
 
             subprocess.run([INSTALL, "user", "--claude"], env=env, check=True, capture_output=True, text=True)
             backups = os.listdir(os.path.join(home, ".claude", "skill-backups"))
             self.assertEqual(len(backups), 1)
             self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", backups[0], "agents/independent-reviewer.md")))
+
+            home_pi = os.path.join(tmp, "home-pi")
+            os.makedirs(home_pi)
+            env_pi = dict(os.environ, HOME=home_pi)
+            subprocess.run([INSTALL, "user", "--pi"], env=env_pi, check=True, capture_output=True, text=True)
+            for skill in skills:
+                self.assertTrue(os.path.isfile(os.path.join(home_pi, ".agents/skills", skill, "SKILL.md")))
+            self.assertTrue(os.path.isfile(os.path.join(home_pi, ".pi/agent/agents/independent-reviewer.md")))
+            self.assertFalse(os.path.exists(os.path.join(home_pi, ".claude")))
+            self.assertFalse(os.path.exists(os.path.join(home_pi, ".codex")))
+
+            subprocess.run([INSTALL, "user", "--pi"], env=env_pi, check=True, capture_output=True, text=True)
+            pi_backups = os.listdir(os.path.join(home_pi, ".pi/agent/skill-backups"))
+            self.assertEqual(len(pi_backups), 1)
+            self.assertTrue(os.path.isfile(os.path.join(home_pi, ".pi/agent/skill-backups", pi_backups[0], "agents/independent-reviewer.md")))
 
     def test_user_same_second_backups_do_not_collide(self):
         with tempfile.TemporaryDirectory(prefix="eg-bak-") as tmp:

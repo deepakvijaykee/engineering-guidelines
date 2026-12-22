@@ -27,11 +27,12 @@ available_packs() {
 usage() {
   cat <<EOF
 Usage:
-  ./install.sh user [--agents] [--claude] [--codex] [--all]
+  ./install.sh user [--agents] [--claude] [--codex] [--pi] [--all]
       Install skills into user tool directories (default: --agents):
         --agents  ~/.agents/skills (shared skills folder: Pi, OpenCode, Antigravity CLI, etc.)
         --claude  ~/.claude/skills and ~/.claude/agents/independent-reviewer.md
         --codex   ~/.codex/skills (Codex-specific skills folder)
+        --pi      ~/.agents/skills and ~/.pi/agent/agents/independent-reviewer.md
         --all     all of the above
       Existing entries with the same name are backed up first.
 
@@ -88,22 +89,22 @@ install_skills_into() {  # <label> <dest-dir> <backup-dir>
   done
 }
 
-install_claude_agent() {  # <src-md> <backup-root>
-  local src="$1" backup_root="$2" name desc dest tmp
+install_agent_file() {  # <src-md> <dest-dir> <backup-dir> <extra-frontmatter>
+  local src="$1" dest_dir="$2" backup_dir="$3" extra="$4" name desc dest tmp
   name="$(basename "$src" .md)"
   desc="$(awk 'NR>1 && NF {p=1; printf "%s%s", (s?" ":""), $0; s=1; next} p {exit} END {print ""}' "$src" | tr '"\\' "'/")"
-  dest="$HOME/.claude/agents/$name.md"
+  dest="$dest_dir/$name.md"
   tmp="$dest.tmp.$$"
-  mkdir -p "$HOME/.claude/agents"
+  mkdir -p "$dest_dir"
   _CLEANUP_PATHS+=("$tmp")
-  printf -- '---\nname: %s\ndescription: "%s"\ntools: Read, Grep, Glob, Bash\n---\n\n' "$name" "$desc" > "$tmp"
+  printf -- '---\nname: %s\ndescription: "%s"\n%s\n---\n\n' "$name" "$desc" "$extra" > "$tmp"
   cat "$src" >> "$tmp"
-  publish_path "$tmp" "$dest" "$backup_root/agents"
+  publish_path "$tmp" "$dest" "$backup_dir"
   echo "  installed $dest"
 }
 
 cmd_user() {
-  local agents=0 claude=0 codex=0 stamp a
+  local agents=0 claude=0 codex=0 pi=0 stamp a
   [ $# -eq 0 ] && agents=1
   for a in "$@"; do
     case "$a" in
@@ -111,20 +112,31 @@ cmd_user() {
       --agents) agents=1 ;;
       --claude) claude=1 ;;
       --codex) codex=1 ;;
-      --all) agents=1; claude=1; codex=1 ;;
+      --pi) pi=1 ;;
+      --all) agents=1; claude=1; codex=1; pi=1 ;;
       *) echo "unknown option: $a" >&2; usage >&2; exit 2 ;;
     esac
   done
   stamp="$(date +%Y%m%d-%H%M%S)-$$"
-  [ $agents -eq 1 ] && install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp"
+  if [ $agents -eq 1 ] || [ $pi -eq 1 ]; then
+    install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp"
+  fi
   if [ $claude -eq 1 ]; then
     install_skills_into "Claude Code skills" "$HOME/.claude/skills" "$HOME/.claude/skill-backups/$stamp"
     echo "Claude Code agents ($HOME/.claude/agents):"
-    install_claude_agent "$GUIDELINES/procedures/agents/independent-reviewer.md" "$HOME/.claude/skill-backups/$stamp"
+    install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \
+      "$HOME/.claude/agents" "$HOME/.claude/skill-backups/$stamp/agents" \
+      "tools: Read, Grep, Glob, Bash"
   fi
   [ $codex -eq 1 ] && install_skills_into "Codex skills" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp"
-  if [ $agents -eq 1 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ]; then
-    echo "Tip: pass --claude for ~/.claude (skills + reviewer agent), --codex for ~/.codex, or --all."
+  if [ $pi -eq 1 ]; then
+    echo "Pi agents ($HOME/.pi/agent/agents):"
+    install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \
+      "$HOME/.pi/agent/agents" "$HOME/.pi/agent/skill-backups/$stamp/agents" \
+      $'tools: read, grep, find, ls, bash\nacceptanceRole: read-only'
+  fi
+  if [ $agents -eq 1 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ] && [ $pi -eq 0 ]; then
+    echo "Tip: pass --claude for ~/.claude (skills + reviewer agent), --codex for ~/.codex, --pi for ~/.pi (reviewer agent + shared skills), or --all."
   fi
 }
 
