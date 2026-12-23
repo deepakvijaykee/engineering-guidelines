@@ -114,6 +114,7 @@ class InstallerTests(unittest.TestCase):
             for skill in skills:
                 self.assertTrue(os.path.isfile(os.path.join(home_default, ".agents/skills", skill, "SKILL.md")))
             self.assertFalse(os.path.exists(os.path.join(home_default, ".claude")))
+            self.assertFalse(os.path.exists(os.path.join(home_default, ".config", "opencode")))
             self.assertFalse(os.path.exists(os.path.join(home_default, ".pi")))
 
             home = os.path.join(tmp, "home")
@@ -121,6 +122,7 @@ class InstallerTests(unittest.TestCase):
             env = dict(os.environ, HOME=home)
             res = subprocess.run([INSTALL, "user", "--all"], env=env, check=True, capture_output=True, text=True)
             self.assertIn("Claude Code agents", res.stdout)
+            self.assertIn("OpenCode agents", res.stdout)
             self.assertIn("Pi agents", res.stdout)
             self.assertFalse(os.path.exists(os.path.join(home, ".agents", "skill-backups")))
             for base in (".agents/skills", ".claude/skills", ".codex/skills"):
@@ -128,13 +130,17 @@ class InstallerTests(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(home, base, skill, "SKILL.md")), f"{base}/{skill}")
             for agents_dir, extra_pat in (
                 (os.path.join(home, ".claude", "agents"), r"tools: Read, Grep, Glob, Bash"),
+                (
+                    os.path.join(home, ".config", "opencode", "agents"),
+                    r'mode: subagent\npermissions:\n  - action: edit\n    resource: "\*"\n    effect: deny\n  - action: subagent\n    resource: "\*"\n    effect: deny',
+                ),
                 (os.path.join(home, ".pi", "agent", "agents"), r"tools: read, grep, find, ls, bash\nacceptanceRole: read-only"),
             ):
                 self.assertEqual(os.listdir(agents_dir), ["independent-reviewer.md"])
                 with open(os.path.join(agents_dir, "independent-reviewer.md"), encoding="utf-8") as fh:
                     agent_txt = fh.read()
                 m = re.match(rf'^---\nname: independent-reviewer\ndescription: "([^"\n]+)"\n{extra_pat}\n---\n\n', agent_txt)
-                self.assertIsNotNone(m, agent_txt[:220])
+                self.assertIsNotNone(m, agent_txt[:320])
                 desc = m.group(1)
                 self.assertLessEqual(len(desc), 200)
                 self.assertNotIn("**", desc)
@@ -145,20 +151,24 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(len(backups), 1)
             self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", backups[0], "agents/independent-reviewer.md")))
 
-            home_pi = os.path.join(tmp, "home-pi")
-            os.makedirs(home_pi)
-            env_pi = dict(os.environ, HOME=home_pi)
-            subprocess.run([INSTALL, "user", "--pi"], env=env_pi, check=True, capture_output=True, text=True)
-            for skill in skills:
-                self.assertTrue(os.path.isfile(os.path.join(home_pi, ".agents/skills", skill, "SKILL.md")))
-            self.assertTrue(os.path.isfile(os.path.join(home_pi, ".pi/agent/agents/independent-reviewer.md")))
-            self.assertFalse(os.path.exists(os.path.join(home_pi, ".claude")))
-            self.assertFalse(os.path.exists(os.path.join(home_pi, ".codex")))
+            for flag, agent_rel, backup_root, absent_dirs in (
+                ("--opencode", ".config/opencode/agents/independent-reviewer.md", ".config/opencode/skill-backups", (".claude", ".codex", ".pi")),
+                ("--pi", ".pi/agent/agents/independent-reviewer.md", ".pi/agent/skill-backups", (".claude", ".codex", ".config/opencode")),
+            ):
+                home_target = os.path.join(tmp, f"home-{flag.lstrip('-')}")
+                os.makedirs(home_target)
+                env_target = dict(os.environ, HOME=home_target)
+                subprocess.run([INSTALL, "user", flag], env=env_target, check=True, capture_output=True, text=True)
+                for skill in skills:
+                    self.assertTrue(os.path.isfile(os.path.join(home_target, ".agents/skills", skill, "SKILL.md")))
+                self.assertTrue(os.path.isfile(os.path.join(home_target, agent_rel)))
+                for absent in absent_dirs:
+                    self.assertFalse(os.path.exists(os.path.join(home_target, absent)), f"{flag} unexpectedly created {absent}")
 
-            subprocess.run([INSTALL, "user", "--pi"], env=env_pi, check=True, capture_output=True, text=True)
-            pi_backups = os.listdir(os.path.join(home_pi, ".pi/agent/skill-backups"))
-            self.assertEqual(len(pi_backups), 1)
-            self.assertTrue(os.path.isfile(os.path.join(home_pi, ".pi/agent/skill-backups", pi_backups[0], "agents/independent-reviewer.md")))
+                subprocess.run([INSTALL, "user", flag], env=env_target, check=True, capture_output=True, text=True)
+                target_backups = os.listdir(os.path.join(home_target, backup_root))
+                self.assertEqual(len(target_backups), 1)
+                self.assertTrue(os.path.isfile(os.path.join(home_target, backup_root, target_backups[0], "agents/independent-reviewer.md")))
 
     def test_user_same_second_backups_do_not_collide(self):
         with tempfile.TemporaryDirectory(prefix="eg-bak-") as tmp:

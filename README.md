@@ -27,7 +27,7 @@ rely on structure instead of reminders:
 ## Getting started
 
 **1. Install the skills once on your machine** (plus `independent-reviewer` for
-Claude Code and Pi):
+Claude Code, OpenCode, and Pi):
 
 ```bash
 ./install.sh user --all
@@ -94,7 +94,7 @@ summaries, and stop once the solution is correct, simple, and verified.
 | `packs/rl-training.md` | Behavior vs. scored policy, advantages, baselines, loss aggregation, KL anchors, verifiers, and replay | Add for RL on LLMs (with `general` and `llm-training`) |
 | `packs/research-evidence.md` | Preregistration, matched controls, ablations, and honest experimental reporting | Add for research repos making empirical claims |
 | `procedures/skills/` | `swengstack` entry workflow plus 10 focused skills | Installed via `./install.sh user` |
-| `procedures/agents/independent-reviewer.md` | Read-only review brief covering design review, code review, and whole-area audits (`APPROVE` / `CLEAN` / `HOLD`) | Copied into `.guidelines/` and installed as a Claude Code and Pi subagent |
+| `procedures/agents/independent-reviewer.md` | Read-only review brief covering design review, code review, and whole-area audits (`APPROVE` / `CLEAN` / `HOLD`) | Copied into `.guidelines/` and installed as a Claude Code, OpenCode, and Pi subagent |
 | `templates/` | Shared `AGENTS.md` template and small `CLAUDE.md` import adapter | Rendered by `./install.sh project` |
 | `ledger/lessons.md` | Real past failures, their root causes, and the rules preventing them | Read before changing or removing a rule |
 | `AGENTS.md`, `CLAUDE.md` | Self-wiring instructions for agents working on this repo | Loaded automatically in this repo |

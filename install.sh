@@ -27,13 +27,14 @@ available_packs() {
 usage() {
   cat <<EOF
 Usage:
-  ./install.sh user [--agents] [--claude] [--codex] [--pi] [--all]
+  ./install.sh user [--agents] [--claude] [--codex] [--opencode] [--pi] [--all]
       Install skills into user tool directories (default: --agents):
-        --agents  ~/.agents/skills (shared skills folder: Pi, OpenCode, Antigravity CLI, etc.)
-        --claude  ~/.claude/skills and ~/.claude/agents/independent-reviewer.md
-        --codex   ~/.codex/skills (Codex-specific skills folder)
-        --pi      ~/.agents/skills and ~/.pi/agent/agents/independent-reviewer.md
-        --all     all of the above
+        --agents    ~/.agents/skills (shared skills folder: Pi, OpenCode, Antigravity CLI, etc.)
+        --claude    ~/.claude/skills and ~/.claude/agents/independent-reviewer.md
+        --codex     ~/.codex/skills (Codex-specific skills folder)
+        --opencode  ~/.agents/skills and ~/.config/opencode/agents/independent-reviewer.md
+        --pi        ~/.agents/skills and ~/.pi/agent/agents/independent-reviewer.md
+        --all       all of the above
       Existing entries with the same name are backed up first.
 
   ./install.sh project [--copy | --link] <repo-dir> [packs...]
@@ -104,7 +105,7 @@ install_agent_file() {  # <src-md> <dest-dir> <backup-dir> <extra-frontmatter>
 }
 
 cmd_user() {
-  local agents=0 claude=0 codex=0 pi=0 stamp a
+  local agents=0 claude=0 codex=0 opencode=0 pi=0 stamp a
   [ $# -eq 0 ] && agents=1
   for a in "$@"; do
     case "$a" in
@@ -112,13 +113,14 @@ cmd_user() {
       --agents) agents=1 ;;
       --claude) claude=1 ;;
       --codex) codex=1 ;;
+      --opencode) opencode=1 ;;
       --pi) pi=1 ;;
-      --all) agents=1; claude=1; codex=1; pi=1 ;;
+      --all) agents=1; claude=1; codex=1; opencode=1; pi=1 ;;
       *) echo "unknown option: $a" >&2; usage >&2; exit 2 ;;
     esac
   done
   stamp="$(date +%Y%m%d-%H%M%S)-$$"
-  if [ $agents -eq 1 ] || [ $pi -eq 1 ]; then
+  if [ $agents -eq 1 ] || [ $opencode -eq 1 ] || [ $pi -eq 1 ]; then
     install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp"
   fi
   if [ $claude -eq 1 ]; then
@@ -129,14 +131,20 @@ cmd_user() {
       "tools: Read, Grep, Glob, Bash"
   fi
   [ $codex -eq 1 ] && install_skills_into "Codex skills" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp"
+  if [ $opencode -eq 1 ]; then
+    echo "OpenCode agents ($HOME/.config/opencode/agents):"
+    install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \
+      "$HOME/.config/opencode/agents" "$HOME/.config/opencode/skill-backups/$stamp/agents" \
+      $'mode: subagent\npermissions:\n  - action: edit\n    resource: "*"\n    effect: deny\n  - action: subagent\n    resource: "*"\n    effect: deny'
+  fi
   if [ $pi -eq 1 ]; then
     echo "Pi agents ($HOME/.pi/agent/agents):"
     install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \
       "$HOME/.pi/agent/agents" "$HOME/.pi/agent/skill-backups/$stamp/agents" \
       $'tools: read, grep, find, ls, bash\nacceptanceRole: read-only'
   fi
-  if [ $agents -eq 1 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ] && [ $pi -eq 0 ]; then
-    echo "Tip: pass --claude for ~/.claude (skills + reviewer agent), --codex for ~/.codex, --pi for ~/.pi (reviewer agent + shared skills), or --all."
+  if [ $agents -eq 1 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ] && [ $opencode -eq 0 ] && [ $pi -eq 0 ]; then
+    echo "Tip: pass --claude for ~/.claude (skills + reviewer agent), --codex for ~/.codex, --opencode for OpenCode, --pi for Pi, or --all."
   fi
 }
 
