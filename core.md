@@ -22,8 +22,9 @@ review the whole area.
    implementation that check must catch, and existing behavior that must stay
    intact. For scope or design choices, name both a too-small option that stops
    short and an overbuilt option with unneeded machinery. Plans, tests, and
-   code never redefine the goal—send requirement conflicts to whoever owns
-   them.
+   code never redefine the goal—never silently edit, weaken, or delete a spec,
+   folder-local invariant note, or test expectation just to make a check pass;
+   send requirement conflicts to whoever owns them.
 
 2. **Checks must be able to fail.** Run the failing case before fixing it. A
    test that passes under broken code proves nothing. Verify at the real entry
@@ -84,9 +85,10 @@ review the whole area.
    at handoff).
 
 8. **See and review the whole, not just the diff.** Before editing, check
-   `docs/design.md` (if present) and trace how the change interacts with
-   upstream inputs, downstream stages, shared state, and feedback loops so a
-   local improvement does not break another part of the system. Per-change
+   `docs/design.md` and any folder-local invariant notes covering the area (if
+   present), and trace how the change interacts with upstream inputs,
+   downstream stages, shared state, and feedback loops so a local improvement
+   does not break another part of the system. Per-change
    review misses gradual rot: at milestones (first run, before scaling up,
    before a release or research claim), read the whole active path in one
    pass—state owners, clocks or counters, and validation boundaries.

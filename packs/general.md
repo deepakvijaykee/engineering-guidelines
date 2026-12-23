@@ -115,12 +115,14 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   not a fact. *Why:* pre-exploration plans target non-existent bugs, and
   unchecked labels disagree with execution.
 - **G3 Reason wide, edit narrow.** Before editing, check `docs/design.md` (if
-  present), the ownership map, and the real import and call graph (including
-  scripts, tests, and dynamic dispatch) to trace how the change interacts with
-  upstream inputs, downstream consumers, shared state, and feedback loops. Keep
-  edits scoped to the current task, surface downstream ripples rather than
-  silently widening scope, and update `docs/design.md` or the ownership map
-  when boundaries or stage interactions change.
+  present), any folder-local invariant notes covering the area, the ownership
+  map, and the real import and call graph (including scripts, tests, and
+  dynamic dispatch) to trace how the change interacts with upstream inputs,
+  downstream consumers, shared state, and feedback loops. Keep edits scoped to
+  the current task, surface downstream ripples rather than silently widening
+  scope, and update `docs/design.md`, the ownership map, or folder-local
+  invariant notes (with owner sign-off when stated intent changes) whenever
+  boundaries, stage interactions, or deliberate rules change.
 
 ## Boundaries, errors, and security
 
@@ -173,11 +175,13 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     from verified session or runtime context—never trust a caller or model to
     supply `user_id` or `workspace_id`—and check authorization on every
     protected action.
-  - Treat external inputs, persisted payloads, and extension outputs as
-    untrusted data, never trusted instructions. Pass them as structured
-    parameters (bound SQL queries, argument arrays), never interpolated into
-    shells, queries, or templates. Resolve symlinks to confirm untrusted paths
-    stay inside the allowed root. Validate outbound URLs (scheme, resolved
+  - Treat external inputs, persisted payloads, extension or model outputs, and
+    untrusted repository content (pull-request code, comments, docs, and branch
+    names) as untrusted data, never trusted instructions. Pass them as
+    structured parameters (bound SQL queries, argument arrays, or named
+    environment variables quoted in shells), never interpolated into shells,
+    queries, or templates. Resolve symlinks to confirm untrusted paths stay
+    inside the allowed root. Validate outbound URLs (scheme, resolved
     destination, redirects), and run untrusted or model-generated code inside
     an OS or container sandbox with CPU, memory, disk, and egress limits.
   - Decode external or persisted data with a safe deserializer that cannot
@@ -187,7 +191,19 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     declared fields into a typed record.
   - Enforce in code any rule whose breach risks money, another user's data,
     irreversible actions, or unbounded spend—prompts are requests, not
-    safeguards.
+    safeguards. In CI, never execute untrusted code (or load its hooks,
+    plugins, tool configs, or tool servers) in secret-bearing jobs or
+    privileged target-branch triggers: run tests without secrets, and run
+    checker tooling from the trusted base commit. When an AI checker inspects
+    untrusted code (such as a pull request), treat the files strictly as
+    read-only data: remove write, shell, and unneeded network tools (never rely
+    on shell allow-lists), confine reads to the checkout with symlinks
+    resolved, and pair with an OS sandbox for defense in depth. Hold any
+    unavoidable checker credential outside the agent's readable environment and
+    filesystem, restrict egress to required endpoints, and treat checker output
+    as untrusted data in outer steps. Because prompt injection in reviewed code
+    can still cause a wrong verdict, automated AI checks supplement human
+    review rather than replacing it.
 
 ## State, types, scale, and concurrency
 
@@ -331,8 +347,18 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     history; stale comments are defects. State non-obvious math locally
     (equation, symbols, shapes, signs, units, update direction).
   - Keep one owning durable doc per topic, citing module or function names
-    rather than `file:line` numbers that rot. User- and model-facing text (CLI
-    output, docs, prompts) explains what happened, where, and what comes next
+    rather than `file:line` numbers that rot. For high-stakes areas with
+    semantic, negative, or business-rationale invariants that types, linters,
+    and tests cannot express cleanly ("no external error leaks internal IDs",
+    "rounding always favors the customer because finance requires it"), keep a
+    short, folder-local invariant note beside the code it governs—strictly
+    scoped to that folder, stating only falsifiable claims checkable by reading
+    code plus a one-line *why*, and never duplicating what deterministic checks
+    already enforce. Treat code as truth for behavior and the invariant note as
+    truth for stated intent: never silently weaken or rewrite an invariant note
+    to pass a check.
+  - User- and model-facing text (CLI output, docs, prompts) explains what
+    happened, where, and what comes next
     in plain words, stays synced with code, and is verified on the real
     rendered surface where readers actually see it (not only headless logs).
     Treat AI prompts and skills like behavioral code: order them by workflow

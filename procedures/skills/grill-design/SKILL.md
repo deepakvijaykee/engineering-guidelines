@@ -9,7 +9,7 @@ Settle open design choices before writing code. Model choices as a tree where ea
 
 ## 1. Check the code and ask the right root question first
 
-Never ask a factual question you can answer by reading the codebase, configs, tests, git history, installed libraries, or prior decision records touching the same concept (read those records in full before proposing changes). Inspect those first and bring only genuine *decisions* and unobservable constraints to the user. When real technical uncertainty remains after reading the code, run a quick probe instead of spinning through another round of abstract debate.
+Never ask a factual question you can answer by reading the codebase, configs, tests, git history, installed libraries, covering folder-local invariant notes, or prior decision records touching the same concept (read those records in full before proposing changes). Inspect those first and bring only genuine *decisions* and unobservable constraints to the user. When real technical uncertainty remains after reading the code, run a quick probe instead of spinning through another round of abstract debate.
 
 Before proposing a fix or feature, check what broader problem this one request belongs to, where the system decides it today, and what old code a clean design lets you delete. When several related design gaps exist, lay all of them out side by side before solving any one so you do not patch symptoms one at a time.
 
@@ -29,6 +29,7 @@ Before proposing a fix or feature, check what broader problem this one request b
 
 - **New system or major subsystem (`docs/design.md`):** keep one short, version-controlled page covering: *Goal and non-goals*, *Canonical vocabulary*, *End-to-end flow and stage interactions*, *Core data and state transitions*, *Module ownership and dependencies*, *External boundaries and failure modes*, *Standing future demands* (known future needs the design leaves room for without adding premature hooks), and *One rejected competing design*. Have an independent reviewer check the revised design before coding—never build from an unreviewed chat sketch.
 - **Hard-to-reverse decision record (`docs/decisions/NNN-<title>.md`):** follow the repo's policy if it has one; otherwise write a short record (Context, Options and choice, Assumptions and what relaxes each, Impact, and a short pre-mortem of how this choice is likeliest to fail later) only when a choice is **hard to reverse** (persisted format, public API, core data model), **surprising without context**, and reflects a **real trade-off** with rejected alternatives.
+- **Folder-local invariant note (high-stakes modules only):** when a folder carries semantic, negative, or business-rationale rules that types, linters, and tests cannot enforce cleanly, keep a short note beside the code it governs—strictly scoped to that folder, stating only falsifiable claims checkable by reading code plus a one-line *why*. Leave cross-module flow in `docs/design.md`, and never duplicate what deterministic checks already enforce.
 
 ## Stop condition
 

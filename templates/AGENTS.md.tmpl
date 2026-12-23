@@ -32,6 +32,10 @@ them; stop and report any conflict):
 - TODO: `docs/...` owns data definitions, schemas, and IDs.
 - TODO: dependency manifest (for example `pyproject.toml`, `package.json`, or
   `Cargo.toml`) owns declared dependencies.
+- TODO (optional): if high-stakes modules use folder-local invariant notes (for
+  example `INVARIANTS.md`), declare the filename convention here—each note owns
+  short, falsifiable rules and business *why* for its own folder (never
+  silently edit or weaken them to make a check pass).
 
 ## Operating assumptions and compatibility
 
@@ -46,9 +50,9 @@ them; stop and report any conflict):
 - **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
   multi-step changes), use the `swengstack` skill if installed; otherwise follow
   `core.md` directly. Small, local, reversible edits go straight through: trace
-  callers, check the ownership map and `docs/design.md` (if present), make the
-  change, trim unneeded code, run the check command below fresh, and report
-  exact output.
+  callers, check the ownership map, `docs/design.md`, and any covering
+  folder-local invariant notes (if present), make the change, trim unneeded
+  code, run the check command below fresh, and report exact output.
 - **Independent review:** high-risk or multi-module changes (`core.md` Rule 3)
   must be reviewed in a fresh read-only subagent or session using
   `{{GUIDELINES_REF}}/procedures/agents/independent-reviewer.md` before building

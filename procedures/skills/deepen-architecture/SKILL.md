@@ -10,7 +10,7 @@ Find messy module boundaries and propose cleaner ones: substantial behavior behi
 ## 1. Focus on active churn
 
 - Start where the user pointed; otherwise check recent commits (`git log --oneline`) to focus on areas that actually change often. Reshaping cold, stable code rarely pays off.
-- Read any design docs or decision records in scope so you respect prior trade-offs unless real friction justifies reopening them.
+- Read any design docs, decision records, or folder-local invariant notes in scope so you respect prior trade-offs and deliberate local rules unless real friction justifies reopening them.
 
 ## 2. Survey for friction
 

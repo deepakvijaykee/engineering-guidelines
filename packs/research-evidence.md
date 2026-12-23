@@ -24,12 +24,23 @@ are designed, run, and reported so results mean what they say. Use with
   *Why:* 93.75% token accuracy turned out to be the all-zeros predictor.
 - **E4 Validate your measurement tool.** Check any verifier, probe, value
   estimate, or judge against ground truth before trusting its numbers. For
-  LLM-as-judge evaluators, compute deterministic facts in code and keep the
-  judge read-only with decisive facts first and reference material last, judge
-  with a different model family from the system under test, and report per-item
-  consistency and judge dissent rather than collapsing repeats or disagreements
-  into one average. *Why:* a headline correlation of `+0.42` flipped to `−0.22`
-  after two verifier bugs were fixed.
+  LLM-as-judge evaluators, compute deterministic facts in code, put decisive
+  facts first and reference material last, and judge with a different model
+  family from the system under test. Because evaluated outputs can inject
+  instructions, enforce read-only isolation by removing write, shell, and
+  unneeded network tools and confining any file reads to the evaluated artifact
+  or workspace via sandbox permissions (never shell allow-lists or prompts
+  alone), and include prompt-injection probes alongside ground truth. Abort or
+  mark the run `invalid` on missing evaluator setup. On per-item unparseable
+  judge or verifier output or contradictory verdicts (a pass paired with a
+  blocking error), abort or record an explicit evaluator error—never silently
+  passing or substituting a `0` model score. Report the evaluator-error rate
+  and scored count over the full set (plus worst-case lowest/highest bounds for
+  bounded metrics), mark the run `invalid` if errors exceed a preregistered
+  limit or could flip the preregistered decision, and report per-item
+  consistency and judge dissent rather than collapsing them into one average.
+  *Why:* a headline correlation of `+0.42` flipped to `−0.22` after two
+  verifier bugs were fixed.
 - **E5 Check reachability.** Confirm the model can produce the target behavior
   at all before optimizing for it.
 
@@ -68,9 +79,15 @@ are designed, run, and reported so results mean what they say. Use with
 
 - **E11 Record a clear outcome against the preregistration.** End each
   confirmatory run with an outcome note (`passed`, `failed`, or `invalid`)
-  linked to the code commit and preregistration. If implementation diverged
-  from the preregistration, record the run as invalid—never edit the
-  preregistration after the fact to match the code.
+  linked to the code commit and preregistration. Verify experiment code against
+  the preregistration and evaluation protocol in both directions before
+  accepting a result, scrutinizing any added, removed, or altered exclusion,
+  any relaxed or shifted threshold, and any dropped or narrowed metric
+  (weakening or cherry-picking a rule lets a run pass by construction). Before
+  running, resolve any disagreement deliberately with the owner; once a
+  confirmatory run starts, any divergence between implementation and
+  preregistration makes the run `invalid`—never edit the preregistration after
+  the fact to match the code.
 - **E12 Keep every run visible.** Report failed, excluded, restarted, and
   insufficient-evidence runs at seed level. Give any retry a new run ID instead
   of replacing the failure; never add post-result exclusions or change stopping
