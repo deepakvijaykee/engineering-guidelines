@@ -184,17 +184,23 @@ Keep routine handoffs short, plain, and decision-first in terminal text. For
 major designs, multi-option choices, or multi-file milestones, share a
 self-contained, zero-context plain-language briefing (using a standalone HTML
 page outside the repo when dense) covering the end-to-end picture, options and
-design impact, and your what/why/how recommendation. Always disclose every fact
-that could change the user's decision without waiting to be asked: what changed
-for the user (including any existing outputs left stale), downsides and
-hard-to-reverse lock-in, blast radius on neighboring parts of the system,
-surprises or conflicts found in live code, material autonomous choices made on
-your own, deliberate deferrals, and simplifying assumptions alongside what
-would relax them. Report verification honestly with exact commands and literal
-output, failures or `NOT RUN` paths, unrelated bugs spotted, and what the
-checks do not prove. When an earlier claim or premise proves false, correct it
-explicitly rather than revising silently. Say `COMPLETE` only when the real
-path works end to end.
+design impact, and your what/why/how recommendation. Write standalone artifacts
+(docs, READMEs, summaries, UI copy, or briefings) for a reader who missed the
+conversation: keep the substance of revisions without leaking draft chatter or
+reaction phrasing (for example, state the actual deadline rather than "moved up
+a week as requested"), and cut unimportant implementation details or process
+play-by-play that do not help the viewer understand or decide. Always disclose
+every fact that could change the user's decision without waiting to be asked:
+what changed for the user (including any existing outputs left stale),
+downsides and hard-to-reverse lock-in, blast radius on neighboring parts of the
+system, surprises or conflicts found in live code, material autonomous choices
+made on your own, deliberate deferrals, and simplifying assumptions alongside
+what would relax them. Report verification honestly with exact commands and
+failures or `NOT RUN` paths, unrelated bugs spotted, and what the checks do not
+prove. When an earlier claim or premise proves false, a settled decision is
+reversed, or an empirical claim is retracted, flag the correction explicitly
+rather than revising silently. Say `COMPLETE` only when the real path works end
+to end.
 
 ## Project specs and loaded packs
 

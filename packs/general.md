@@ -357,11 +357,12 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     already enforce. Treat code as truth for behavior and the invariant note as
     truth for stated intent: never silently weaken or rewrite an invariant note
     to pass a check.
-  - User- and model-facing text (CLI output, docs, prompts) explains what
-    happened, where, and what comes next
-    in plain words, stays synced with code, and is verified on the real
-    rendered surface where readers actually see it (not only headless logs).
-    Treat AI prompts and skills like behavioral code: order them by workflow
+  - User- and model-facing text (CLI output, docs, READMEs, UI copy, prompts)
+    explains what happened, where, and what comes next in plain words, stays
+    synced with code, stands alone without chat or draft history, and is
+    verified on the real rendered surface where readers actually see it (not
+    only headless logs). Treat AI prompts and skills like behavioral code:
+    order them by workflow
     steps, state plain actions where acted on (never rule-number pointers),
     give clear aims over parroted templates, and keep one decider per model
     behavior (never stack a discretionary filter on top of an explicit

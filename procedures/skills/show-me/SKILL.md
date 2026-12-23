@@ -9,7 +9,7 @@ Adapted from `humanlayer/skills` `show-me`.
 
 Help the user understand the current topic visually. Skip the preamble, keep prose brief, and pick the smallest view that makes the key point. Usually one or two views are enough; do not use them all.
 
-Place each visual next to the short text it supports. Include only the calls, files, props, states, and boundaries needed for the current question. Use real names from the code, and cite paths as `file:line` when they matter.
+Place each visual next to the short text it supports. Include only the calls, files, props, states, and boundaries needed for the current question—filter out unimportant implementation details, tool steps, or draft history that do not help a first-time viewer understand or decide. Use real names from the code, and cite paths as `file:line` when they matter.
 
 ## Text views (render in the terminal)
 
@@ -106,7 +106,7 @@ For major designs, multi-option decisions, or multi-file milestones (keep routin
   - *What I decided on my own and why:* material autonomous choices made without asking, plus explicit simplifying assumptions and what future need will trigger revisiting each one.
   - *What was cut or left out of scope:* deferred work and any untracked user files found on disk, listed explicitly for the user to decide (never silently deleted).
   - *What we can and cannot promise:* label concrete snippets clearly as `REAL` (observed on disk or from live runs) versus `EXAMPLE` (illustrative), separate code-computed facts from author judgment, and list unrun checks (`NOT RUN`) alongside what it would take to prove them.
-- **Cold-reader check on high-stakes briefings:** before handing over a major decision briefing, read it from line 1 as someone who has never seen the repository (or have a fresh read-only reviewer check it) to catch unexplained terms, hidden caveats, or missing options.
+- **Cold-reader check on standalone artifacts and briefings:** before handing over a standalone HTML page or major decision briefing, read it from line 1 as someone who missed both the repository and the chat (or have a fresh read-only reviewer check it). Catch missing context, unexplained terms, hidden caveats, and missing options; strip chat or editing history and reaction phrasing while preserving the substance of revisions (keep an explicit correction banner when reopening a prior settled decision, correcting a disproven earlier premise, or noting a retracted empirical claim); and cut unimportant implementation details that crowd out what the viewer needs.
 
 ### Delivery
 
