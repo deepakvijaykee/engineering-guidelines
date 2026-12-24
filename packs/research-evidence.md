@@ -114,9 +114,13 @@ are designed, run, and reported so results mean what they say. Use with
   the cheapest decisive experiment before writing more theory, docs, or
   directions. *Why:* one project reached 78 words of docs per line of
   experiment code, with three docs naming three different leads.
-- **E17 Treat prior AI-written summaries as leads, not truth.** Re-derive
-  numbers from primary sources and raw data. Keep choosing hypotheses separate
-  from implementing one agreed experiment.
+- **E17 Treat prior summaries as leads; start from primary sources and raw
+  data.** Re-derive numbers and check claims against primary sources, raw data,
+  and raw failure traces rather than relying on digested notes, abstracts, or
+  AI-written summaries. Keep choosing hypotheses separate from implementing one
+  agreed experiment, and challenge the experimental frame for naive
+  assumptions, wishful thinking, or missing domain context before committing
+  compute.
 - **E18 The evaluator owns measurement.** Keep evaluation seeds, data order,
   budgets, and leakage checks inside an evaluation harness that experiment code
   cannot alter, and enforce leakage checks in code and tests.
