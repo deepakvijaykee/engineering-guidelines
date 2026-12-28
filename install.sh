@@ -6,6 +6,7 @@ unset CDPATH
 shopt -u patsub_replacement 2>/dev/null || true
 
 GUIDELINES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RETIRED_SKILLS=(blast-radius interrogate)
 _CLEANUP_PATHS=()
 cleanup() {
   local _p
@@ -27,15 +28,17 @@ available_packs() {
 usage() {
   cat <<EOF
 Usage:
-  ./install.sh user [--agents] [--claude] [--codex] [--opencode] [--pi] [--all]
-      Install skills into user tool directories (default: --agents):
+  ./install.sh user [--core] [--agents] [--claude] [--codex] [--opencode] [--pi] [--all]
+      Install skills into user tool directories (default: --agents, installs core + auxiliary):
+        --core      install only core workflow skills (skip auxiliary specialists)
         --agents    ~/.agents/skills (shared skills folder: Pi, OpenCode, Antigravity CLI, etc.)
         --claude    ~/.claude/skills and ~/.claude/agents/independent-reviewer.md
         --codex     ~/.codex/skills (Codex-specific skills folder)
         --opencode  ~/.agents/skills and ~/.config/opencode/agents/independent-reviewer.md
         --pi        ~/.agents/skills and ~/.pi/agent/agents/independent-reviewer.md
         --all       all of the above
-      Existing entries with the same name are backed up first.
+      Existing entries with the same name and retired skills from earlier versions are backed up
+      before being replaced or removed; unrelated user skills are left untouched.
 
   ./install.sh project [--copy | --link] <repo-dir> [packs...]
       Create AGENTS.md (shared agent instructions) and a small CLAUDE.md that imports it.
@@ -82,12 +85,32 @@ install_skill_dir() {  # <src-dir> <dest-parent> <backup-dir>
   echo "  installed $parent/$name"
 }
 
-install_skills_into() {  # <label> <dest-dir> <backup-dir>
-  local label="$1" dest="$2" backup_dir="$3" s
+retire_old_skills() {  # <dest-dir> <backup-dir>
+  local dest="$1" backup_dir="$2" old target
+  for old in "${RETIRED_SKILLS[@]+"${RETIRED_SKILLS[@]}"}"; do
+    target="$dest/$old"
+    if [ -e "$target" ] || [ -L "$target" ]; then
+      mkdir -p "$backup_dir"
+      mv "$target" "$backup_dir/$old"
+      echo "  retired $target -> $backup_dir/$old"
+    fi
+  done
+}
+
+install_skills_into() {  # <label> <dest-dir> <backup-dir> <core-only:0|1>
+  local label="$1" dest="$2" backup_dir="$3" core_only="$4" s
   echo "$label ($dest):"
-  for s in "$GUIDELINES"/procedures/skills/*/; do
+  echo "  [core]"
+  for s in "$GUIDELINES"/procedures/skills/core/*/; do
     install_skill_dir "${s%/}" "$dest" "$backup_dir"
   done
+  if [ "$core_only" -eq 0 ]; then
+    echo "  [auxiliary]"
+    for s in "$GUIDELINES"/procedures/skills/auxiliary/*/; do
+      install_skill_dir "${s%/}" "$dest" "$backup_dir"
+    done
+  fi
+  retire_old_skills "$dest" "$backup_dir"
 }
 
 install_agent_file() {  # <src-md> <dest-dir> <backup-dir> <extra-frontmatter>
@@ -105,11 +128,11 @@ install_agent_file() {  # <src-md> <dest-dir> <backup-dir> <extra-frontmatter>
 }
 
 cmd_user() {
-  local agents=0 claude=0 codex=0 opencode=0 pi=0 stamp a
-  [ $# -eq 0 ] && agents=1
+  local core_only=0 agents=0 claude=0 codex=0 opencode=0 pi=0 stamp a
   for a in "$@"; do
     case "$a" in
       -h|--help) usage; exit 0 ;;
+      --core) core_only=1 ;;
       --agents) agents=1 ;;
       --claude) claude=1 ;;
       --codex) codex=1 ;;
@@ -119,18 +142,21 @@ cmd_user() {
       *) echo "unknown option: $a" >&2; usage >&2; exit 2 ;;
     esac
   done
+  if [ $agents -eq 0 ] && [ $claude -eq 0 ] && [ $codex -eq 0 ] && [ $opencode -eq 0 ] && [ $pi -eq 0 ]; then
+    agents=1
+  fi
   stamp="$(date +%Y%m%d-%H%M%S)-$$"
   if [ $agents -eq 1 ] || [ $opencode -eq 1 ] || [ $pi -eq 1 ]; then
-    install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp"
+    install_skills_into "Shared agent skills" "$HOME/.agents/skills" "$HOME/.agents/skill-backups/$stamp" "$core_only"
   fi
   if [ $claude -eq 1 ]; then
-    install_skills_into "Claude Code skills" "$HOME/.claude/skills" "$HOME/.claude/skill-backups/$stamp"
+    install_skills_into "Claude Code skills" "$HOME/.claude/skills" "$HOME/.claude/skill-backups/$stamp" "$core_only"
     echo "Claude Code agents ($HOME/.claude/agents):"
     install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \
       "$HOME/.claude/agents" "$HOME/.claude/skill-backups/$stamp/agents" \
       "tools: Read, Grep, Glob, Bash"
   fi
-  [ $codex -eq 1 ] && install_skills_into "Codex skills" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp"
+  [ $codex -eq 1 ] && install_skills_into "Codex skills" "$HOME/.codex/skills" "$HOME/.codex/skill-backups/$stamp" "$core_only"
   if [ $opencode -eq 1 ]; then
     echo "OpenCode agents ($HOME/.config/opencode/agents):"
     install_agent_file "$GUIDELINES/procedures/agents/independent-reviewer.md" \

@@ -285,11 +285,12 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     retrying).
 - **G28 Own randomness and time, and isolate runs.** Inject RNGs and clocks
   rather than reading global randomness or wall-clock time; use a monotonic
-  clock for durations, timeouts, and rate limits, and UTC wall time for saved
-  or external timestamps. Break ties deterministically rather than by
-  incidental iteration order. Isolate mutable state per run and worker, and
-  keep core logic separate from UI, rendering, or observers (which never mutate
-  state or draw randomness).
+  clock for in-process durations, timeouts, and rate limits, and UTC wall time
+  for saved timestamps, external timestamps, and persisted cross-process
+  deadlines. Break ties deterministically rather than by incidental iteration
+  order. Isolate mutable state per run and worker, and keep core logic separate
+  from UI, rendering, or observers (which never mutate state or draw
+  randomness).
 
 ## Tests
 

@@ -13,26 +13,33 @@ context via `CLAUDE.md`):
 
 ## Mission
 
-Maintain a lean, plain-English, tool- and model-agnostic set of engineering
-rules, domain packs, review brief, skills, and installer (`install.sh`) that
-help AI coding agents build clean, simple, reliable software. Keep every rule
-grounded in real root causes rather than symptom patches.
+Maintain one holistic, tool- and model-agnostic end-to-end engineering system
+(not a loose catalog of skills) that guides AI coding agents to design software
+systems and write code at the standard of a strong principal engineer—correct,
+principled, simple, scalable, robust, and built for humans to read and maintain
+across apps, libraries, complex frameworks and harnesses, agents, simulations,
+and ML/RL research.
+
+Keep this repository itself clean, self-contained, and grounded in distilled
+structural root causes rather than symptom patches, stale domain snippets, or
+ceremony.
 
 ## Architecture and ownership map
 
-- `core.md`: ten universal engineering rules, code quality bar, autonomy, and honesty.
+- `core.md`: overarching system aim, ten universal engineering rules, systems-and-code quality bar, autonomy, and honesty.
 - `packs/`: stable-ID domain rules (`general`, `llm-training`, `rl-training`, `research-evidence`).
-- `procedures/`: unified read-only `agents/independent-reviewer.md` and 12 skills (`skills/`, routed through `swengstack`).
+- `procedures/`: unified read-only `agents/independent-reviewer.md` and 11 skills split into `skills/core/` (6 everyday spine skills, entered via `swengstack`) and `skills/auxiliary/` (5 situational specialists).
 - `templates/`: shared `AGENTS.md` template and small `CLAUDE.md` import adapter rendered by `install.sh`.
-- `install.sh`: user skill/agent installer and project wiring (Bash 3.2 `set -euo pipefail` compatible).
-- `tests/test_repo.py`: checks `install.sh`, rendered template paths, skill wiring, rule IDs, ledger links, and tool neutrality.
+- `install.sh`: user skill/agent installer (with safe backup and retired-skill cleanup) and project wiring (Bash 3.2 `set -euo pipefail` compatible).
+- `tests/test_repo.py`: plumbing-only checks for `install.sh`, rendered template paths, skill tiers and wiring, rule IDs, ledger links, and tool neutrality.
 - `ledger/lessons.md`: observed failure history behind the rules.
 
 ## Operating contracts
 
-- **Stable interfaces:** `install.sh` (`user` and `project` flags, never overwriting existing `AGENTS.md` or `CLAUDE.md`) and pack rule IDs (`G1`–`G31`, `L1`–`L27`, `R1`–`R22`, `E1`–`E19`).
-- **Plain language and portability:** active docs, skills, and scripts stay in plain everyday English and avoid hard-coding any single coding tool or model family.
-- **Rule changes:** log the real failure in `ledger/lessons.md` and sharpen the single owning rule rather than bolting on extra clauses.
+- **One holistic system, one owner per concept:** keep automated checks, always-on principles (`core.md` + `packs/`), the review brief (`independent-reviewer.md`), and procedural skills cleanly separated so each concept lives in one authoritative layer instead of being copied across files. Add a new standalone skill only for a genuinely distinct workflow that does not belong inside the existing loop.
+- **Stable interfaces:** `install.sh` (`user` and `project` flags, safe backup/retirement without overwriting existing `AGENTS.md`, `CLAUDE.md`, or unrelated user skills) and pack rule IDs (`G1`–`G31`, `L1`–`L27`, `R1`–`R22`, `E1`–`E19`).
+- **Plain human language, portability, and self-containment:** write complete, natural, consistent prose across every file; avoid hard-coding any single coding tool, model family, or external/private repo context; keep `install.sh` and `tests/test_repo.py` clean and minimal.
+- **Root-cause evolution without loss or churn:** log real failures in `ledger/lessons.md`, distill general structural rules rather than symptom patches or case overfits, integrate edits naturally, keep all repo artifacts in sync, preserve earned substance, and make every change and review pass earn its way in.
 
 ## Workflow, checks, and review
 

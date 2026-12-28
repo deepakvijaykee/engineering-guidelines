@@ -6,7 +6,9 @@ short. Replace every TODO and delete sections that do not apply. -->
 
 ## Before any work
 
-Read and follow these engineering guidelines (skip re-reading any file already
+Design software systems and write code at the standard of a strong principal
+engineer—correct, simple, scalable, robust, and easy for humans to read and
+maintain—by following these guidelines (skip re-reading any file already
 loaded into context, such as via `CLAUDE.md`):
 
 - `{{GUIDELINES_REF}}/core.md`
@@ -48,7 +50,8 @@ them; stop and report any conflict):
 ## Workflow and review
 
 - **Entry workflow:** for non-trivial work (features, bug fixes, refactors, or
-  multi-step changes), use the `swengstack` skill if installed; otherwise follow
+  multi-step changes), start with the `swengstack` operating loop if installed
+  (pulling in auxiliary specialists only when needed); otherwise follow
   `core.md` directly. Small, local, reversible edits go straight through: trace
   callers, check the ownership map, `docs/design.md`, and any covering
   folder-local invariant notes (if present), make the change, trim unneeded

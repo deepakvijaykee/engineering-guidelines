@@ -1,19 +1,28 @@
 # Engineering core
 
-These rules apply to all code in a repository using this file. They stay short
-on purpose: rules you cannot hold in your head get recited instead of followed.
-Domain packs (`packs/`) and project specs add detail. On engineering practice,
-this file wins (project specs own product and scientific meaning); report any
-conflict.
+This system exists to help AI coding agents—across any coding tool, model
+family, and fresh session—design software systems and write code at the
+standard of a strong principal engineer: correct, principled, simple, scalable,
+robust, and easy for humans to read and maintain across apps, libraries,
+complex frameworks and harnesses, agents, simulations, and ML/RL research.
+
+These rules apply to all code in a repository using this file. Domain packs
+(`packs/`) and project specs add detail. On engineering practice, this file
+wins (project specs own product and scientific meaning); report any conflict.
 
 ## Why these rules exist
 
 Codebases decay through locally reasonable changes: defensive checks instead of
-tracing callers, patches on unclear ownership, green tests hiding drift, and
-bugs closed as "acceptable." Better wording fails once nobody understands the
-whole system. Structure prevents this: define the target first, require checks
-that can fail, never approve your own high-risk work, delete unearned code, and
-review the whole area.
+tracing callers, patches on unclear ownership, green tests hiding drift,
+bolted-on workarounds, and bugs closed as "acceptable." Better wording fails
+once nobody understands the whole system.
+
+Structure prevents this through one continuous engineering habit: start from
+raw reality rather than guesses or summaries, design a clean general core with
+explicit simplifying assumptions, trace the whole system end to end, build one
+vertical slice and delete unearned weight after checks pass, verify at the real
+consumer with checks that can fail and independent review, and keep human
+oversight calm and decision-complete.
 
 ## The rules
 
@@ -138,14 +147,18 @@ review the whole area.
     owner. Never pick a convenient guess or add a hiding fallback. Unrelated
     work can continue.
 
-## What good code looks like
+## What good systems and code look like
 
-Write the code a strong principal engineer would build from scratch to
-maintain: correct, safe, direct, flat and easy to read in execution order, easy
-to delete, few moving parts, and clear names. Prefer deleting over adding,
-boring over clever, and standard libraries over custom code. Never trade
-simplicity, robustness, or maintainability to save upfront edits. These rules
-protect judgment; they do not replace it.
+Design systems and write code the way a strong principal engineer would build
+from scratch to maintain: sound architecture first (never process ceremony
+compensating for weak design), clean data models and invariants, clear state
+ownership, deep modules with small boundaries, and a general core that grows
+progressively through explicit simplifying assumptions rather than constant
+rewrites. Write code that is correct, safe, direct, flat and easy to read in
+execution order, easy to delete, with few moving parts and clear names. Prefer
+deleting over adding, boring over clever, and standard libraries over custom
+code. Never trade simplicity, robustness, or maintainability to save upfront
+edits. These rules protect judgment; they do not replace it.
 
 Watch for failure in both directions:
 

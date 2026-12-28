@@ -23,9 +23,17 @@ def _read(rel: str) -> str:
         return fh.read()
 
 
+def _tiered_skills() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for tier in ("core", "auxiliary"):
+        tier_dir = os.path.join(ROOT, "procedures", "skills", tier)
+        out[tier] = sorted(d for d in os.listdir(tier_dir) if os.path.isdir(os.path.join(tier_dir, d)))
+    return out
+
+
 def _skills() -> list[str]:
-    skills_dir = os.path.join(ROOT, "procedures", "skills")
-    return sorted(d for d in os.listdir(skills_dir) if os.path.isdir(os.path.join(skills_dir, d)))
+    tiered = _tiered_skills()
+    return sorted(tiered["core"] + tiered["auxiliary"])
 
 
 class RepoSanityTests(unittest.TestCase):
@@ -40,15 +48,23 @@ class RepoSanityTests(unittest.TestCase):
             self.assertEqual(set(found), want, rel)
 
     def test_skills_frontmatter_and_wiring(self):
-        skills = _skills()
-        self.assertEqual(len(skills), 12)
-        self.assertIn("swengstack", skills)
+        tiered = _tiered_skills()
+        core_skills, aux_skills = tiered["core"], tiered["auxiliary"]
+        self.assertEqual(len(core_skills), 6)
+        self.assertEqual(len(aux_skills), 5)
+        self.assertTrue(set(core_skills).isdisjoint(aux_skills))
+        self.assertIn("swengstack", core_skills)
 
-        for skill in skills:
-            rel = f"procedures/skills/{skill}/SKILL.md"
-            text = _read(rel)
-            self.assertRegex(text, rf"^---\nname: {re.escape(skill)}\ndescription: .+\n---\n\n# .+\n", rel)
-            self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
+        skills_root = os.path.join(ROOT, "procedures", "skills")
+        self.assertEqual(sorted(e for e in os.listdir(skills_root) if e != ".DS_Store"), ["auxiliary", "core"])
+
+        skills = _skills()
+        for tier, names in tiered.items():
+            for skill in names:
+                rel = f"procedures/skills/{tier}/{skill}/SKILL.md"
+                text = _read(rel)
+                self.assertRegex(text, rf"^---\nname: {re.escape(skill)}\ndescription: .+\n---\n\n# .+\n", rel)
+                self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
 
         reviewer_rel = "procedures/agents/independent-reviewer.md"
         self.assertIsNone(
@@ -56,20 +72,22 @@ class RepoSanityTests(unittest.TestCase):
             f"{reviewer_rel} cites repo internals",
         )
 
-        swengstack = _read("procedures/skills/swengstack/SKILL.md")
+        swengstack = _read("procedures/skills/core/swengstack/SKILL.md")
         for skill in skills:
             if skill != "swengstack":
                 self.assertIn(f"`{skill}`", swengstack, f"swengstack missing sibling skill {skill}")
 
-        sec = re.search(r"^## Skills[^\n]*\n(.*?)(?=^## |\Z)", _read("README.md"), re.M | re.S)
-        self.assertIsNotNone(sec)
-        readme_skills = []
-        for line in sec.group(1).splitlines():
-            if not line.startswith("|") or line.startswith(("| Group", "|---")):
-                continue
-            cols = [c.strip() for c in line.strip("|").split("|")]
-            readme_skills.extend(re.findall(r"`([a-z0-9-]+)`", cols[1]))
-        self.assertEqual(sorted(readme_skills), skills)
+        readme = _read("README.md")
+        for heading, expected in (("### Core spine", core_skills), ("### Auxiliary specialists", aux_skills)):
+            sec = re.search(rf"^{re.escape(heading)}[^\n]*\n(.*?)(?=^##+ |\Z)", readme, re.M | re.S)
+            self.assertIsNotNone(sec, heading)
+            found = []
+            for line in sec.group(1).splitlines():
+                if not line.startswith("|") or line.startswith(("| Skill", "|---")):
+                    continue
+                cols = [c.strip() for c in line.strip("|").split("|")]
+                found.extend(re.findall(r"`([a-z0-9-]+)`", cols[0]))
+            self.assertEqual(sorted(found), expected, heading)
 
     def test_ledger_links_and_tool_neutrality(self):
         all_ids = {f"core-{i}" for i in range(1, 11)}
@@ -89,7 +107,7 @@ class RepoSanityTests(unittest.TestCase):
                 self.assertIn(tok, all_ids, f"ledger unknown rule {tok}: {line}")
 
         active = ["README.md", "AGENTS.md", "CLAUDE.md", "core.md", "install.sh", "ledger/lessons.md"]
-        for pat in ("packs/*.md", "procedures/agents/*.md", "procedures/skills/*/SKILL.md", "templates/*"):
+        for pat in ("packs/*.md", "procedures/agents/*.md", "procedures/skills/*/*/SKILL.md", "templates/*"):
             active.extend(sorted(glob.glob(pat, root_dir=ROOT)))
         forbidden = (
             r"\bAgent tool\b", r"\bSkill tool\b", r"\bTaskStop\b",
@@ -156,6 +174,34 @@ class InstallerTests(unittest.TestCase):
             backups = os.listdir(os.path.join(home, ".claude", "skill-backups"))
             self.assertEqual(len(backups), 1)
             self.assertTrue(os.path.isfile(os.path.join(home, ".claude/skill-backups", backups[0], "agents/independent-reviewer.md")))
+
+            # Verify --core installs only core skills (defaulting to ~/.agents/skills)
+            tiered = _tiered_skills()
+            home_core = os.path.join(tmp, "home-core")
+            os.makedirs(home_core)
+            subprocess.run([INSTALL, "user", "--core"], env=dict(os.environ, HOME=home_core), check=True, capture_output=True, text=True)
+            for skill in tiered["core"]:
+                self.assertTrue(os.path.isfile(os.path.join(home_core, ".agents/skills", skill, "SKILL.md")), skill)
+            for skill in tiered["auxiliary"]:
+                self.assertFalse(os.path.exists(os.path.join(home_core, ".agents/skills", skill)), skill)
+
+            # Verify retired skills are backed up and removed without touching unrelated user skills
+            home_retire = os.path.join(tmp, "home-retire")
+            for legacy in ("blast-radius", "interrogate", "custom-user-skill"):
+                d = os.path.join(home_retire, ".agents/skills", legacy)
+                os.makedirs(d)
+                with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as fh:
+                    fh.write(f"# {legacy}\n")
+            retire_res = subprocess.run([INSTALL, "user"], env=dict(os.environ, HOME=home_retire), check=True, capture_output=True, text=True)
+            self.assertIn("retired", retire_res.stdout)
+            for legacy in ("blast-radius", "interrogate"):
+                self.assertFalse(os.path.exists(os.path.join(home_retire, ".agents/skills", legacy)), legacy)
+            self.assertTrue(os.path.isfile(os.path.join(home_retire, ".agents/skills/stress-test/SKILL.md")))
+            self.assertTrue(os.path.isfile(os.path.join(home_retire, ".agents/skills/custom-user-skill/SKILL.md")))
+            retire_backups = os.listdir(os.path.join(home_retire, ".agents/skill-backups"))
+            self.assertEqual(len(retire_backups), 1)
+            for legacy in ("blast-radius", "interrogate"):
+                self.assertTrue(os.path.isfile(os.path.join(home_retire, ".agents/skill-backups", retire_backups[0], legacy, "SKILL.md")))
 
             for flag, agent_rel, backup_root, absent_dirs in (
                 ("--opencode", ".config/opencode/agents/independent-reviewer.md", ".config/opencode/skill-backups", (".claude", ".codex", ".pi")),

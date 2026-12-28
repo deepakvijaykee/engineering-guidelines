@@ -5,11 +5,13 @@ description: Entry workflow for non-trivial engineering work (features, bug fixe
 
 # Swengstack
 
-Start here for non-trivial engineering work. Repository instructions (`AGENTS.md`, project specs) and user directions always win; skip a step only when asked.
+Start here for non-trivial engineering work. This is the single end-to-end operating loop for designing software systems and writing code at the standard of a strong principal engineer—correct, simple, scalable, human-maintainable, and verified at the real consumer. Repository instructions (`AGENTS.md`, project specs) and user directions always win; skip a step only when asked.
 
 ## 1. Pick the right path by risk
 
 Match depth to risk: skip heavy ceremony on tiny edits, never skip checks on high-risk work, and stop once the change is correct, simple, and verified rather than endlessly polishing.
+
+### Core spine (everyday engineering loop)
 
 | Task | Path |
 |---|---|
@@ -17,15 +19,20 @@ Match depth to risk: skip heavy ceremony on tiny edits, never skip checks on hig
 | **Feature, bug fix, or high-risk / multi-module change** (public interfaces, schemas, storage, concurrency, security, agent boundaries, simulation cores, training loops, or research results) | Run the **End-to-end build loop** below, adding Check 4 independent review for high-risk or multi-module work. |
 | **Behavior-preserving refactor** | Run the **Refactor loop** below (start with `deepen-architecture` if module boundaries are messy). |
 | **Unclear scope, greenfield system, or hard-to-reverse design** | Run `grill-design` to settle open decisions and draft a one-page design outline before coding. |
-| **Broad discovery before designing or hard mid-build seam** | Run `research-swarm` (read-only parallel researchers across practice, literature, adjacent fields, or disjoint repo areas, plus isolated prototype bake-offs—never a large write-swarm over coupled code). |
 | **Elusive, recurring, or flaky bug** | Run `diagnose-bug`. |
-| **Visual explanation, architecture map, or plain-language briefing** | Run `show-me`. |
-| **Missing automated end-to-end check** | Run `verify-app`. |
-| **Performance or speedup claim** | Run `benchmark-check`. |
-| **Check what else a risky diff could break** | Run `blast-radius` (downstream impact) or `interrogate` (isolated adversarial breaking). |
 | **Long multi-session or multi-agent work** | Run `orchestrate-work`. |
-| **Recurring mistakes, escaped bugs, or bloated docs** | Run `harden-repo` (pair with a whole-area review and `deepen-architecture` at major milestones). |
+| **Visual explanation, architecture map, or plain-language briefing** | Run `show-me`. |
 | **Whole-repo health check or deciding where to invest effort** | Run a read-only whole-repo audit—using Mode 3 of the repo's review brief if present, or walking user workflows, likely next changes, silent bugs, low-ROI tests, and dev friction to advise what to **change, remove, preserve, or defer** (pairing with `show-me` for dense owner briefings and `research-swarm` for ecosystem options). |
+
+### Auxiliary specialists (pull in only when needed)
+
+| Situational need | Specialist |
+|---|---|
+| **Broad discovery before designing or hard mid-build seam** | Run `research-swarm` (read-only parallel researchers across practice, literature, adjacent fields, or disjoint repo areas, plus isolated prototype bake-offs—never a large write-swarm over coupled code). |
+| **Prove a risky diff won't break real behavior** | Run `stress-test` (downstream blast-radius proof ladder and/or fresh adversaries in isolated copies). |
+| **Missing automated end-to-end check** | Run `verify-app` to build and prove a project-local `verify-<app>` runner. |
+| **Performance or speedup claim** | Run `benchmark-check`. |
+| **Recurring mistakes, escaped bugs, or bloated docs** | Run `harden-repo` (pair with a whole-area review and `deepen-architecture` at major milestones). |
 
 ## 2. End-to-end build loop
 
