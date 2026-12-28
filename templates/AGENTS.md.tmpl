@@ -78,8 +78,10 @@ Run this command fresh after the final edit before claiming work is done:
   avoid repo-wide ignore patterns that also blind developer agents to real
   source files.
 - Never store standing rules, design decisions, or shared work state inside one
-  coding tool's private memory—keep them in repo-visible files so every tool and
-  fresh session sees the same truth.
+  coding tool's private memory—keep standing rules and design decisions in
+  repo-visible files so every tool and fresh session sees the same truth, and
+  keep multi-session work state in the conversation or a user-approved
+  gitignored note.
 - Never delete files outside your task scope or scratch directory—verify the
   resolved path first, avoid unquoted variables or broad wildcards in delete
   commands, and keep destructive file operations separate from routine edits.

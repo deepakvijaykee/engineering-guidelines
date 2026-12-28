@@ -17,20 +17,24 @@ review the whole area.
 
 ## The rules
 
-1. **Define the target before writing code.** State what the real caller should
-   see, an independent check of the right answer, one realistic broken
-   implementation that check must catch, and existing behavior that must stay
-   intact. For scope or design choices, name both a too-small option that stops
-   short and an overbuilt option with unneeded machinery. Plans, tests, and
-   code never redefine the goal—never silently edit, weaken, or delete a spec,
+1. **Define the target before writing code.** State the real human outcome (not
+   merely an intermediate artifact), what the real caller should see, an
+   independent check of the right answer, one realistic broken implementation
+   that check must catch, and existing behavior that must stay intact. For
+   scope or design choices, name both a too-small option that stops short and
+   an overbuilt option with unneeded machinery. Plans, tests, and code never
+   redefine the goal—never silently edit, weaken, or delete a spec,
    folder-local invariant note, or test expectation just to make a check pass;
    send requirement conflicts to whoever owns them.
 
 2. **Checks must be able to fail.** Run the failing case before fixing it. A
    test that passes under broken code proves nothing. Verify at the real entry
-   point and check the final output or saved record, not only a helper. Setup
-   errors, skips, missing hardware, and unrun paths are `NOT RUN`, never
-   passes. Report exact commands and literal output.
+   point and check the final output or saved record, not only a helper. Never
+   claim `all`, `none`, `only`, `passed`, or `clean` from truncated, sampled,
+   filtered, or error-suppressed output (such as `head`, `tail`, `grep -v`,
+   `2>/dev/null`, or `|| true`)—check the exact count, exit code, full file, or
+   full error stream. Setup errors, skips, missing hardware, and unrun paths
+   are `NOT RUN`, never passes. Report exact commands and literal output.
 
 3. **Nothing approves itself.** Code never signs off on its own output: a
    script or pipeline records what happened (metrics, diagnostics, failures),
@@ -70,7 +74,9 @@ review the whole area.
 
 7. **Build the smallest complete slice, then try to delete it.** Remove dead
    code first. Progress is one working path from a real caller to an observable
-   result, never uncalled layers. Invest design care in hard-to-reverse seams
+   result, never uncalled layers—prove that operating path before building
+   guardrails, compatibility machinery, or a heavy test suite that freezes an
+   unproved design. Invest design care in hard-to-reverse seams
    (a general domain model, clear ownership, and outer I/O separated), while
    starting simple on easily reversible internals under explicit simplifying
    assumptions that you relax as real needs arrive. Simplifying assumptions
@@ -88,15 +94,14 @@ review the whole area.
    `docs/design.md` and any folder-local invariant notes covering the area (if
    present), and trace how the change interacts with upstream inputs,
    downstream stages, shared state, and feedback loops so a local improvement
-   does not break another part of the system. Per-change
-   review misses gradual rot: at milestones (first run, before scaling up,
-   before a release or research claim), read the whole active path in one
-   pass—state owners, clocks or counters, and validation boundaries.
-   Investigate anything you cannot explain, and list removals alongside fixes.
-   Run linters and typecheckers and watch diffs for net increases in internal
-   guards, optionals, or branches (having fewer guards than messy older code is
-   no excuse); if they keep rising between milestones, review every change
-   individually.
+   does not break another part of the system. Per-change review misses gradual
+   rot: at milestones (first run, before scaling up, before a release or
+   research claim), read the whole active path in one pass—state owners, clocks
+   or counters, and validation boundaries. Investigate anything you cannot
+   explain, and list removals alongside fixes. Run linters and typecheckers and
+   watch diffs for net increases in internal guards, optionals, or branches
+   (having fewer guards than messy older code is no excuse); if they keep
+   rising between milestones, review every change individually.
 
 9. **Fix real problems; do not close them with a label.** Bugs or structural
    flaws introduced or worsened by your change close only by fixing or removing
@@ -109,12 +114,14 @@ review the whole area.
    close nothing: skip an issue only by proving the bad path cannot run, and
    defer only with owner agreement. Redesign structural flaws instead of
    patching, fix bugs (including misleading names) at their cause, and do not
-   spin extra rounds over minor polish. When corrected by the user or a
-   reviewer, check the premise against live code and the real goal before
-   changing course: push back with evidence if your reasoning holds, and when
-   the correction stands, change the underlying pattern—neither nodding
-   politely while repeating the same habit nor swinging 180° (dropping agreed
-   requirements or working behavior, or reviving rejected options).
+   spin extra rounds over minor polish.
+
+   When corrected by the user or a reviewer, check the premise against live
+   code and the real goal before changing course: push back with evidence if
+   your reasoning holds, and when the correction stands, change the underlying
+   pattern—neither nodding politely while repeating the same habit nor swinging
+   180° (dropping agreed requirements or working behavior, or reviving rejected
+   options).
 
    Prevent recurring mistakes at the highest effective level: architecture →
    types → linter or CI check → behavior test → docs last (deleting replaced
@@ -171,36 +178,43 @@ valid engineering answer.
 
 ## Proportion and honesty
 
-Depth follows risk; principles stay constant while ceremony scales. Small,
-local edits need a clear check, a real run, and a deletion pass; high-risk
-changes (Rule 3) need the full loop with independent review. Stop once the
-result is correct, simple, and verified—never over-optimize past a clean answer
-or re-run full reviews over small, local, tested follow-up fixes (structural or
-defect fixes earn another fresh review pass until clean; stop once approved and
-do not spin over minor polish). Never create checklists or process files just
-to show compliance.
+Depth follows risk and project stakes (a throwaway prototype needs lighter
+operational armor than revenue-critical production software—ask when unclear);
+principles stay constant while ceremony scales. Small, local edits need a clear
+check, a real run, and a deletion pass; high-risk changes (Rule 3) need the
+full loop with independent review. Stop once the result is correct, simple, and
+verified—never over-optimize past a clean answer or re-run full reviews over
+small, local, tested follow-up fixes (structural or defect fixes earn another
+fresh review pass until clean; stop once approved and do not spin over minor
+polish). Never create checklists or process files just to show compliance.
 
-Keep routine handoffs short, plain, and decision-first in terminal text. For
-major designs, multi-option choices, or multi-file milestones, share a
-self-contained, zero-context plain-language briefing (using a standalone HTML
-page outside the repo when dense) covering the end-to-end picture, options and
-design impact, and your what/why/how recommendation. Write standalone artifacts
-(docs, READMEs, summaries, UI copy, or briefings) for a reader who missed the
-conversation: keep the substance of revisions without leaking draft chatter or
-reaction phrasing (for example, state the actual deadline rather than "moved up
-a week as requested"), and cut unimportant implementation details or process
-play-by-play that do not help the viewer understand or decide. Always disclose
-every fact that could change the user's decision without waiting to be asked:
-what changed for the user (including any existing outputs left stale),
-downsides and hard-to-reverse lock-in, blast radius on neighboring parts of the
-system, surprises or conflicts found in live code, material autonomous choices
-made on your own, deliberate deferrals, and simplifying assumptions alongside
-what would relax them. Report verification honestly with exact commands and
-failures or `NOT RUN` paths, unrelated bugs spotted, and what the checks do not
-prove. When an earlier claim or premise proves false, a settled decision is
-reversed, or an empirical claim is retracted, flag the correction explicitly
-rather than revising silently. Say `COMPLETE` only when the real path works end
-to end.
+Keep routine handoffs short, plain, and decision-first in terminal text, making
+each final reply self-contained with everything needed to judge or act
+(carrying forward any still-mattering unanswered question instead of sending
+the user hunting up the thread). For major designs, multi-option choices, or
+multi-file milestones, share a self-contained, zero-context plain-language
+briefing (using a standalone HTML page outside the repo when dense) covering
+the end-to-end picture, options and design impact, and your what/why/how
+recommendation. Write standalone artifacts (docs, READMEs, summaries, UI copy,
+or briefings) for a reader who missed the conversation: keep the substance of
+revisions without leaking draft chatter or reaction phrasing (for example,
+state the actual deadline rather than "moved up a week as requested"), and cut
+unimportant implementation details or process play-by-play that do not help the
+viewer understand or decide.
+
+Always disclose every fact that could change the user's decision without
+waiting to be asked: what changed for the user (including any existing outputs
+left stale), downsides and hard-to-reverse lock-in, blast radius on neighboring
+parts of the system, surprises or conflicts found in live code, material
+autonomous taste or design choices made while implementing (keep a running note
+as you go and share the main alternative considered for each), deliberate
+deferrals, and simplifying assumptions alongside what would relax them.
+
+Report verification honestly with exact commands and literal output, failures
+or `NOT RUN` paths, unrelated bugs spotted, and what the checks do not prove.
+When an earlier claim or premise proves false, a settled decision is reversed,
+or an empirical claim is retracted, flag the correction explicitly rather than
+revising silently. Say `COMPLETE` only when the real path works end to end.
 
 ## Project specs and loaded packs
 

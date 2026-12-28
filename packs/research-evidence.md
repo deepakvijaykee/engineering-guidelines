@@ -17,30 +17,34 @@ are designed, run, and reported so results mean what they say. Use with
   fact into confirmatory claims.
 - **E2 Run a positive control first.** Reproduce a previously demonstrated
   result on the same harness before launching the new experiment grid; if it
-  fails, stop and fix the harness. *Why:* a sweep on a broken harness produces
-  plausible curves that mean nothing.
+  fails, stop and fix the harness. Keep orthogonal layers separate (model, data
+  or retrieval, runtime, and adapter or harness) so an integration or harness
+  bug is fixed rather than mistaken for a verdict on the underlying method or
+  tool. *Why:* a sweep on a broken harness produces plausible curves that mean
+  nothing.
 - **E3 Know the trivial baseline of every metric.** Compute what an all-zeros,
   majority-class, or constant predictor scores before interpreting results.
   *Why:* 93.75% token accuracy turned out to be the all-zeros predictor.
 - **E4 Validate your measurement tool.** Check any verifier, probe, value
-  estimate, or judge against ground truth before trusting its numbers. For
-  LLM-as-judge evaluators, compute deterministic facts in code, put decisive
-  facts first and reference material last, and judge with a different model
-  family from the system under test. Because evaluated outputs can inject
-  instructions, enforce read-only isolation by removing write, shell, and
-  unneeded network tools and confining any file reads to the evaluated artifact
-  or workspace via sandbox permissions (never shell allow-lists or prompts
-  alone), and include prompt-injection probes alongside ground truth. Abort or
-  mark the run `invalid` on missing evaluator setup. On per-item unparseable
-  judge or verifier output or contradictory verdicts (a pass paired with a
-  blocking error), abort or record an explicit evaluator error—never silently
-  passing or substituting a `0` model score. Report the evaluator-error rate
-  and scored count over the full set (plus worst-case lowest/highest bounds for
-  bounded metrics), mark the run `invalid` if errors exceed a preregistered
-  limit or could flip the preregistered decision, and report per-item
-  consistency and judge dissent rather than collapsing them into one average.
-  *Why:* a headline correlation of `+0.42` flipped to `−0.22` after two
-  verifier bugs were fixed.
+  estimate, or judge against ground truth before trusting its numbers.
+  - For LLM-as-judge evaluators, compute deterministic facts in code, put
+    decisive facts first and reference material last, and judge with a
+    different model family from the system under test. Because evaluated
+    outputs can inject instructions, enforce read-only isolation by removing
+    write, shell, and unneeded network tools and confining any file reads to
+    the evaluated artifact or workspace via sandbox permissions (never shell
+    allow-lists or prompts alone), and include prompt-injection probes
+    alongside ground truth.
+  - Abort or mark the run `invalid` on missing evaluator setup. On per-item
+    unparseable judge or verifier output or contradictory verdicts (a pass
+    paired with a blocking error), abort or record an explicit evaluator
+    error—never silently passing or substituting a `0` model score. Report the
+    evaluator-error rate and scored count over the full set (plus worst-case
+    lowest/highest bounds for bounded metrics), mark the run `invalid` if
+    errors exceed a preregistered limit or could flip the preregistered
+    decision, and report per-item consistency and judge dissent rather than
+    collapsing them into one average. *Why:* a headline correlation of `+0.42`
+    flipped to `−0.22` after two verifier bugs were fixed.
 - **E5 Check reachability.** Confirm the model can produce the target behavior
   at all before optimizing for it.
 
@@ -117,10 +121,14 @@ are designed, run, and reported so results mean what they say. Use with
 - **E17 Treat prior summaries as leads; start from primary sources and raw
   data.** Re-derive numbers and check claims against primary sources, raw data,
   and raw failure traces rather than relying on digested notes, abstracts, or
-  AI-written summaries. Keep choosing hypotheses separate from implementing one
-  agreed experiment, and challenge the experimental frame for naive
-  assumptions, wishful thinking, or missing domain context before committing
-  compute.
+  AI-written summaries. Guard against hypothesis-biased searches across
+  literature, datasets, and failure traces: ask whether the opposite finding
+  could have appeared in your query, enumerate the relevant population
+  neutrally before sampling or attributing causes, inspect delegates' actual
+  queries and filters, and disclose missing coverage that could flip the
+  conclusion. Keep choosing hypotheses separate from implementing one agreed
+  experiment, and challenge the experimental frame for naive assumptions,
+  wishful thinking, or missing domain context before committing compute.
 - **E18 The evaluator owns measurement.** Keep evaluation seeds, data order,
   budgets, and leakage checks inside an evaluation harness that experiment code
   cannot alter, and enforce leakage checks in code and tests.

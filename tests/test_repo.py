@@ -41,7 +41,7 @@ class RepoSanityTests(unittest.TestCase):
 
     def test_skills_frontmatter_and_wiring(self):
         skills = _skills()
-        self.assertEqual(len(skills), 11)
+        self.assertEqual(len(skills), 12)
         self.assertIn("swengstack", skills)
 
         for skill in skills:
@@ -49,6 +49,12 @@ class RepoSanityTests(unittest.TestCase):
             text = _read(rel)
             self.assertRegex(text, rf"^---\nname: {re.escape(skill)}\ndescription: .+\n---\n\n# .+\n", rel)
             self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
+
+        reviewer_rel = "procedures/agents/independent-reviewer.md"
+        self.assertIsNone(
+            re.search(r"\b[GLRE]\d+\b|packs/|process/", _read(reviewer_rel)),
+            f"{reviewer_rel} cites repo internals",
+        )
 
         swengstack = _read("procedures/skills/swengstack/SKILL.md")
         for skill in skills:

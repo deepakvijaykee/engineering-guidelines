@@ -22,7 +22,7 @@ grounded in real root causes rather than symptom patches.
 
 - `core.md`: ten universal engineering rules, code quality bar, autonomy, and honesty.
 - `packs/`: stable-ID domain rules (`general`, `llm-training`, `rl-training`, `research-evidence`).
-- `procedures/`: unified read-only `agents/independent-reviewer.md` and 11 skills (`skills/`, routed through `swengstack`).
+- `procedures/`: unified read-only `agents/independent-reviewer.md` and 12 skills (`skills/`, routed through `swengstack`).
 - `templates/`: shared `AGENTS.md` template and small `CLAUDE.md` import adapter rendered by `install.sh`.
 - `install.sh`: user skill/agent installer and project wiring (Bash 3.2 `set -euo pipefail` compatible).
 - `tests/test_repo.py`: checks `install.sh`, rendered template paths, skill wiring, rule IDs, ledger links, and tool neutrality.

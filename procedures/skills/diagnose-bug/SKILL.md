@@ -23,7 +23,7 @@ Run the reproduction and verify it shows the exact symptom. Then shrink inputs, 
 
 ## Step 3: Rank competing hypotheses
 
-List competing explanations before testing any of them so you do not fixate on your first guess. State each as a clear, testable prediction:
+List competing explanations before testing any of them so you do not fixate on your first guess. For system-wide symptoms (disk growth, latency, elevated errors), enumerate the whole population neutrally first—ranking changes across all owners or layers before zooming into one suspect—so a biased query does not pre-select confirming evidence. Keep orthogonal layers separate (underlying component or model, runtime environment, and adapter or harness) so an integration bug is not misdiagnosed as a defect in the underlying tool or method. State each hypothesis as a clear, testable prediction:
 
 > "If X is the cause, changing Y will stop the failure (or changing Z will make it worse)."
 

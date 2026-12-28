@@ -42,7 +42,11 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     the standard library, declared schemas, and parsed structures over custom
     wrappers or string manipulation. Never add a dependency for a small stdlib
     job, never hand-roll security, parsing, or time-zone code when a trusted
-    library exists, and pin dependencies with lockfiles.
+    library exists, and pin dependencies with lockfiles. In AI and agentic
+    software, keep deterministic plumbing, state, and hard enforcement in
+    boring code, and leave genuine semantic judgment to the model rather than
+    faking judgment with brittle heuristics or stuffing deterministic plumbing
+    into prompts.
 - **G25 Dependencies point from consumer to owner.** Keep module imports
   acyclic; core modules never import concrete adapters, pure domain types never
   live inside adapter-wiring modules (so core code does not transitively pull
@@ -95,16 +99,27 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
 
 ## Before changing code
 
-- **G1 Evidence matches the claim.** Quantities need measurements; "all
-  callers" or "only writer" needs enumeration; library behavior needs reading
-  installed source; mathematical or algorithmic claims need derivation. Treat
-  old or external code as behavioral evidence, not a template—never copy its
-  workarounds or patches. Performance claims need a profiled bottleneck (never
-  guessed from code), repeated runs on realistic workloads with errors counted,
-  and proof the work ran inside the timed region; cut unnecessary work before
-  micro-optimizing. *Why:* unchecked memory of a framework contract nearly
-  pinned an end-of-life release, and unvetted benchmarks routinely measure
-  caches or skipped work.
+- **G1 Evidence matches the claim.**
+  - Quantities need measurements; "all callers" or "only writer" needs
+    enumeration; library behavior needs reading installed source; mathematical
+    or algorithmic claims need derivation. Treat old or external code as
+    behavioral evidence, not a template—never copy its workarounds or patches.
+    On fast-moving external models, tools, and APIs, verify current official
+    releases and docs rather than trusting months-old summaries or memory.
+  - Before drawing a conclusion from a search of code, logs, data, or the web,
+    ask whether the opposite answer could have turned up in that query:
+    separate hard constraints from your hypothesis, enumerate the relevant
+    population neutrally before measuring or attributing causes (keeping
+    unclassified remainders visible), inspect delegates' actual queries,
+    rebuild biased samples neutrally instead of searching for the opposite
+    guess, and disclose coverage gaps (a ranked search page cannot establish
+    frequency, percentiles, or absence).
+  - Performance claims need a profiled bottleneck (never guessed from code),
+    repeated runs on realistic workloads with errors counted, and proof the
+    work ran inside the timed region; cut unnecessary work before
+    micro-optimizing. *Why:* unchecked memory of a framework contract nearly
+    pinned an end-of-life release, and unvetted benchmarks routinely measure
+    caches or skipped work.
 - **G2 Make reports concrete and check claims with real values.** Restate vague
   reports as exact inputs, config, trigger or step, and failure; read the code,
   callers, and callees, and walk one failing path before planning. Before
@@ -191,17 +206,18 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     declared fields into a typed record.
   - Enforce in code any rule whose breach risks money, another user's data,
     irreversible actions, or unbounded spend—prompts are requests, not
-    safeguards. In CI, never execute untrusted code (or load its hooks,
-    plugins, tool configs, or tool servers) in secret-bearing jobs or
-    privileged target-branch triggers: run tests without secrets, and run
-    checker tooling from the trusted base commit. When an AI checker inspects
-    untrusted code (such as a pull request), treat the files strictly as
-    read-only data: remove write, shell, and unneeded network tools (never rely
-    on shell allow-lists), confine reads to the checkout with symlinks
-    resolved, and pair with an OS sandbox for defense in depth. Hold any
-    unavoidable checker credential outside the agent's readable environment and
-    filesystem, restrict egress to required endpoints, and treat checker output
-    as untrusted data in outer steps. Because prompt injection in reviewed code
+    safeguards.
+  - In CI, never execute untrusted code (or load its hooks, plugins, tool
+    configs, or tool servers) in secret-bearing jobs or privileged
+    target-branch triggers: run tests without secrets, and run checker tooling
+    from the trusted base commit. When an AI checker inspects untrusted code
+    (such as a pull request), treat the files strictly as read-only data:
+    remove write, shell, and unneeded network tools (never rely on shell
+    allow-lists), confine reads to the checkout with symlinks resolved, and
+    pair with an OS sandbox for defense in depth. Hold any unavoidable checker
+    credential outside the agent's readable environment and filesystem,
+    restrict egress to required endpoints, and treat checker output as
+    untrusted data in outer steps. Because prompt injection in reviewed code
     can still cause a wrong verdict, automated AI checks supplement human
     review rather than replacing it.
 
@@ -246,9 +262,10 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   bytes determining behavior—full resolved config, input data, schema, output
   format, and runtime dependency versions (keeping dev tools outside
   fingerprinted code)—using unambiguous length-prefixed framing rather than
-  delimiter concatenation, never a path or curated field list. For resumable user plans,
-  validate staleness against what the user authored rather than expanded live
-  catalogs so adding an unused option does not break in-flight work.
+  delimiter concatenation, never a path or curated field list. For resumable
+  user plans, validate staleness against what the user authored rather than
+  expanded live catalogs so adding an unused option does not break in-flight
+  work.
 - **G27 Own lifecycles, concurrency, and cleanup.**
   - Eliminate shared writers first by giving each worker its own output and
     merging on read; serialize with locks or a single writer only when one
@@ -331,12 +348,13 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   pattern-matching audit exempting "just one clean optional" missed most of
   ~455 sites.
 - **G22 Write code for humans to read in one pass.**
-  - Use one name per concept across code, config, metrics, and docs—whenever
-    prose needs an *"also called ..."* bridge sentence, retire the synonym
-    everywhere. Keep control flow flat (early returns over nesting, one
-    abstraction level per function, happy path on the left) without tiny
-    single-call helpers or sprawling functions mixing parsing, logic, and I/O.
-    Comments never fix indirect code.
+  - Use one clear, specific, grep-searchable domain name per concept across
+    code, config, metrics, and docs—avoid vague short names that pollute search
+    or need comments, and whenever prose needs an *"also called ..."* bridge
+    sentence, retire the synonym everywhere. Keep control flow flat (early
+    returns over nesting, one abstraction level per function, happy path on the
+    left) without tiny single-call helpers or sprawling functions mixing
+    parsing, logic, and I/O. Comments never fix indirect code.
   - Dense is not concise: unpack once, drop unused work, prefer clear
     conditionals over boolean arithmetic (`sum` on boolean masks is fine),
     avoid nested comprehensions or chained inline conditionals, and never split
@@ -358,18 +376,22 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     truth for stated intent: never silently weaken or rewrite an invariant note
     to pass a check.
   - User- and model-facing text (CLI output, docs, READMEs, UI copy, prompts)
-    explains what happened, where, and what comes next in plain words, stays
-    synced with code, stands alone without chat or draft history, and is
+    explains what happened, where, and what comes next in plain words, uses
+    concrete actors as subjects and real actions as verbs without filler
+    written for effect (no "not X, but Y" slogans or decorative formatting),
+    stays synced with code, stands alone without chat or draft history, and is
     verified on the real rendered surface where readers actually see it (not
-    only headless logs). Treat AI prompts and skills like behavioral code:
-    order them by workflow
-    steps, state plain actions where acted on (never rule-number pointers),
-    give clear aims over parroted templates, and keep one decider per model
-    behavior (never stack a discretionary filter on top of an explicit
-    trigger). Never ask users for data the system already holds, avoid relying
-    on one tool's internal files or private memory, and test changed skills in
-    a clean-room session outside the repo with a realistic prompt that does not
-    name the skill.
+    only headless logs).
+  - Treat AI prompts and skills like behavioral code: lead with the goal,
+    missing domain context, and plain actions where acted on (never rule-number
+    pointers, rigid step recipes where a goal suffices, or generic advice
+    models already know), keep each limit's scope, reason, and exception in the
+    same sentence, delete stale cautions once their reason expires, and keep
+    one decider per model behavior (never stack a discretionary filter on top
+    of an explicit trigger). Never ask users for data the system already holds,
+    avoid relying on one tool's internal files or private memory, and test
+    changed skills in a clean-room session outside the repo with a realistic
+    prompt that does not name the skill.
 - **G23 Persist results incrementally for long-running jobs.** Save completed
   work beside its config so interrupted batch, simulation, or experiment runs
   keep their progress.
