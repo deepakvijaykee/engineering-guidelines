@@ -17,13 +17,13 @@ If you cannot reproduce the bug, stop, share what you tried, and ask for environ
 
 ## Step 2: Capture failing state and minimize
 
-Keep failing state intact while debugging—never automatically restart, reinstall, or revert until you capture the logs, version, and state needed to debug it (during an active user outage, capture key logs first, then contain impact). Confirm the failing target is running your current build rather than a stale server or older package.
+Keep failing state intact while debugging—never automatically restart, reinstall, or revert until you capture the logs, version, and state needed to debug it (during an active user outage, capture key logs first, then contain impact). Confirm the failing target is running your current build rather than a stale server or older package. On restart, resume, or second-run failures—after capturing the failing state—inspect persisted state files, caches, lockfiles, orphaned processes, and config or environment drift before assuming source logic broke.
 
 Run the reproduction and verify it shows the exact symptom. Then shrink inputs, config, callers, and steps one cut at a time until every remaining piece is needed (removing any one makes the failure vanish).
 
 ## Step 3: Rank competing hypotheses
 
-List competing explanations before testing any of them so you do not fixate on your first guess. For system-wide symptoms (disk growth, latency, elevated errors), enumerate the whole population neutrally first—ranking changes across all owners or layers before zooming into one suspect—so a biased query does not pre-select confirming evidence. Keep orthogonal layers separate (underlying component or model, runtime environment, and adapter or harness) so an integration bug is not misdiagnosed as a defect in the underlying tool or method. State each hypothesis as a clear, testable prediction:
+List competing explanations before testing any of them so you do not fixate on your first guess. For system-wide symptoms (disk growth, latency, elevated errors), enumerate the whole population neutrally first—ranking changes across all owners or layers before zooming into one suspect—so a biased query does not pre-select confirming evidence. Keep orthogonal layers separate (underlying component or model, runtime environment, and adapter or harness) so an integration bug is not misdiagnosed as a defect in the underlying tool or method. If clearing a persisted state or cache file makes a failure vanish, treat that as evidence of a missing state-validation or crash-reconciliation bug rather than calling the bug fixed. State each hypothesis as a clear, testable prediction:
 
 > "If X is the cause, changing Y will stop the failure (or changing Z will make it worse)."
 
@@ -38,7 +38,7 @@ Tie every probe to a Step 3 prediction and change one variable at a time:
 
 ## Step 5: Fix at the cause and add a regression test
 
-Turn the minimized repro into a failing regression test at a real boundary before editing code. Watch it fail, fix the root cause, watch it pass, then re-run the full original Step 1 reproduction.
+Turn the minimized repro into a failing regression test at a real boundary before editing code. Watch it fail, fix the root cause, watch it pass, then re-run the full original Step 1 reproduction. Once the root cause is proven, sweep the touched area for sibling instances of the same bug pattern (noting out-of-scope siblings at handoff instead of silently widening the diff).
 
 If no clean boundary exists to test the real failure chain, report that gap plainly instead of hiding it behind brittle mocks.
 

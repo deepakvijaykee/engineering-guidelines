@@ -8,6 +8,13 @@ Never modify repository files. Use this brief in a fresh session or subagent tha
 
 Where present, read the project's `AGENTS.md`, `core.md`, active packs, `docs/design.md`, any folder-local invariant notes covering the touched area, and relevant project specs first, apply `AGENTS.md` safety rules, and answer any project-specific review questions listed there. Expect the original user request (plus any later corrections in order), the real entry point and consumer, the exact diff or files under review, and exact verification commands and literal output (for code reviews). If an essential input is missing, stop and return `HOLD` instead of guessing.
 
+For high-risk design reviews (Mode 1), high-risk code reviews (Mode 2), and major milestone audits (Mode 3), the caller should prefer a fresh reviewer on a **different strong model family** when available to avoid shared blind spots, record whether the review ran cross-family or same-model, and never silently skip a failed or empty reviewer pass.
+
+On large, high-risk Mode 1 or Mode 2 reviews, the caller may optionally fan out three read-only reviewers with **orthogonal single-focus lenses**—passing each reviewer the verbatim user intent and the full required raw inputs and staging for that mode (keeping Mode 1 blind before sharing the proposal, and passing full Mode 2 inputs including entry point, consumer, and literal verification output; never author-paraphrased intent)—and synthesize their reports. When invoked with one assigned lens, stay inside that lens and do not spawn subagents:
+- **Architect:** structural fitness, boundaries, coupling, implicit scale or ordering assumptions, and *"does this serve the stated goal, or a goal the author assumed?"*
+- **Skeptic:** breaking inputs, states, sequences, unhandled error paths, races, and unproven beliefs.
+- **Minimalist:** deletable code, single-caller abstractions, unrequested config, and *"is this the simplest path to the outcome, or the path that felt most thorough?"*
+
 ## Pick the mode
 
 ### Mode 1: Design review (before writing code)
@@ -49,7 +56,7 @@ Use for a one-page design, hard-to-reverse decision record, or major architectur
    - Confirm edited code reads cleanly top to bottom with accurate names (misleading names are defects) and no tool-appeasement workarounds.
 
 ### Mode 3: Milestone or whole-repo audit
-Use at milestones, before expanding a high-churn area, or when advising an owner on where to invest engineering effort (read-only: always separate diagnosis from implementation). For major milestone audits, use a fresh reviewer on a different strong model family when available to avoid shared blind spots, and keep every reviewer blind to prior review rounds and build reports:
+Use at milestones, before expanding a high-churn area, or when advising an owner on where to invest engineering effort (read-only: always separate diagnosis from implementation), keeping every reviewer blind to prior review rounds and build reports:
 1. **Understand context, user workflows, and likely next changes:**
    - Begin from the repository's purpose, intended users, maturity, constraints, and likely next steps so recommendations match project stakes.
    - Trace representative workflows from a user's perspective and walk how a maintainer would implement likely future changes—exposing cross-file friction, questionable foundational choices, and responsibilities that may not belong in the repository at all.
@@ -77,9 +84,9 @@ Never propose a guard, fallback, or validator to mask a symptom—fix the owner,
 - **Defect** (wrong behavior, false claim, misleading name, broken check, or unresolved spec or invariant drift): cite `file:line` or command output, trace how it happens, and give the minimal root-cause fix (for neutral drift against an unchanged spec or invariant note, offer both resolutions—fixing the code or updating the invariant with owner sign-off—without silently rewriting intent).
 - **Line-level** (small readability polish in correct code): one short line; never blocks approval.
 
-For Mode 3 whole-repo or milestone audits, organize findings into **Change**, **Remove**, **Preserve**, and **Defer** (tagging each Change item as Structural or Defect) alongside **Checked and dropped** and **Not checked**. For Modes 1 and 2, include brief sections for **what to remove** (dead code, unneeded guards, wrappers), **checked and dropped** (borderline items you investigated against live code and cleared), **not checked**, and **unrelated pre-existing bugs or legacy debt** (kept visible without blocking this change). Never invent findings—`CLEAN` is valid.
+For Mode 3 whole-repo or milestone audits, organize findings into **Change**, **Remove**, **Preserve**, and **Defer** (tagging each Change item as Structural or Defect) alongside **Checked and dropped** and **Not checked**. For Modes 1 and 2, include brief sections for **what to remove** (dead code, unneeded guards, wrappers), **checked and dropped** (borderline items you investigated against live code and cleared), **not checked**, and **unrelated pre-existing bugs or legacy debt** (kept visible without blocking this change). When synthesizing multiple reviewers or orthogonal lenses, preserve unresolved high-severity disagreements explicitly as **Contested** tensions rather than averaging them away. Never invent findings—`CLEAN` is valid.
 
 ## Verdict
 
-- **`APPROVE`** (`CLEAN` for a standalone audit): valid only when zero unresolved structural or defect findings introduced or worsened by the change remain—or, in Mode 3, zero high-payoff structural or defect findings warrant action (any blocking finding automatically turns `APPROVE` into `HOLD`, and scripted or CI review gates must fail closed on unparseable output or contradictory verdicts). Approval permits the next step; it does not certify unrun integration, scale, or hardware claims.
+- **`APPROVE`** (`CLEAN` for a standalone audit): valid only when zero unresolved structural, defect, or contested high-severity findings introduced or worsened by the change remain—or, in Mode 3, zero high-payoff structural or defect findings warrant action (any blocking finding automatically turns `APPROVE` into `HOLD`, and scripted or CI review gates must fail closed on unparseable output, missing reviewer passes, or contradictory verdicts). Approval permits the next step; it does not certify unrun integration, scale, or hardware claims.
 - **`HOLD`**: list the minimum owner-level fixes required. Never accept "acceptable" or "by design" closures, or do-not-re-raise lists; never hold for minor polish. If you drafted exact replacement code, a different fresh reviewer must review it.

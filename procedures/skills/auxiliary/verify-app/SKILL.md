@@ -23,7 +23,7 @@ If the repo does not build or start cleanly as-is, stop and report that baseline
 ## 2. Write `verify-<app>/SKILL.md`
 
 Include valid YAML frontmatter (`name: verify-<app>` and a clear `description`) and six concrete sections based on what you actually verified (zero placeholders):
-- **Launch:** exact command from an empty data folder (migrations and seed data included), plus how to confirm the app is *usable*, not just listening on a port. For short-lived CLIs, build once and run each check in an isolated PTY or `tmux` session.
+- **Launch:** exact command from an empty data folder (migrations and seed data included), plus how to confirm the app is *usable*, not just listening on a port. For short-lived CLIs, build once and run each check in an isolated PTY or `tmux` session. When key workflows span distinct lifecycle phases (first-run onboarding, active mid-flight state, or crash recovery), provide optional cumulative disposable sandbox stages built through the app's real init or CLI paths where practical.
 - **Health check:** one read-only check confirming the running instance serves the current build (not a stale server left on the port), owns its port, and passes auth.
 - **Actions:** real selectors, commands, or routes from the repo, preferring stable handles (ARIA labels, data attributes, flags, route paths) over coordinates or fragile order.
 - **Proof:** what to capture and where to save it. Exercise the real user path (never test-only hooks), capture both the action and its real side effects (files, rows, events), and mock only existing external boundaries.

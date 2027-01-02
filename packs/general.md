@@ -12,17 +12,19 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
 - **G30 Model data, invariants, and state transitions first.** Define core
   domain records, invariants, and multi-step lifecycles as explicit state
   machines (valid states, legal transitions, terminal states, and allowed
-  triggers) before writing control flow. Pick data structures that eliminate
-  special cases—when branches tangle, revisit the representation first. Resolve
-  explicit and implied cross-entity facts once at the read boundary into one
-  compiled read model and hand explicit state forward; never discard known
-  discriminants into `None` or raw strings, and never infer workflow progress
-  from side effects (such as file existence or missing-object exceptions).
-  Enforce uniqueness, referential integrity, and legal transitions at the
-  storage boundary (constraints, conditional or versioned updates) rather than
-  only in memory under concurrency. Keep source-of-truth state separate from
-  caches or derived views with one owner for refreshing and invalidating each;
-  never treat a cache or derived view as a source of truth.
+  triggers) before writing control flow. Trace dominant access patterns
+  (reads, writes, lookups, iteration, serialization) and pick data structures
+  that eliminate special cases—when branches tangle, revisit the
+  representation first. Resolve explicit and implied cross-entity facts once
+  at the read boundary into one compiled read model and hand explicit state
+  forward; never discard known discriminants into `None` or raw strings, and
+  never infer workflow progress from side effects (such as file existence or
+  missing-object exceptions). Enforce uniqueness, referential integrity, and
+  legal transitions at the storage boundary (constraints, conditional or
+  versioned updates) rather than only in memory under concurrency. Keep
+  source-of-truth state separate from caches or derived views with one owner
+  for refreshing and invalidating each; never treat a cache or derived view as
+  a source of truth.
 - **G13 Design deep modules and earn every abstraction.**
   - Hide real behavior behind a small, hard-to-misuse interface where callers
     and tests share one entry point; never expose internals just for tests.
@@ -77,10 +79,12 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   truth drifted.
 - **G12 Give each variant its own type.** Model variants with separate types
   (sum types) so irrelevant options cannot even be set, instead of one flat
-  config guarded by "must equal default." Prefer named presets over independent
-  boolean flags; expose a setting only for a real use case, otherwise keep a
-  named constant beside what it governs. *Why:* eight toggles created 256
-  mostly untested modes.
+  config guarded by "must equal default." Enforce exhaustive matching at
+  compile or typecheck time wherever the language supports it—never hide a
+  newly added variant behind a silent wildcard `else` or `default`. Prefer
+  named presets over independent boolean flags; expose a setting only for a
+  real use case, otherwise keep a named constant beside what it governs.
+  *Why:* eight toggles created 256 mostly untested modes.
 - **G15 Skip backward compatibility by default; evolve declared contracts
   safely.** Default to a clean break (`core.md` Rule 7): migrate all call sites,
   regenerate internal artifacts, and delete old signatures, aliases, and
@@ -178,12 +182,18 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   or misattribute the cause (do not catch and re-wrap errors that already fail
   loudly with path and cause). Never substitute a default for a failed external
   call (returning 0 on an outage looks like a real zero) or swallow errors by
-  logging and continuing. Chain the original cause with the failing operation
-  and key (redacting secrets), and suggest a fix in an error message only when
-  the error uniquely settles the cause and the fix sits within the reader's
-  authority. Retry only classified transient failures at one owning layer
-  within the propagated deadline, using bounded exponential backoff with jitter
-  (honoring `Retry-After`) and a clear terminal failure.
+  logging and continuing. Never treat a permission, access, or transient probe
+  error (`EPERM`, `EACCES`, `EBUSY`, timeouts, `5xx`) as proof that a process,
+  file, or lock is absent or safe to reclaim—only an explicit negative
+  confirmation (`ENOENT`, `ESRCH`, `404`) proves absence, and ambiguous probe
+  failures must fail closed. Describe the observed failure state (such as
+  `"session 'abc' not found"` rather than only `"session must exist"`), chain
+  the original cause with the failing operation, key, and captured subprocess
+  `stderr` rather than only an exit code (redacting secrets), and suggest a
+  fix only when the error uniquely settles the cause and the fix sits within
+  the reader's authority. Retry only classified transient failures at one
+  owning layer within the propagated deadline, using bounded exponential
+  backoff with jitter (honoring `Retry-After`) and a clear terminal failure.
 - **G26 Keep public interfaces narrow and enforce security in code.**
   - Separate public surfaces from internals; pass extensions, callers, or tools
     only the data and capabilities they need. Bind caller or tenant identity
@@ -193,12 +203,13 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   - Treat external inputs, persisted payloads, extension or model outputs, and
     untrusted repository content (pull-request code, comments, docs, and branch
     names) as untrusted data, never trusted instructions. Pass them as
-    structured parameters (bound SQL queries, argument arrays, or named
-    environment variables quoted in shells), never interpolated into shells,
-    queries, or templates. Resolve symlinks to confirm untrusted paths stay
-    inside the allowed root. Validate outbound URLs (scheme, resolved
-    destination, redirects), and run untrusted or model-generated code inside
-    an OS or container sandbox with CPU, memory, disk, and egress limits.
+    structured parameters (bound SQL queries, argument arrays with `--` before
+    untrusted or arbitrary positional arguments, or named environment variables
+    quoted in shells), never interpolated into shells, queries, or templates.
+    Resolve symlinks to confirm untrusted paths stay inside the allowed root.
+    Validate outbound URLs (scheme, resolved destination, redirects), and run
+    untrusted or model-generated code inside an OS or container sandbox with
+    CPU, memory, disk, and egress limits.
   - Decode external or persisted data with a safe deserializer that cannot
     build arbitrary objects, checking schema version before mutating state.
     Reject unknown keys on owned configs, commands, and strict checkpoints; on
@@ -229,13 +240,16 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   specify UTF-8 at text and byte boundaries, use exact integer or decimal types
   for money and discrete counts, and reject non-finite (`NaN` or `Inf`) or
   silently coerced/rounded out-of-set values at type boundaries (checking type
-  and operator parity across every target engine). Pass related values across a
-  boundary as one named record using keyword arguments (not positional args,
-  parallel `zip` lists, or untyped dicts or `**kwargs`), and return one
-  consistent shape (never `result | error_str`). Merge records per key without
-  letting missing markers (`None`, `NaN`, `"unknown"`, empty containers)
-  overwrite real values. *Why:* one audit counted ~455 truthiness sites masking
-  missing and invalid states.
+  and operator parity across every target engine). Never bring external data in
+  as `Any`/`any` or silence type errors with unchecked casts, inline
+  type-ignore suppressions, or unverified type guards that fail to check what
+  they claim—narrow through real parsing or fix the underlying type. Pass
+  related values across a boundary as one named record using keyword arguments
+  (not positional args, parallel `zip` lists, or untyped dicts or `**kwargs`),
+  and return one consistent shape (never `result | error_str`). Merge records
+  per key without letting missing markers (`None`, `NaN`, `"unknown"`, empty
+  containers) overwrite real values. *Why:* one audit counted ~455 truthiness
+  sites masking missing and invalid states.
 - **G9 Data flows through arguments and returns.** Avoid temporary fields
   stashed on `self` across methods or hooks (use a one-step context object if
   needed) and avoid order-dependent middleware or event chains mutating shared
@@ -255,9 +269,11 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   relax each assumption (`core.md` Rule 7). Put hard limits on in-memory
   caches, histories, buffers, and autonomous or agent loops (step, iteration,
   recursion, and spend caps with an explicit terminal status). Stream large
-  inputs instead of loading them whole, and avoid per-item I/O, queries, or
-  full scans inside loops (`N+1` or quadratic work) that pass small tests and
-  collapse at scale.
+  inputs instead of loading them whole—explicitly sizing line or frame parser
+  buffers for realistic maximum records rather than trusting tiny library
+  defaults (such as 64 KB)—and avoid per-item I/O, queries, or full scans
+  inside loops (`N+1` or quadratic work) that pass small tests and collapse at
+  scale.
 - **G16 Fingerprint content, not pointers.** Identity hashes must cover the
   bytes determining behavior—full resolved config, input data, schema, output
   format, and runtime dependency versions (keeping dev tools outside
@@ -270,19 +286,48 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   - Eliminate shared writers first by giving each worker its own output and
     merging on read; serialize with locks or a single writer only when one
     shared target is required. Match out-of-order completions by unique key—
-    never arrival order, slot index, or a shared variable.
+    never arrival order, slot index, or a shared variable. Treat an async
+    command-accepted ack as distinct from settled state; when push and pull
+    update the same state, cancel superseded in-flight reads and enforce
+    monotonic version or freshness arbitration so stale responses never
+    overwrite newer state.
+  - Set timeouts on network, IPC, and subprocess calls (plus progress or
+    inactivity stall timeouts on long streams), bound waits and queues with
+    backpressure or rejection, and isolate slow subscribers on multi-consumer
+    fan-out or observer streams with an explicit overflow policy so one slow
+    reader never stalls the publisher or healthy readers. Never block an async
+    event loop with blocking I/O or heavy CPU, and acquire multiple locks in
+    one fixed order.
   - Prefer the language's built-in scoped cleanup over manual teardown for
-    every resource (`core.md` Rule 5). Set timeouts on network, IPC, and
-    subprocess calls, bound waits and queues with backpressure or rejection,
-    propagate deadlines and cancellation, and drain work cleanly on errors and
-    signals. Never block an async event loop with blocking I/O or heavy CPU,
-    and acquire multiple locks in one fixed order.
+    every resource (`core.md` Rule 5). Propagate deadlines and cancellation,
+    and drain and tear down cleanly on errors, cancellation, and signals in
+    reverse dependency order (dependents before shared dependencies) under a
+    bounded shutdown deadline. Drain subprocess output or event streams and
+    finish post-run artifact flush or sync *before* classifying terminal exit
+    outcome, never letting queue overflow or backpressure drop terminal status
+    events or dropped-event counts.
   - Validate and prepare before mutating so failures leave prior state intact.
-    Publish durable shared files atomically (for disposable or rebuildable
-    outputs, simple delete-on-failure cleanup suffices), acknowledge delivery
-    only after durability, and avoid unguarded writes across two stores (use
-    transactions, outboxes, or idempotency keys verifying pre-state before
-    retrying).
+    Validate staged state under the exact schema readers enforce before
+    publishing; in continuous queues, watchers, or multi-item workers handling
+    independent external or agent items, quarantine malformed poison payloads
+    (preserving raw evidence and surfacing the failure per G31) instead of
+    crash-looping or silently discarding them, while keeping fail-loud
+    rejection for direct requests, startup configs, and canonical state
+    stores. Publish durable shared files atomically (for disposable or
+    rebuildable outputs, simple delete-on-failure cleanup suffices),
+    acknowledge delivery only after durability, and avoid unguarded writes
+    across two stores (use transactions, outboxes, or idempotency keys
+    verifying pre-state before retrying).
+  - Design stateful lifecycle operations to converge cleanly when run twice or
+    after crashing between any two steps: on startup or retry, reconcile
+    persisted in-flight records, recover orphaned locks safely (verifying
+    liveness and ownership per G7), route recovery through the same canonical
+    records and completion transitions as normal execution, and terminate or
+    converge live workers whose canonical state changed or terminated. Suppress
+    no-op writes to watched state so file-watched or event-driven loops cannot
+    hot-loop, and isolate control, health, and recovery paths from worker
+    backpressure or circuit breakers so worker failures cannot lock out
+    recovery.
 - **G28 Own randomness and time, and isolate runs.** Inject RNGs and clocks
   rather than reading global randomness or wall-clock time; use a monotonic
   clock for in-process durations, timeouts, and rate limits, and UTC wall time
@@ -308,7 +353,11 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   invariants—and test small finite domains exhaustively. For complex state
   machines, concurrency, retries, or persistence, verify invariants over
   generated inputs and interleaved transitions (property or stateful tests, or
-  model checking), reproducing any abstract counterexample in real code.
+  model checking), reproducing any abstract counterexample in real code. On
+  concurrent code, run the language's race detector or concurrency sanitizer,
+  assert zero leaked background tasks, threads, or handles after teardown, and
+  write bounded-timeout deadlock and cancellation regression tests using
+  deterministic synchronization rather than sleeps.
 - **G18 Mock only at true boundaries and inject faults deterministically.**
   Mock only remote or third-party boundaries, time, or randomness—never owned
   internal collaborators (test local files and databases directly per G13).
@@ -379,20 +428,23 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   - User- and model-facing text (CLI output, docs, READMEs, UI copy, prompts)
     explains what happened, where, and what comes next in plain words, uses
     concrete actors as subjects and real actions as verbs without filler
-    written for effect (no "not X, but Y" slogans or decorative formatting),
-    stays synced with code, stands alone without chat or draft history, and is
-    verified on the real rendered surface where readers actually see it (not
-    only headless logs).
-  - Treat AI prompts and skills like behavioral code: lead with the goal,
-    missing domain context, and plain actions where acted on (never rule-number
-    pointers, rigid step recipes where a goal suffices, or generic advice
-    models already know), keep each limit's scope, reason, and exception in the
-    same sentence, delete stale cautions once their reason expires, and keep
-    one decider per model behavior (never stack a discretionary filter on top
-    of an explicit trigger). Never ask users for data the system already holds,
-    avoid relying on one tool's internal files or private memory, and test
-    changed skills in a clean-room session outside the repo with a realistic
-    prompt that does not name the skill.
+    written for effect (no puffery, hollow padding, `"not X, but Y"` slogans,
+    or decorative formatting—and prefer plain prose over bullet walls in
+    narrative writing), stays synced with code, stands alone without chat or
+    draft history, and is verified on the real rendered surface where readers
+    actually see it (not only headless logs).
+  - Treat AI prompts and skills like behavioral code: put all trigger
+    conditions in always-loaded skill or tool metadata while keeping detailed
+    procedures and scripts loaded on demand. Lead with the goal, missing domain
+    context, and plain actions where acted on (never rule-number pointers,
+    rigid step recipes where a goal suffices, or generic advice models already
+    know), keep each limit's scope, reason, and exception in the same sentence,
+    delete stale cautions once their reason expires, and keep one decider per
+    model behavior (never stack a discretionary filter on top of an explicit
+    trigger). Never ask users for data the system already holds, avoid relying
+    on one tool's internal files or private memory, and test changed skills in
+    a clean-room session outside the repo with a realistic prompt that does not
+    name the skill.
 - **G23 Persist results incrementally for long-running jobs.** Save completed
   work beside its config so interrupted batch, simulation, or experiment runs
   keep their progress.
@@ -411,8 +463,8 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
 - **G31 Make failures and degradation observable.** Emit structured logs or
   counters (with correlation IDs at service or job boundaries, not scattered
   prints in inner logic) for every declared fallback, retry, timeout,
-  truncation, or dropped item, and clear stale diagnostic or health status on
-  failure instead of re-publishing the last good value. Redact secrets and
-  personal data in logs, errors, and traces. Keep CLI diagnostics on `stderr`,
-  machine-readable output on `stdout`, and return meaningful non-zero exit
-  codes on failure.
+  truncation, or dropped item, and clear stale diagnostic, health, or
+  active-phase status on failure, normal completion, or interruption instead of
+  re-publishing the last value. Redact secrets and personal data in logs,
+  errors, and traces. Keep CLI diagnostics on `stderr`, machine-readable output
+  on `stdout`, and return meaningful non-zero exit codes on failure.
