@@ -41,12 +41,13 @@ these rules protect its implementation.
 
 - **R5 Keep advantage computation as one pure function.** Map
   `(rewards, group_ids, baseline, config) -> advantages` and test four
-  properties: zero-variance groups give exactly zero (no epsilon fudge);
-  standard-deviation normalization applies only to centered advantages;
-  normalization runs once (including anything the framework does); and results
-  do not depend on how rows are sharded across ranks. *Why:* per-group std
-  normalization of a non-centered advantage turned a unanimous group's small
-  offset into ~10⁶, and per-rank normalization erased cross-rank contrast.
+  properties: under group-centered estimators, zero-variance groups give
+  exactly zero (no epsilon fudge); standard-deviation normalization applies
+  only to centered advantages; normalization runs once (including anything the
+  framework does); and results do not depend on how rows are sharded across
+  ranks. *Why:* per-group std normalization of a non-centered advantage turned
+  a unanimous group's small offset into ~10⁶, and per-rank normalization erased
+  cross-rank contrast.
 - **R6 A baseline never depends on the action it scores.** Leave-one-out
   baselines divide by `G − 1`; a per-token baseline depends only on the state
   at that token and is never averaged over the sequence; cross-step baseline
@@ -67,8 +68,10 @@ these rules protect its implementation.
   per-sequence mean, or fixed-budget sum: name the choice per method, apply it
   consistently to both policy and KL terms, verify it in closed form, and check
   that filtering or resampling does not silently change it. When the policy
-  chooses structure (number of segments, turns, or children), normalize by that
-  count so taking extra steps cannot buy extra gradient mass.
+  chooses structure (number of segments, turns, or children), verify the
+  weighting matches the declared objective explicitly—normalizing by that count
+  when equal trajectory weight is intended—so extra steps cannot unintentionally
+  buy extra gradient mass.
 - **R10 Name the KL anchor.** State whether a KL term anchors to a frozen
   reference model or to the old/behavior policy, and log both when both exist.
   Load a frozen reference from a validated checkpoint path—never copy the live

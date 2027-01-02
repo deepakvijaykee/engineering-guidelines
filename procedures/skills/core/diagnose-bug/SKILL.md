@@ -1,6 +1,6 @@
 ---
 name: diagnose-bug
-description: Six-step debugging workflow for elusive, recurring, or flaky bugs—build a fast command that reliably reproduces the bug first, minimize it, rank testable hypotheses, probe one variable at a time, fix with a real regression test, and clean up.
+description: "Six-step debugging workflow for elusive, recurring, or flaky bugs—build a fast command that reliably reproduces the bug first, minimize it, rank testable hypotheses, probe one variable at a time, fix with a real regression test, and clean up. Skip for obvious single-cause bugs or quick code-reading questions."
 ---
 
 # Diagnose Bug
@@ -9,7 +9,7 @@ Use this step-by-step workflow for hard, flaky, or recurring bugs. Skip a step o
 
 ## Step 1: Build a fast failing reproduction
 
-Do not guess from reading code alone until you have one runnable command that triggers the exact reported bug. Put real effort here: pick the fastest direct check (a failing test at a real entry point, a tiny throwaway script, a CLI or HTTP replay, a browser check, a `git bisect run` script, or a repeated loop for intermittent bugs).
+Do not guess from reading code alone until you have one runnable command that triggers the exact reported bug. Put real effort here and pick the fastest direct check: a failing test at a real entry point, a tiny throwaway script, a CLI or HTTP replay, a replayed captured trace, or a browser check. For intermittent or version-specific failures, use a property or fuzz loop, a differential loop comparing old-versus-new versions or configs, a `git bisect run` script, or a repeated loop. Only when human interaction is genuinely unavoidable, drive it with a small interactive prompt script that keeps sign-in and secrets separate from the observations printed back to the agent.
 
 Make the command **fast** (seconds, not minutes), **exact** (asserts the reported symptom, not just "didn't crash"), and **repeatable** (pin seeds, clock, files). For flaky bugs, raise the failure rate first (loop 100×, add concurrency, tighten timing).
 
@@ -34,7 +34,7 @@ Drop any guess without a concrete prediction. When working interactively, share 
 Tie every probe to a Step 3 prediction and change one variable at a time:
 - Prefer a short inspection script, targeted check, or debugger over scattershot prints.
 - If adding temporary logs, place them only at boundaries that separate hypotheses and tag every line uniquely (like `[DEBUG-a4f2]`) so cleanup is one search.
-- For slowdowns, profile and bisect rather than logging (pair with `benchmark-check`).
+- For slowdowns, profile and bisect rather than logging (pair with `benchmark-check` if installed).
 
 ## Step 5: Fix at the cause and add a regression test
 
@@ -48,6 +48,6 @@ Before finishing:
 - Confirm the original Step 1 repro, the new regression test, and the repo's full check suite pass fresh after the final edit.
 - Remove every temporary debug log, throwaway script, and unnecessary guard added while debugging (check `git diff`).
 - For high-risk fixes (interfaces, schemas, storage, concurrency, security, core loops, or multi-module changes), run a fresh independent review on the exact final diff.
-- State the proven root cause clearly at handoff; if the same kind of bug keeps recurring, pair with `harden-repo` to block it structurally.
+- State the proven root cause clearly at handoff; if the same kind of bug keeps recurring, block it structurally with types, lints, or tests (`harden-repo` if installed).
 
 *(Inspired by ideas in `mattpocock/skills`, MIT.)*

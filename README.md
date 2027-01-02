@@ -46,8 +46,9 @@ and Pi; add `--core` to install only the core spine):
 ./install.sh user --all
 ```
 
-Re-running `./install.sh user` safely backs up replaced entries and retires
-superseded skills from earlier versions without touching unrelated user skills.
+Re-running `./install.sh user` with your chosen target flags (for example
+`--all`) safely backs up replaced entries and retires superseded skills from
+earlier versions without touching unrelated user skills.
 
 **2. Wire each project repository** with `AGENTS.md`, a small `CLAUDE.md`
 adapter that imports it, and the packs the project needs:
@@ -81,7 +82,7 @@ heavier stages only when the task calls for them:
 | Stage | What handles it | What it enforces |
 |---|---|---|
 | **0. Repo setup & standing guardrails** | `install.sh` → `AGENTS.md` + `core.md` + `packs/` | Repo-owned linters, typecheckers, and tests hold mechanical rules; `core.md` and chosen packs hold engineering judgment across every session and subagent. |
-| **1. Clarify & design** | `grill-design` + `research-swarm` + `independent-reviewer.md` (Mode 1) + `show-me` | Starts from live code and raw inputs before asking, fans out read-only parallel research swarms when broad discovery could reshape the approach, settles open choices and operating assumptions, builds interactive architecture/dependency maps and zero-context plain-language HTML briefings with proactive caveats for major decisions, writes a 1-page `docs/design.md` (plus `docs/decisions/` for one-way doors and optional folder-local invariant notes for high-stakes modules), and runs blind design and frame review on big bets. |
+| **1. Clarify & design** | `grill-design` + `research-swarm` + `independent-reviewer.md` (Mode 1) + `show-me` | Ground in live code and raw inputs, fan out read-only discovery when broad options matter, settle choices and assumptions with visual maps or plain-language briefings, capture 1-page `docs/design.md` (plus ADRs and local invariant notes when earned), and run blind design review on big bets. |
 | **2. Build & refactor** | `swengstack` + `deepen-architecture` + `orchestrate-work` + `research-swarm` | Scales depth by risk: direct path for small fixes, vertical slice + four checks for features, read-only swarms or isolated prototype bake-offs for hard seams, contract-locked disjoint parallel slices (never large write-swarms over coupled code), pinned behavior-preserving refactor loop for cleanups, and clean handoffs and pauses for long runs. |
 | **3. Debug & measure** | `diagnose-bug` + `benchmark-check` | Fast failing repro first (keeping failing state intact) and bottleneck, tail-latency, and repeatability checks before claiming speedups. |
 | **4. Verify & stress-test** | `independent-reviewer.md` (Mode 2) + `stress-test` + `verify-app` | Read-only non-author code review (checking code and specs or invariant notes against each other, deleted or weakened safeguards, whole-loop fit, and full lifecycles), runnable downstream blast-radius proofs and isolated adversarial breaking, plus scripted end-to-end app proof. |

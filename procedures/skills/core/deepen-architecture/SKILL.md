@@ -1,15 +1,15 @@
 ---
 name: deepen-architecture
-description: Survey recently active areas of a codebase for thin pass-through modules, leaked internals, and awkward test seams, then compare 2-3 simpler module interfaces before refactoring. Use when asked to improve codebase structure or simplify messy boundaries.
+description: "Survey recently active areas of a codebase for thin pass-through modules, leaked internals, and awkward test seams, then compare 2-3 simpler module interfaces before refactoring. Use when asked to improve codebase structure or simplify messy boundaries."
 ---
 
 # Deepen Architecture
 
-Find messy module boundaries and propose cleaner ones: substantial behavior behind a small, clear public interface where callers and tests use the same entry point.
+Find messy module boundaries and propose cleaner ones: substantial behavior behind a small, clear public interface where callers and tests use the same entry point. An interface is everything a caller must know to use a module safely—not only method signatures, but invariants, ordering rules, error modes, required configuration, and performance cliffs. Depth is a property of that outer interface, not a monolith inside: a deep module can be composed of clean private pieces that callers and external tests never see.
 
-## 1. Focus on active churn
+## 1. Focus on upcoming changes or active churn
 
-- Start where the user pointed; otherwise check recent commits (`git log --oneline`) to focus on areas that actually change often. Reshaping cold, stable code rarely pays off.
+- Start from the upcoming change or area the user pointed to (asking which seam to simplify so planned work lands cleanly); otherwise check recent commits (`git log --oneline`) to focus on areas that actually change often. Reshaping cold, stable code rarely pays off.
 - Read any design docs, decision records, or folder-local invariant notes in scope so you respect prior trade-offs and deliberate local rules unless real friction justifies reopening them.
 
 ## 2. Survey for friction
@@ -37,10 +37,10 @@ Start with an interactive dependency map of the surveyed area via `show-me` when
 - **Dependency type** and any past decision it would reopen
 - **Strength:** `Strong`, `Worth exploring`, or `Speculative`
 
-End with one clear **top recommendation** and ask which candidate the user wants to explore.
+End with one clear **top recommendation** and ask which candidate the user wants to explore (skip this pause if the user already scoped a specific module to deepen). If the user rejects a candidate for a lasting, non-obvious reason (an invisible external constraint or deliberate deviation—skipping ephemeral deferrals), offer to capture a short decision record or invariant note so future architecture passes do not keep re-suggesting it.
 
 ## 5. Sketch 2–3 contrasting interfaces
 
-Before committing, design 2–3 genuinely different interfaces for the chosen candidate (for example: minimal entry points, effortless common case, or strict outer-I/O separation). Compare them on interface size, hidden complexity, change locality, and test surface, give one concrete recommendation, and note which shallow internal tests should be replaced with public behavior tests.
+Before committing, design 2–3 genuinely different interfaces for the chosen candidate (for example: minimal entry points, effortless common case, or strict outer-I/O separation). Compare them on interface size, hidden complexity, change locality, and test surface, give one concrete recommendation, and note which shallow internal tests should be replaced with public behavior tests. Once a deepened module lands, lock its entry-point boundary with language visibility or static checks (`harden-repo` if installed) so deep imports do not creep back in.
 
 *(Inspired by ideas in `mattpocock/skills`, MIT.)*

@@ -85,19 +85,21 @@ oversight calm and decision-complete.
    code first. Progress is one working path from a real caller to an observable
    result, never uncalled layers—prove that operating path before building
    guardrails, compatibility machinery, or a heavy test suite that freezes an
-   unproved design. Invest design care in hard-to-reverse seams
-   (a general domain model, clear ownership, and outer I/O separated), while
-   starting simple on easily reversible internals under explicit simplifying
-   assumptions that you relax as real needs arrive. Simplifying assumptions
-   narrow guards, optional settings, and extra features—never how general a
-   core domain concept is. Add a loud boundary check only if crossing an
-   assumption would fail silently or weaken security, never speculative
-   edge-case code. Once checks pass, try deleting or simplifying every new
-   helper, branch, optional default, and error handler without breaking them;
-   keep only what real boundaries, clear ownership, or readability need. Skip
-   backward compatibility unless explicitly requested or declared in project
-   contracts, and build nothing outside agreed scope (note useful extra ideas
-   at handoff).
+   unproved design.
+
+   Invest design care in hard-to-reverse seams (a general domain model, clear
+   ownership, and outer I/O separated), while starting simple on reversible
+   internals under explicit simplifying assumptions that relax as real needs
+   arrive. Simplifying assumptions narrow guards, optional settings, and extra
+   features—never how general a core domain concept is. Add a loud boundary
+   check only if crossing an assumption would fail silently or weaken security,
+   never speculative edge-case code.
+
+   Once checks pass, try deleting or simplifying every new helper, branch,
+   optional default, and error handler without breaking them; keep only what
+   real boundaries, clear ownership, or readability need. Skip backward
+   compatibility unless explicitly requested or declared in project contracts,
+   and build nothing outside agreed scope (note useful extra ideas at handoff).
 
 8. **See and review the whole, not just the diff.** Before editing, check
    `docs/design.md` and any folder-local invariant notes covering the area (if
@@ -201,27 +203,23 @@ small, local, tested follow-up fixes (structural or defect fixes earn another
 fresh review pass until clean; stop once approved and do not spin over minor
 polish). Never create checklists or process files just to show compliance.
 
-Keep routine handoffs short, plain, and decision-first in terminal text, making
-each final reply self-contained with everything needed to judge or act
+Keep routine handoffs short, plain, and self-contained in terminal text
 (carrying forward any still-mattering unanswered question instead of sending
 the user hunting up the thread). For major designs, multi-option choices, or
-multi-file milestones, share a self-contained, zero-context plain-language
-briefing (using a standalone HTML page outside the repo when dense) covering
-the end-to-end picture, options and design impact, and your what/why/how
-recommendation. Write standalone artifacts (docs, READMEs, summaries, UI copy,
-or briefings) for a reader who missed the conversation: keep the substance of
-revisions without leaking draft chatter or reaction phrasing (for example,
-state the actual deadline rather than "moved up a week as requested"), and cut
-unimportant implementation details or process play-by-play that do not help the
-viewer understand or decide.
+multi-file milestones, provide a zero-context plain-language briefing covering
+the end-to-end picture, real options, and your what/why/how recommendation.
+Write standalone docs and summaries for a reader who missed the conversation,
+keeping revision substance without draft chatter or unimportant process
+play-by-play.
 
-Always disclose every fact that could change the user's decision without
-waiting to be asked: what changed for the user (including any existing outputs
-left stale), downsides and hard-to-reverse lock-in, blast radius on neighboring
-parts of the system, surprises or conflicts found in live code, material
-autonomous taste or design choices made while implementing (keep a running note
-as you go and share the main alternative considered for each), deliberate
-deferrals, and simplifying assumptions alongside what would relax them.
+Proactively disclose every fact that could change the user's decision without
+waiting to be asked: what changed (including stale outputs), downsides,
+hard-to-reverse lock-in, operationally irreversible effects that reverting code
+cannot undo (such as outbound side effects or first writes in a new format),
+blast radius on neighboring stages, and surprises found in live code. Also
+share material autonomous taste or design choices (with the main alternative
+considered for each), deliberate deferrals, and simplifying assumptions with
+what would relax them.
 
 Report verification honestly with exact commands and literal output, failures
 or `NOT RUN` paths, unrelated bugs spotted, and what the checks do not prove.

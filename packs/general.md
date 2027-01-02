@@ -9,22 +9,23 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
 
 ## Architecture and design
 
-- **G30 Model data, invariants, and state transitions first.** Define core
-  domain records, invariants, and multi-step lifecycles as explicit state
-  machines (valid states, legal transitions, terminal states, and allowed
-  triggers) before writing control flow. Trace dominant access patterns
-  (reads, writes, lookups, iteration, serialization) and pick data structures
-  that eliminate special cases—when branches tangle, revisit the
-  representation first. Resolve explicit and implied cross-entity facts once
-  at the read boundary into one compiled read model and hand explicit state
-  forward; never discard known discriminants into `None` or raw strings, and
-  never infer workflow progress from side effects (such as file existence or
-  missing-object exceptions). Enforce uniqueness, referential integrity, and
-  legal transitions at the storage boundary (constraints, conditional or
-  versioned updates) rather than only in memory under concurrency. Keep
-  source-of-truth state separate from caches or derived views with one owner
-  for refreshing and invalidating each; never treat a cache or derived view as
-  a source of truth.
+- **G30 Model data, invariants, and state transitions first.**
+  - Define core domain records, invariants, and multi-step lifecycles as
+    explicit state machines (valid states, legal transitions, terminal states,
+    allowed triggers) before writing control flow. Trace dominant access
+    patterns (reads, writes, lookups, iteration, serialization) and pick data
+    structures that eliminate special cases—when branches tangle, revisit the
+    representation first.
+  - Resolve explicit and implied cross-entity facts once at the read boundary
+    into one compiled read model and hand explicit state forward; never discard
+    known discriminants into `None` or raw strings, and never infer workflow
+    progress from side effects (such as file existence or missing-object
+    exceptions). Enforce uniqueness, referential integrity, and legal
+    transitions at the storage boundary (constraints, conditional or versioned
+    updates) rather than only in memory under concurrency. Keep
+    source-of-truth state separate from caches or derived views with one owner
+    for refreshing and invalidating each; never treat a cache or derived view
+    as a source of truth.
 - **G13 Design deep modules and earn every abstraction.**
   - Hide real behavior behind a small, hard-to-misuse interface where callers
     and tests share one entry point; never expose internals just for tests.
@@ -50,16 +51,17 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     faking judgment with brittle heuristics or stuffing deterministic plumbing
     into prompts.
 - **G25 Dependencies point from consumer to owner.** Keep module imports
-  acyclic; core modules never import concrete adapters, pure domain types never
-  live inside adapter-wiring modules (so core code does not transitively pull
-  in database or SDK drivers), and libraries never import entry-point scripts.
-  Keep orchestration, I/O, and storage or third-party SDK types in the outer
-  layer, translating them into domain types at the boundary. Never piggyback an
-  unrelated job onto an existing handle or module just because callers already
-  hold it. Fix import cycles by fixing ownership—never by hiding them behind
-  local or lazy imports, type-only imports, string annotations, or mediating
-  registries (lazy imports at CLI subcommands or optional-dependency boundaries
-  are fine).
+  acyclic; prefer small, focused module entry points over catch-all re-export
+  barrels that couple unrelated callers and invite cycles. Core modules never
+  import concrete adapters, pure domain types never live inside adapter-wiring
+  modules (so core code does not transitively pull in database or SDK drivers),
+  and libraries never import entry-point scripts. Keep orchestration, I/O, and
+  storage or third-party SDK types in the outer layer, translating them into
+  domain types at the boundary. Never piggyback an unrelated job onto an
+  existing handle or module just because callers already hold it. Fix import
+  cycles by fixing ownership—never by hiding them behind local or lazy imports,
+  type-only imports, string annotations, or mediating registries (lazy imports
+  at CLI subcommands or optional-dependency boundaries are fine).
 - **G10 Wire dependencies in one place.** Build the object graph once, in
   dependency order, at startup. Pass required collaborators as required
   constructor parameters; keep constructors free of I/O and side effects; avoid
@@ -86,20 +88,22 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   real use case, otherwise keep a named constant beside what it governs.
   *Why:* eight toggles created 256 mostly untested modes.
 - **G15 Skip backward compatibility by default; evolve declared contracts
-  safely.** Default to a clean break (`core.md` Rule 7): migrate all call sites,
-  regenerate internal artifacts, and delete old signatures, aliases, and
-  fallbacks (ask if live external consumers are uncertain). Never expose
-  internal code symbol names directly as persisted or external contracts so
-  internal refactors stay free, and during module rewrites classify every
-  legacy mechanism as *Needed*, *Dropped*, or *Moved* instead of porting dead
-  workarounds. Add compatibility only when requested or declared in `AGENTS.md`
-  or project specs (public API, wire format, or rolling `N`/`N-1` database).
-  For declared live contracts, use expand–contract: add the new form keeping
-  `N` to `N-1` rollback safe, separate non-locking schema changes from chunked,
-  idempotent, resumable backfills, and remove old paths once zero old readers
-  remain. Keep a lasting branch only for a declared deprecation policy, live
-  wire or persisted contract, named in-flight experiment, or unpinnable
-  third-party version gap—and cite that reason at the site.
+  safely.**
+  - Default to a clean break (`core.md` Rule 7): migrate all call sites,
+    regenerate internal artifacts, and delete old signatures, aliases, and
+    fallbacks (ask if live external consumers are uncertain). Never expose
+    internal code symbol names directly as persisted or external contracts so
+    internal refactors stay free, and during module rewrites classify every
+    legacy mechanism as *Needed*, *Dropped*, or *Moved* instead of porting dead
+    workarounds.
+  - Add compatibility only when requested or declared in `AGENTS.md` or project
+    specs (public API, wire format, or rolling `N`/`N-1` database). For
+    declared live contracts, use expand–contract: add the new form keeping `N`
+    to `N-1` rollback safe, separate non-locking schema changes from chunked,
+    idempotent, resumable backfills, and remove old paths once zero old readers
+    remain. Keep a lasting branch only for a declared deprecation policy, live
+    wire or persisted contract, named in-flight experiment, or unpinnable
+    third-party version gap—and cite that reason at the site.
 
 ## Before changing code
 
@@ -109,15 +113,14 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     or algorithmic claims need derivation. Treat old or external code as
     behavioral evidence, not a template—never copy its workarounds or patches.
     On fast-moving external models, tools, and APIs, verify current official
-    releases and docs rather than trusting months-old summaries or memory.
-  - Before drawing a conclusion from a search of code, logs, data, or the web,
+    releases and docs rather than trusting months-old summaries or memory;
+    never cite an external URL, issue, or documentation reference you have not
+    actually opened and verified.
+  - Before drawing conclusions from a search of code, logs, data, or the web,
     ask whether the opposite answer could have turned up in that query:
-    separate hard constraints from your hypothesis, enumerate the relevant
-    population neutrally before measuring or attributing causes (keeping
-    unclassified remainders visible), inspect delegates' actual queries,
-    rebuild biased samples neutrally instead of searching for the opposite
-    guess, and disclose coverage gaps (a ranked search page cannot establish
-    frequency, percentiles, or absence).
+    enumerate the relevant population neutrally before attributing causes
+    (keeping unclassified remainders visible), rebuild biased samples rather
+    than searching for the opposite guess, and disclose coverage gaps.
   - Performance claims need a profiled bottleneck (never guessed from code),
     repeated runs on realistic workloads with errors counted, and proof the
     work ran inside the timed region; cut unnecessary work before
@@ -133,33 +136,32 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   and shutdown paths. A label like "runs once per step" is a claim to verify,
   not a fact. *Why:* pre-exploration plans target non-existent bugs, and
   unchecked labels disagree with execution.
-- **G3 Reason wide, edit narrow.** Before editing, check `docs/design.md` (if
-  present), any folder-local invariant notes covering the area, the ownership
-  map, and the real import and call graph (including scripts, tests, and
-  dynamic dispatch) to trace how the change interacts with upstream inputs,
-  downstream consumers, shared state, and feedback loops. Keep edits scoped to
-  the current task, surface downstream ripples rather than silently widening
-  scope, and update `docs/design.md`, the ownership map, or folder-local
-  invariant notes (with owner sign-off when stated intent changes) whenever
-  boundaries, stage interactions, or deliberate rules change.
+- **G3 Reason wide, edit narrow.** Before editing (`core.md` Rule 8), check the
+  ownership map and the real import and call graph (including scripts, tests,
+  and dynamic dispatch) alongside design docs and covering invariant notes.
+  Keep edits scoped to the current task, surface downstream ripples rather than
+  silently widening scope, and update `docs/design.md`, the ownership map, or
+  folder-local invariant notes (with owner sign-off when stated intent changes)
+  whenever boundaries, stage interactions, or deliberate rules change.
 
 ## Boundaries, errors, and security
 
-- **G4 The guard test.** Following `core.md` Rule 4, ask of every branch,
-  default, and error handler: (1) can the invalid state be made impossible?
-  (2) can a real caller or producer emit it? (3) does omitting it cause silent
-  harm or misattribute blame (such as reporting a user-fixable problem as a
-  system bug), or combine repeated checks at one boundary? A constructed
-  synthetic probe proves only how code reacts—never that the real workflow
-  produces that input. Fix ownership first; drop checks for states earlier
-  code, real callers, or stated assumptions (`core.md` Rule 7) rule out;
-  otherwise check once at the boundary and fail loud (naming the assumption
-  when a real input crosses one). Skip defensive type-sniffing (`hasattr`,
-  `getattr`, `isinstance` guessing) and normalization layers on typed inputs
-  (handling every variant of a known union or enum per G12 is expected).
-  Reserve error handlers for real runtime, I/O, or parser failures (like file
-  races)—never optional fields, expected workflow states, or normal control
-  flow. *Why:* guards were the cheapest local move and spread everywhere.
+- **G4 The guard test.**
+  - Following `core.md` Rule 4, ask of every branch, default, and error
+    handler: (1) can the invalid state be made impossible? (2) can a real
+    caller or producer emit it? (3) does omitting it cause silent harm or
+    misattribute blame (such as reporting a user-fixable problem as a system
+    bug), or combine repeated checks at one boundary? A synthetic probe proves
+    only how code reacts—never that the real workflow produces that input.
+  - Fix ownership first; drop checks for states earlier code, real callers, or
+    stated assumptions (`core.md` Rule 7) rule out; otherwise check once at the
+    boundary and fail loud (naming the assumption when a real input crosses
+    one). Skip defensive type-sniffing (`hasattr`, `getattr`, `isinstance`
+    guessing) and normalization layers on typed inputs (handling every variant
+    of a known union or enum per G12 is expected). Reserve error handlers for
+    real runtime, I/O, or parser failures (like file races)—never optional
+    fields, expected workflow states, or normal control flow. *Why:* guards
+    were the cheapest local move and spread everywhere.
 - **G5 Validate once at entry, including combinations.** Do not let loose
   config or file parsers guess domain types—parse strictly and coerce from one
   canonical table. Validate inputs, coupled fields, and setting combinations
@@ -175,25 +177,27 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
   runtime contracts—never debug-only assertions stripped by flags (Python
   `assert` under `-O`, C `NDEBUG`). Enforce statically (`ruff` `S101`) and test
   error paths directly.
-- **G7 Fail loud, classify errors, and preserve context.** Separate expected
-  boundary failures (invalid input, not found, conflict, transient timeout or
-  rate limit, cancellation) from programmer bugs, translating raw database or
-  SDK errors at the boundary when callers act on them or raw errors would hide
-  or misattribute the cause (do not catch and re-wrap errors that already fail
-  loudly with path and cause). Never substitute a default for a failed external
-  call (returning 0 on an outage looks like a real zero) or swallow errors by
-  logging and continuing. Never treat a permission, access, or transient probe
-  error (`EPERM`, `EACCES`, `EBUSY`, timeouts, `5xx`) as proof that a process,
-  file, or lock is absent or safe to reclaim—only an explicit negative
-  confirmation (`ENOENT`, `ESRCH`, `404`) proves absence, and ambiguous probe
-  failures must fail closed. Describe the observed failure state (such as
-  `"session 'abc' not found"` rather than only `"session must exist"`), chain
-  the original cause with the failing operation, key, and captured subprocess
-  `stderr` rather than only an exit code (redacting secrets), and suggest a
-  fix only when the error uniquely settles the cause and the fix sits within
-  the reader's authority. Retry only classified transient failures at one
-  owning layer within the propagated deadline, using bounded exponential
-  backoff with jitter (honoring `Retry-After`) and a clear terminal failure.
+- **G7 Fail loud, classify errors, and preserve context.**
+  - Separate expected boundary failures (invalid input, not found, conflict,
+    transient timeout or rate limit, cancellation) from programmer bugs,
+    translating raw database or SDK errors at the boundary when callers act on
+    them or raw errors would hide the cause (do not re-wrap errors that already
+    fail loudly with path and cause). Never substitute a default for a failed
+    external call (returning 0 on an outage looks like a real zero) or swallow
+    errors by logging and continuing.
+  - Never treat a permission, access, or transient probe error (`EPERM`,
+    `EACCES`, `EBUSY`, timeouts, `5xx`) as proof that a process, file, or lock
+    is absent or safe to reclaim—only an explicit negative confirmation
+    (`ENOENT`, `ESRCH`, `404`) proves absence, and ambiguous probes must fail
+    closed.
+  - Describe the observed failure state (such as `"session 'abc' not found"`
+    rather than only `"session must exist"`), chain the original cause with the
+    failing operation, key, and captured subprocess `stderr` rather than only
+    an exit code (redacting secrets), and suggest a fix only when the error
+    uniquely settles the cause and the fix sits within the reader's authority.
+    Retry only classified transient failures at one owning layer within the
+    propagated deadline, using bounded exponential backoff with jitter
+    (honoring `Retry-After`) and a clear terminal failure.
 - **G26 Keep public interfaces narrow and enforce security in code.**
   - Separate public surfaces from internals; pass extensions, callers, or tools
     only the data and capabilities they need. Bind caller or tenant identity
@@ -217,39 +221,34 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     declared fields into a typed record.
   - Enforce in code any rule whose breach risks money, another user's data,
     irreversible actions, or unbounded spend—prompts are requests, not
-    safeguards.
-  - In CI, never execute untrusted code (or load its hooks, plugins, tool
-    configs, or tool servers) in secret-bearing jobs or privileged
-    target-branch triggers: run tests without secrets, and run checker tooling
-    from the trusted base commit. When an AI checker inspects untrusted code
-    (such as a pull request), treat the files strictly as read-only data:
-    remove write, shell, and unneeded network tools (never rely on shell
-    allow-lists), confine reads to the checkout with symlinks resolved, and
-    pair with an OS sandbox for defense in depth. Hold any unavoidable checker
-    credential outside the agent's readable environment and filesystem,
-    restrict egress to required endpoints, and treat checker output as
-    untrusted data in outer steps. Because prompt injection in reviewed code
-    can still cause a wrong verdict, automated AI checks supplement human
-    review rather than replacing it.
+    safeguards. Never let an agent-writable note, plan, or memory file override
+    constraints or grant execution permissions to the agent it governs.
+  - In CI, never execute untrusted code (or load its hooks, plugins, or tool
+    configs) in secret-bearing jobs or privileged triggers: run tests without
+    secrets and run checkers from the trusted base commit. Isolate AI checkers
+    on untrusted code by removing write, shell, and unneeded network tools plus
+    OS sandboxing (never relying on shell allow-lists), keeping credentials out
+    of agent env/files, and treating checker output as untrusted data; because
+    prompt injection can still skew verdicts, AI checks supplement human review.
 
 ## State, types, scale, and concurrency
 
-- **G8 Types carry domain meaning.** Use enums and dataclasses for routes,
-  phases, and modes—not multiple booleans kept in sync, sentinels, or
-  truthiness on non-booleans. Put units in names or types (`_ms`, `_bytes`),
-  specify UTF-8 at text and byte boundaries, use exact integer or decimal types
-  for money and discrete counts, and reject non-finite (`NaN` or `Inf`) or
-  silently coerced/rounded out-of-set values at type boundaries (checking type
-  and operator parity across every target engine). Never bring external data in
-  as `Any`/`any` or silence type errors with unchecked casts, inline
-  type-ignore suppressions, or unverified type guards that fail to check what
-  they claim—narrow through real parsing or fix the underlying type. Pass
-  related values across a boundary as one named record using keyword arguments
-  (not positional args, parallel `zip` lists, or untyped dicts or `**kwargs`),
-  and return one consistent shape (never `result | error_str`). Merge records
-  per key without letting missing markers (`None`, `NaN`, `"unknown"`, empty
-  containers) overwrite real values. *Why:* one audit counted ~455 truthiness
-  sites masking missing and invalid states.
+- **G8 Types carry domain meaning.**
+  - Use enums and dataclasses for routes, phases, and modes—not multiple
+    booleans kept in sync, sentinels, or truthiness on non-booleans. Put units
+    in names or types (`_ms`, `_bytes`), specify UTF-8 at text/byte boundaries,
+    use exact integer or decimal types for money and discrete counts, and
+    reject non-finite (`NaN`/`Inf`) or silently coerced/rounded out-of-set
+    values at boundaries (checking parity across target engines).
+  - Never bring external data in as `Any`/`any` or silence type errors with
+    unchecked casts, inline type-ignore suppressions, or unverified type
+    guards—narrow through real parsing or fix the underlying type. Pass related
+    values across a boundary as one named record using keyword arguments (not
+    positional args, parallel `zip` lists, or untyped dicts/`**kwargs`), return
+    one consistent shape (never `result | error_str`), and merge records per
+    key without letting missing markers (`None`, `NaN`, `"unknown"`, empty
+    containers) overwrite real values. *Why:* one audit counted ~455 truthiness
+    sites masking missing and invalid states.
 - **G9 Data flows through arguments and returns.** Avoid temporary fields
   stashed on `self` across methods or hooks (use a one-step context object if
   needed) and avoid order-dependent middleware or event chains mutating shared
@@ -323,11 +322,14 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     persisted in-flight records, recover orphaned locks safely (verifying
     liveness and ownership per G7), route recovery through the same canonical
     records and completion transitions as normal execution, and terminate or
-    converge live workers whose canonical state changed or terminated. Suppress
-    no-op writes to watched state so file-watched or event-driven loops cannot
-    hot-loop, and isolate control, health, and recovery paths from worker
-    backpressure or circuit breakers so worker failures cannot lock out
-    recovery.
+    converge live workers whose canonical state changed or terminated.
+  - Guard event-driven and automated loops against runaway feedback: suppress
+    no-op writes to watched state so loops cannot hot-loop, deduplicate
+    concurrent event-triggered runs and recurring alerts by work or problem
+    key, isolate control, health, and recovery paths from worker backpressure
+    or circuit breakers so worker failures cannot lock out recovery, and ensure
+    automated failure-recovery handlers escalate to a human rather than
+    re-triggering themselves or modifying pipeline rules unreviewed.
 - **G28 Own randomness and time, and isolate runs.** Inject RNGs and clocks
   rather than reading global randomness or wall-clock time; use a monotonic
   clock for in-process durations, timeouts, and rate limits, and UTC wall time
@@ -339,25 +341,25 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
 
 ## Tests
 
-- **G17 Every test should know what bug would make it fail.** Test real
-  contracts, boundaries, and failure modes—pairing happy-path tests with
-  invalid-input refusal checks rather than tests echoing code, huge tables of
-  unrealistic edge cases that block refactors, post-change snapshots proving
-  only themselves, or test fallbacks (`try new else old`) that pass when a
-  feature is missing. During generalizing rewrites, do not freeze unverified
-  legacy outputs verbatim as golden specs; verify against pre-written
-  functional expectations and check determinism across two runs of the new
-  code. Fail loud on vacuous-zero checks (zero rows checked or zero traces
-  collected). Use the strongest independent check—a formula or spec, a property
-  (order invariance, round-trip, differential comparison), or defining
-  invariants—and test small finite domains exhaustively. For complex state
-  machines, concurrency, retries, or persistence, verify invariants over
-  generated inputs and interleaved transitions (property or stateful tests, or
-  model checking), reproducing any abstract counterexample in real code. On
-  concurrent code, run the language's race detector or concurrency sanitizer,
-  assert zero leaked background tasks, threads, or handles after teardown, and
-  write bounded-timeout deadlock and cancellation regression tests using
-  deterministic synchronization rather than sleeps.
+- **G17 Every test should know what bug would make it fail.**
+  - Test real contracts, boundaries, and failure modes—pairing happy-path tests
+    with invalid-input refusal checks rather than tests echoing code, huge
+    tables of unrealistic edge cases that block refactors, post-change
+    snapshots proving only themselves, or test fallbacks (`try new else old`)
+    that pass when a feature is missing. During generalizing rewrites, verify
+    against pre-written functional expectations and check determinism across
+    two runs instead of freezing unverified legacy outputs verbatim. Fail loud
+    on vacuous-zero checks (zero rows checked or zero traces collected).
+  - Use the strongest independent check—a formula or spec, a property (order
+    invariance, round-trip, differential comparison), or defining invariants—
+    and test small finite domains exhaustively. For complex state machines,
+    concurrency, retries, or persistence, verify invariants over generated
+    inputs and interleaved transitions (property or stateful tests, or model
+    checking), reproducing any abstract counterexample in real code. On
+    concurrent code, run the language's race detector or sanitizer, assert zero
+    leaked tasks, threads, or handles after teardown, and write bounded-timeout
+    deadlock and cancellation regression tests using deterministic
+    synchronization rather than sleeps.
 - **G18 Mock only at true boundaries and inject faults deterministically.**
   Mock only remote or third-party boundaries, time, or randomness—never owned
   internal collaborators (test local files and databases directly per G13).
@@ -415,47 +417,54 @@ onto code that does not need them. Check `AGENTS.md` for declared contracts
     history; stale comments are defects. State non-obvious math locally
     (equation, symbols, shapes, signs, units, update direction).
   - Keep one owning durable doc per topic, citing module or function names
-    rather than `file:line` numbers that rot. For high-stakes areas with
-    semantic, negative, or business-rationale invariants that types, linters,
-    and tests cannot express cleanly ("no external error leaks internal IDs",
-    "rounding always favors the customer because finance requires it"), keep a
-    short, folder-local invariant note beside the code it governs—strictly
-    scoped to that folder, stating only falsifiable claims checkable by reading
-    code plus a one-line *why*, and never duplicating what deterministic checks
-    already enforce. Treat code as truth for behavior and the invariant note as
-    truth for stated intent: never silently weaken or rewrite an invariant note
-    to pass a check.
+    rather than `file:line` numbers that rot. Keep live docs (`README`,
+    architecture overviews, invariant notes) present-tense and synced with
+    code, while dating point-in-time historical records (decision records,
+    postmortems, research notes), anchoring their code or external claims to
+    commits or versions instead of bare `"currently"`, and marking superseded
+    entries rather than silently rewriting history.
+  - For high-stakes areas with semantic, negative, or business-rationale
+    invariants that types, linters, and tests cannot express cleanly ("no
+    external error leaks internal IDs", "rounding always favors the customer
+    because finance requires it"), keep a short, folder-local invariant note
+    beside the code it governs—strictly scoped to that folder, stating only
+    falsifiable claims checkable by reading code plus a one-line *why*, and
+    never duplicating what deterministic checks already enforce. Treat code as
+    truth for behavior and the invariant note as truth for stated intent: never
+    silently weaken or rewrite an invariant note to pass a check.
   - User- and model-facing text (CLI output, docs, READMEs, UI copy, prompts)
     explains what happened, where, and what comes next in plain words, uses
     concrete actors as subjects and real actions as verbs without filler
     written for effect (no puffery, hollow padding, `"not X, but Y"` slogans,
     or decorative formatting—and prefer plain prose over bullet walls in
-    narrative writing), stays synced with code, stands alone without chat or
-    draft history, and is verified on the real rendered surface where readers
-    actually see it (not only headless logs).
-  - Treat AI prompts and skills like behavioral code: put all trigger
-    conditions in always-loaded skill or tool metadata while keeping detailed
-    procedures and scripts loaded on demand. Lead with the goal, missing domain
-    context, and plain actions where acted on (never rule-number pointers,
-    rigid step recipes where a goal suffices, or generic advice models already
-    know), keep each limit's scope, reason, and exception in the same sentence,
-    delete stale cautions once their reason expires, and keep one decider per
-    model behavior (never stack a discretionary filter on top of an explicit
-    trigger). Never ask users for data the system already holds, avoid relying
-    on one tool's internal files or private memory, and test changed skills in
-    a clean-room session outside the repo with a realistic prompt that does not
-    name the skill.
+    narrative writing), stays synced with code (checking public examples and
+    API coverage in CI rather than by memory where stakes warrant), stands
+    alone without chat or draft history, and is verified on the real rendered
+    surface where readers actually see it (not only headless logs).
+  - Treat AI prompts and skills like behavioral code: lead with the goal,
+    missing domain context, and checkable completion criteria rather than
+    cached live environment lookups or rigid step recipes. Keep trigger
+    conditions in metadata, keep mandatory behavior self-contained (explicitly
+    distinguishing skill-folder paths from workspace paths when a skill reads
+    both), pair hard prohibitions with positive targets and one decider per
+    behavior, and never rely on one tool's private memory or ask for data the
+    system already holds. Test changed reusable skills in a fresh session
+    outside the authoring repo with a prompt that does not name them (and
+    project-local skills in a fresh session inside their target repo).
 - **G23 Persist results incrementally for long-running jobs.** Save completed
   work beside its config so interrupted batch, simulation, or experiment runs
   keep their progress.
 - **G24 Keep secrets out of repositories and transcripts.** Keep environment
   files outside the repository and never read secret files (such as `.env`)
   into agent context—check variable names only and let the program load them.
-  Back secret-file denies in your coding tool's permission or sandbox settings
-  (avoid repo-wide ignore patterns that also blind developer agents to real
-  source files), isolate child environments with explicit allow-lists, scrub
-  parent-injected secrets from captured child output (`stderr`, logs, reports),
-  and rotate anything that leaks.
+  Collect human-only credentials out of band (via native login flows, secret
+  managers, or—for multi-step or repeatable setup—a small resumable local
+  script with hidden input and confirmation gates before irreversible actions),
+  never through chat transcripts. Back secret-file denies in your coding tool's
+  permission or sandbox settings (avoid repo-wide ignore patterns that also
+  blind developer agents to real source files), isolate child environments with
+  explicit allow-lists, scrub parent-injected secrets from captured child
+  output (`stderr`, logs, reports), and rotate anything that leaks.
 - **G29 Automate non-trivial repetitive work with a small script.** For bulk
   edits, migrations, or multi-file checks, do the first unit by hand to surface
   real edge cases, then write the smallest deterministic, rerunnable script for

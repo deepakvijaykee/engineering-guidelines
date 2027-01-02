@@ -1,5 +1,6 @@
 """Installer and repository sanity checks for engineering-guidelines."""
 import glob
+import json
 import os
 import re
 import stat
@@ -36,6 +37,39 @@ def _skills() -> list[str]:
     return sorted(tiered["core"] + tiered["auxiliary"])
 
 
+def _parse_skill_frontmatter(text: str, label: str) -> dict[str, str]:
+    m = re.match(r"^---\n(.*?)\n---\n\n# .+\n", text, re.S)
+    if not m:
+        raise ValueError(f"{label}: missing valid YAML frontmatter and title heading")
+    data: dict[str, str] = {}
+    for line in m.group(1).splitlines():
+        kv = re.match(r"^([a-z0-9_-]+):[ \t]+(.+)$", line)
+        if not kv:
+            raise ValueError(f"{label}: unsupported frontmatter line {line!r}")
+        key, raw_val = kv.group(1), kv.group(2)
+        if key in data:
+            raise ValueError(f"{label}: duplicate frontmatter key {key!r}")
+        if key == "name":
+            if not re.fullmatch(r"[a-z0-9-]+", raw_val):
+                raise ValueError(f"{label}: invalid skill name {raw_val!r}")
+            data[key] = raw_val
+        elif key == "description":
+            if not (len(raw_val) >= 2 and raw_val.startswith('"') and raw_val.endswith('"')):
+                raise ValueError(f"{label}: description must be a double-quoted JSON/YAML string")
+            try:
+                val = json.loads(raw_val)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{label}: invalid quoted description: {exc}") from exc
+            if not val.strip():
+                raise ValueError(f"{label}: empty description")
+            data[key] = val
+        else:
+            raise ValueError(f"{label}: unexpected frontmatter key {key!r}")
+    if set(data) != {"name", "description"}:
+        raise ValueError(f"{label}: expected keys name and description, got {sorted(data)}")
+    return data
+
+
 class RepoSanityTests(unittest.TestCase):
     def test_rule_ids(self):
         core_text = _read("core.md")
@@ -63,7 +97,8 @@ class RepoSanityTests(unittest.TestCase):
             for skill in names:
                 rel = f"procedures/skills/{tier}/{skill}/SKILL.md"
                 text = _read(rel)
-                self.assertRegex(text, rf"^---\nname: {re.escape(skill)}\ndescription: .+\n---\n\n# .+\n", rel)
+                fm = _parse_skill_frontmatter(text, rel)
+                self.assertEqual(fm["name"], skill, rel)
                 self.assertIsNone(re.search(r"\b[GLRE]\d+\b|packs/|process/", text), f"{rel} cites repo internals")
 
         reviewer_rel = "procedures/agents/independent-reviewer.md"
@@ -88,6 +123,33 @@ class RepoSanityTests(unittest.TestCase):
                 cols = [c.strip() for c in line.strip("|").split("|")]
                 found.extend(re.findall(r"`([a-z0-9-]+)`", cols[0]))
             self.assertEqual(sorted(found), expected, heading)
+
+    def test_frontmatter_validator_rejects_broken_yaml(self):
+        good_cases = (
+            '---\nname: demo\ndescription: "Plain description."\n---\n\n# Demo\n',
+            '---\nname: demo\ndescription: "Quoted: colon, # hash, and \\"quotes\\""\n---\n\n# Demo\n',
+        )
+        want_descs = ("Plain description.", 'Quoted: colon, # hash, and "quotes"')
+        for sample, want_desc in zip(good_cases, want_descs):
+            fm = _parse_skill_frontmatter(sample, "good")
+            self.assertEqual(fm["name"], "demo")
+            self.assertEqual(fm["description"], want_desc)
+
+        bad_cases = (
+            '---\nname:demo\ndescription: "Missing space after key"\n---\n\n# Demo\n',
+            "---\nname: demo\ndescription: Unquoted description\n---\n\n# Demo\n",
+            "---\nname: demo\ndescription: Unquoted: colon\n---\n\n# Demo\n",
+            "---\nname: demo\ndescription: 0x10\n---\n\n# Demo\n",
+            "---\nname: demo\ndescription: off\n---\n\n# Demo\n",
+            '---\nname: demo\ndescription: "   "\n---\n\n# Demo\n',
+            '---\nname: demo\ndescription: "dup"\ndescription: "second"\n---\n\n# Demo\n',
+            '---\nname: demo\ndescription: "unterminated\n---\n\n# Demo\n',
+            '---\nname: demo\ndescription: "bad \\x escape"\n---\n\n# Demo\n',
+            '---\nname: demo\ndescription: "ok"\nextra: "nope"\n---\n\n# Demo\n',
+        )
+        for sample in bad_cases:
+            with self.assertRaises(ValueError, msg=sample):
+                _parse_skill_frontmatter(sample, "bad")
 
     def test_ledger_links_and_tool_neutrality(self):
         all_ids = {f"core-{i}" for i in range(1, 11)}
@@ -185,13 +247,26 @@ class InstallerTests(unittest.TestCase):
             for skill in tiered["auxiliary"]:
                 self.assertFalse(os.path.exists(os.path.join(home_core, ".agents/skills", skill)), skill)
 
-            # Verify retired skills are backed up and removed without touching unrelated user skills
+            # Verify owned retired skills are backed up and removed without touching unrelated user skills
             home_retire = os.path.join(tmp, "home-retire")
-            for legacy in ("blast-radius", "interrogate", "custom-user-skill"):
+            legacy_contents = {
+                "blast-radius": "---\nname: blast-radius\n---\n\n# Blast Radius\n\n## Proof ladder\n",
+                "interrogate": "---\nname: interrogate\n---\n\n# Interrogate\n\nSee `blast-radius` and `cursor/plugins`.\n",
+                "custom-user-skill": "# custom-user-skill\n",
+            }
+            for legacy, body in legacy_contents.items():
                 d = os.path.join(home_retire, ".agents/skills", legacy)
                 os.makedirs(d)
                 with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as fh:
-                    fh.write(f"# {legacy}\n")
+                    fh.write(body)
+            # --core omits stress-test so legacy auxiliary skills stay intact
+            core_retire = subprocess.run(
+                [INSTALL, "user", "--core"], env=dict(os.environ, HOME=home_retire), check=True, capture_output=True, text=True
+            )
+            self.assertNotIn("retired", core_retire.stdout)
+            for legacy in ("blast-radius", "interrogate"):
+                self.assertTrue(os.path.isfile(os.path.join(home_retire, ".agents/skills", legacy, "SKILL.md")), legacy)
+
             retire_res = subprocess.run([INSTALL, "user"], env=dict(os.environ, HOME=home_retire), check=True, capture_output=True, text=True)
             self.assertIn("retired", retire_res.stdout)
             for legacy in ("blast-radius", "interrogate"):
@@ -202,6 +277,22 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(len(retire_backups), 1)
             for legacy in ("blast-radius", "interrogate"):
                 self.assertTrue(os.path.isfile(os.path.join(home_retire, ".agents/skill-backups", retire_backups[0], legacy, "SKILL.md")))
+
+            # Verify unrelated same-name user skills are left active and untouched
+            home_unrelated = os.path.join(tmp, "home-unrelated")
+            for legacy in ("blast-radius", "interrogate"):
+                d = os.path.join(home_unrelated, ".agents/skills", legacy)
+                os.makedirs(d)
+                with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as fh:
+                    fh.write(f"---\nname: {legacy}\n---\n\n# Third-party {legacy} tool\n")
+            unrelated_res = subprocess.run(
+                [INSTALL, "user"], env=dict(os.environ, HOME=home_unrelated), check=True, capture_output=True, text=True
+            )
+            self.assertIn("  kept ", unrelated_res.stdout)
+            self.assertNotIn("  retired ", unrelated_res.stdout)
+            for legacy in ("blast-radius", "interrogate"):
+                self.assertTrue(os.path.isfile(os.path.join(home_unrelated, ".agents/skills", legacy, "SKILL.md")), legacy)
+            self.assertFalse(os.path.exists(os.path.join(home_unrelated, ".agents/skill-backups")))
 
             for flag, agent_rel, backup_root, absent_dirs in (
                 ("--opencode", ".config/opencode/agents/independent-reviewer.md", ".config/opencode/skill-backups", (".claude", ".codex", ".pi")),
@@ -275,6 +366,14 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(agents.count(".guidelines/packs/general.md"), 1)
             self.assertEqual(claude.count("@.guidelines/packs/general.md"), 1)
 
+            # Dropping a pack still referenced by active AGENTS.md/CLAUDE.md fails loud before mutating
+            blocked = subprocess.run([INSTALL, "project", repo, "general"], capture_output=True, text=True)
+            self.assertNotEqual(blocked.returncode, 0)
+            self.assertIn("AGENTS.md references .guidelines/packs/llm-training.md", blocked.stderr)
+            self.assertIn("CLAUDE.md references .guidelines/packs/llm-training.md", blocked.stderr)
+            self.assertTrue(os.path.isfile(os.path.join(repo, ".guidelines/packs/llm-training.md")))
+            self.assertFalse(os.path.exists(os.path.join(repo, "AGENTS.md.guidelines-template")))
+
             sentinel_a, sentinel_c = "# custom agents\n", "# custom claude\n"
             with open(os.path.join(repo, "AGENTS.md"), "w", encoding="utf-8") as fh:
                 fh.write(sentinel_a)
@@ -345,6 +444,32 @@ class InstallerTests(unittest.TestCase):
             self.assertIn("not referenced in --link mode", res.stdout)
             with open(os.path.join(linked, "AGENTS.md"), encoding="utf-8") as fh:
                 self._assert_rendered_refs_exist(linked, fh.read())
+
+            # Unmanaged .guidelines directory or live symlink is never overwritten
+            unmanaged = os.path.join(tmp, "unmanaged")
+            os.makedirs(os.path.join(unmanaged, ".guidelines"))
+            note = os.path.join(unmanaged, ".guidelines", "notes.md")
+            with open(note, "w", encoding="utf-8") as fh:
+                fh.write("user-owned\n")
+            res = subprocess.run([INSTALL, "project", unmanaged, "general"], capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("not managed by engineering-guidelines", res.stderr)
+            with open(note, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "user-owned\n")
+            self.assertFalse(os.path.exists(os.path.join(unmanaged, "AGENTS.md")))
+
+            live_link_repo = os.path.join(tmp, "live-link")
+            live_target = os.path.join(tmp, "external-dir")
+            os.makedirs(live_link_repo)
+            os.makedirs(live_target)
+            with open(os.path.join(live_target, "VERSION"), "w", encoding="utf-8") as fh:
+                fh.write("source=abc123\n")
+            os.symlink(live_target, os.path.join(live_link_repo, ".guidelines"))
+            res = subprocess.run([INSTALL, "project", live_link_repo, "general"], capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("not managed by engineering-guidelines", res.stderr)
+            self.assertTrue(os.path.islink(os.path.join(live_link_repo, ".guidelines")))
+            self.assertTrue(os.path.isdir(live_target))
 
     def test_invalid_arguments(self):
         with tempfile.TemporaryDirectory(prefix="eg-cli-") as tmp:

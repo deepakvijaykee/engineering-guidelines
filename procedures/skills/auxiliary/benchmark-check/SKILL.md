@@ -1,6 +1,6 @@
 ---
 name: benchmark-check
-description: Vet a performance measurement (bottleneck, fair tuning, physical limits, errors, repeatability, end-to-end impact, and proof the work ran) before reporting or acting on a speedup or slowdown.
+description: "Vet a performance measurement (bottleneck, fair tuning, physical limits, errors, repeatability, end-to-end impact, and proof the work ran) before reporting or acting on a speedup or slowdown."
 ---
 
 # Benchmark Check

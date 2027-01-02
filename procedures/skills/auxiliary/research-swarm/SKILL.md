@@ -1,6 +1,6 @@
 ---
 name: research-swarm
-description: Fan out parallel read-only researchers across practice, literature, adjacent fields, or disjoint codebase areas when broad discovery could change your design or unblock a hard implementation seam, synthesize every full report, and settle top candidates on a real task.
+description: "Fan out parallel read-only researchers across practice, literature, adjacent fields, or disjoint codebase areas when broad discovery could change your design or unblock a hard implementation seam, synthesize every full report, and settle top candidates on a real task."
 ---
 
 # Research Swarm
@@ -20,7 +20,7 @@ Ask of every planned query: *"Could the opposite answer have turned up in this s
 
 ## 3. Sanity-check the first handoff, then fan out read-only
 
-Scale worker count to the number of distinct questions worth answering and available capacity—never spawn redundant copies. If your tool has no parallel subagents, run separate fresh read-only sessions for the distinct slices. Before launching a wide fan-out, verify the first handoff actually received the full raw context and can reach primary sources (broken access, truncated handoffs, or exhausted quotas can silently ruin the whole swarm).
+Launch fresh, un-forked read-only workers scaled to the number of distinct questions worth answering and available capacity—never spawn redundant copies or parent-thread forks that inherit your current framing. If your tool has no parallel subagents, run separate fresh read-only sessions for the distinct slices. Before launching a wide fan-out, verify the first handoff actually received the full raw context and can reach primary sources (broken access, truncated handoffs, or exhausted quotas can silently ruin the whole swarm).
 
 Give every researcher:
 - **verbatim user messages and corrections** (or raw thread pointers where your tool supports them) alongside raw paths to primary files (never paraphrased intent or derived steering summaries), plus who covers adjacent slices;
@@ -31,7 +31,7 @@ Each researcher applies deep primary-source standards independently: go past sea
 
 ## 4. Judge depth, not speed, and steer effort dynamically
 
-A broad investigation returning in a minute or two usually stopped at summaries—check what the worker actually searched and read, and push back if its queries were biased or it skipped primary sources. Scope local file searches to relevant directories so scans do not hang; cancel stalled workers and reassign uncovered gaps. Reallocate effort toward promising leads that could still change the decision instead of mechanically grinding settled branches. Clean up temporary scratch files and skip noisy progress ticks or completion counters in chat, reporting only synthesized findings and any uncovered gaps.
+Check what each worker actually searched and read, and push back if its queries were biased or it skipped primary sources—regardless of how quickly or slowly it returned. Scope local file searches to relevant directories so scans do not hang; cancel stalled workers and reassign uncovered gaps. Reallocate effort toward promising leads that could still change the decision instead of mechanically grinding settled branches. Clean up temporary scratch files and skip noisy progress ticks or completion counters in chat, reporting only synthesized findings and any uncovered gaps.
 
 ## 5. Synthesize every full report, then settle on reality
 

@@ -85,14 +85,29 @@ install_skill_dir() {  # <src-dir> <dest-parent> <backup-dir>
   echo "  installed $parent/$name"
 }
 
+is_owned_retired_skill() {  # <skill-name> <skill-dir>
+  local name="$1" dir="$2" md="$2/SKILL.md"
+  [ -d "$dir" ] && [ ! -L "$dir" ] && [ -f "$md" ] || return 1
+  grep -Fxq "name: $name" "$md" || return 1
+  case "$name" in
+    blast-radius) grep -Fxq "## Proof ladder" "$md" ;;
+    interrogate)  grep -Fq "cursor/plugins" "$md" && grep -Fq "blast-radius" "$md" ;;
+    *) return 1 ;;
+  esac
+}
+
 retire_old_skills() {  # <dest-dir> <backup-dir>
   local dest="$1" backup_dir="$2" old target
   for old in "${RETIRED_SKILLS[@]+"${RETIRED_SKILLS[@]}"}"; do
     target="$dest/$old"
     if [ -e "$target" ] || [ -L "$target" ]; then
-      mkdir -p "$backup_dir"
-      mv "$target" "$backup_dir/$old"
-      echo "  retired $target -> $backup_dir/$old"
+      if is_owned_retired_skill "$old" "$target"; then
+        mkdir -p "$backup_dir"
+        mv "$target" "$backup_dir/$old"
+        echo "  retired $target -> $backup_dir/$old"
+      else
+        echo "  kept $target (does not match retired engineering-guidelines skill; remove manually if obsolete)"
+      fi
     fi
   done
 }
@@ -109,8 +124,8 @@ install_skills_into() {  # <label> <dest-dir> <backup-dir> <core-only:0|1>
     for s in "$GUIDELINES"/procedures/skills/auxiliary/*/; do
       install_skill_dir "${s%/}" "$dest" "$backup_dir"
     done
+    retire_old_skills "$dest" "$backup_dir"
   fi
-  retire_old_skills "$dest" "$backup_dir"
 }
 
 install_agent_file() {  # <src-md> <dest-dir> <backup-dir> <extra-frontmatter>
@@ -206,6 +221,29 @@ copy_guidelines_tree() {  # <repo-dir> [packs...]
   local repo="$1"
   shift
   local dst="$repo/.guidelines" stage="$repo/.guidelines.tmp.$$" rev p
+  if [ -e "$dst" ]; then
+    if [ -L "$dst" ] || [ ! -d "$dst" ] || [ ! -f "$dst/VERSION" ] || ! grep -q '^source=' "$dst/VERSION"; then
+      echo "error: existing $dst is not managed by engineering-guidelines (expected a directory with $dst/VERSION containing source=...); move or remove it before running install.sh project" >&2
+      exit 1
+    fi
+  fi
+  if [ -d "$dst/packs" ]; then
+    local selected=" $* " old_file old_pack ref_file stranded=""
+    for old_file in "$dst"/packs/*.md; do
+      [ -e "$old_file" ] || continue
+      old_pack="$(basename "$old_file" .md)"
+      case "$selected" in *" $old_pack "*) continue ;; esac
+      for ref_file in "$repo/AGENTS.md" "$repo/CLAUDE.md"; do
+        if [ -f "$ref_file" ] && grep -Fq ".guidelines/packs/${old_pack}.md" "$ref_file"; then
+          stranded+="  - $(basename "$ref_file") references .guidelines/packs/${old_pack}.md"$'\n'
+        fi
+      done
+    done
+    if [ -n "$stranded" ]; then
+      printf 'error: removing pack(s) would break active references:\n%sRemove those references first or re-run including those pack(s).\n' "$stranded" >&2
+      exit 1
+    fi
+  fi
   _CLEANUP_PATHS+=("$stage")
   mkdir -p "$stage/procedures/agents"
   cp "$GUIDELINES/core.md" "$stage/core.md"

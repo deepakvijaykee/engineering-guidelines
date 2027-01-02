@@ -171,7 +171,8 @@ evaluation needs only what evaluation loads.
   - Ensure remote jobs always stop cleanly (hard runtime limit, cleanup in
     `finally`).
   - Use determinism to debug: replay a loss spike from the last checkpoint—an
-    identical replay points to code or data, a divergent one to hardware.
+    identical replay points to code or data, a divergent one to hardware,
+    unrecorded state, or nondeterministic execution.
   - After a distributed failure, keep every rank's logs and the last complete
     checkpoint ID intact before changing anything; find the first failing rank
     and the divergent decision rather than the collective that timed out;

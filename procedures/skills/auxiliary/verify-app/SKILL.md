@@ -1,6 +1,6 @@
 ---
 name: verify-app
-description: Create and prove a project-local verification skill that starts the real app, exercises key user workflows automatically, saves proof artifacts, and cleans up safely. Use when a repo lacks a scripted end-to-end check.
+description: "Create and prove a project-local verification skill that starts the real app, exercises key user workflows automatically, saves proof artifacts, and cleans up safely. Use when a repo lacks a scripted end-to-end check."
 ---
 
 # Verify App
